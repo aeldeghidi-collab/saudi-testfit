@@ -33,6 +33,8 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:8px}
 input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;margin-top:3px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 input[type=checkbox]{display:inline-block;width:20px;min-height:20px;vertical-align:middle;margin:0 0 0 6px}
 input[type=range]{padding:0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+.hl{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:10px;padding:10px 12px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .hint{font-size:13px;color:var(--mute)}
 .warn{color:var(--acc);font-weight:600;font-size:14px}
@@ -77,6 +79,8 @@ h4{font-size:16px;margin:18px 0 8px;color:var(--brown)}
 .bars div{display:grid;grid-template-columns:70px minmax(0,1fr) 90px;gap:8px;align-items:center;margin-bottom:4px;font-size:14px}
 .bars i{display:block;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
 .bars b{font-weight:600;text-align:end}
+.mixb{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 0}.mixb i{display:block;height:100%}
+.trade{background:color-mix(in srgb,var(--acc) 8%,var(--panel));border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
 .grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -138,7 +142,21 @@ i.v.ok{background:#1f7a4d}i.v.old{background:#a8551b}i.v.news{background:#b7791f
       <p class="hint">افتح في Google Maps: <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
     </fieldset>
     <fieldset><legend>البرنامج</legend>
-      <div class="two"><label>عدد الأدوار<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label><label>مساحة الشقة الصافية (م²)<input id="unit" type="number" inputmode="decimal"></label></div>
+      <label>عدد الأدوار الأساسي<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label>
+      <p class="hint">توزيع الشقق: النسبة % والمساحة الصافية م²</p>
+      <div class="three"><label>غرفة %<input id="m1" type="number" inputmode="numeric"></label><label>غرفتين %<input id="m2" type="number" inputmode="numeric"></label><label>3 غرف %<input id="m3" type="number" inputmode="numeric"></label></div>
+      <div class="three"><label>م²<input id="s1" type="number" inputmode="decimal"></label><label>م²<input id="s2" type="number" inputmode="decimal"></label><label>م²<input id="s3" type="number" inputmode="decimal"></label></div>
+    </fieldset>
+    <fieldset class="hl"><legend>التعلية مقابل المساحة</legend>
+      <label><input id="trade" type="checkbox">علّي المبنى وقلّل مساحة الدور</label>
+      <label>أدوار زيادة: <b id="extraLbl"></b><input id="extra" type="range" min="0" max="12" step="1"></label>
+      <p class="hint" id="tradeHint">نفس مساحة البناء الكلية، بس على أدوار أكتر. أقصى ارتفاع = عرض الشارع × 1.5.</p>
+    </fieldset>
+    <fieldset><legend>تعديل التصميم</legend>
+      <label>استغلال المساحة المسموحة: <b id="utilLbl"></b><input id="util" type="range" min="40" max="100" step="5"></label>
+      <label>عمق الجناح: <b id="wingLbl"></b><input id="wing" type="range" min="8" max="20" step="0.5"></label>
+      <label>أقل مساحة للفناء: <b id="courtLbl"></b><input id="court" type="range" min="10" max="40" step="1"></label>
+      <label>ارتفاع الدور السكني: <b id="fhLbl"></b><input id="fh" type="range" min="3" max="4.2" step="0.1"></label>
     </fieldset>
     <fieldset><legend>الأسعار (ر.س / م²)</legend>
       <div class="two"><label>تكلفة البناء<input id="cost" type="number" inputmode="decimal"></label><label>تكلفة البدروم<input id="bcost" type="number" inputmode="decimal"></label></div>
@@ -150,7 +168,7 @@ i.v.ok{background:#1f7a4d}i.v.old{background:#a8551b}i.v.news{background:#b7791f
     <div id="viewWrap"><div id="view">
       <div class="vbar"><button data-view="3d">3D</button><button data-view="top">Plan</button><button data-view="front">واجهة</button></div>
       <div id="tip" hidden></div>
-      <div class="legend"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#f6e7c8"></i>ملحق</span><span><i style="border:2px dashed #d6127e"></i>حد الارتداد</span></div>
+      <div class="legend"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#f6e7c8"></i>ملحق</span><span><i style="background:#13242e"></i>core</span><span><i style="border:2px dashed #d6127e"></i>حد الارتداد</span></div>
       <div class="cut"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
     </div></div>
     <section id="optSec"><h2>خيارات التصميم</h2><div class="opts" id="opts"></div></section>

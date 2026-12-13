@@ -1,5 +1,5 @@
 // Offline cache للـ app shell. غيّر VERSION مع كل release.
-const VERSION = 'tf-v2';
+const VERSION = 'tf-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'lib/three.min.js', 'lib/orbit.js',
   'lib/leaflet/leaflet.js', 'lib/leaflet/leaflet.css', 'lib/leaflet/images/marker-icon.png',
   'lib/leaflet/images/marker-icon-2x.png', 'lib/leaflet/images/marker-shadow.png', 'icons/icon-192.png', 'icons/icon-512.png'];
