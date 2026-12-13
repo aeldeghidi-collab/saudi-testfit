@@ -1,0 +1,6 @@
+{
+  "appId": "sa.testfit.app",
+  "appName": "Saudi Test-fit",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

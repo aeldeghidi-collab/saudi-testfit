@@ -29,3 +29,10 @@ GitHub Actions بينشر على GitHub Pages مع كل push على `main` (`.gi
 - OrbitControls من أمثلة Three.js، متحوّل لـ script عادي (`lib/orbit.js`)
 - Leaflet 1.9.4 (`lib/leaflet/`، BSD-2)
 - خرائط: OpenStreetMap وEsri World Imagery
+
+## Android APK
+`.github/workflows/android.yml` بيغلّف الـ app بـ Capacitor ويبني APK مع كل تعديل على ملفات الـ app، وبينشره كـ Release.
+آخر نسخة: https://github.com/aeldeghidi-collab/saudi-testfit/releases/latest/download/saudi-testfit.apk
+
+- الـ APK متوقع بـ debug key. علشان Google Play محتاجين release keystore في GitHub Secrets.
+- لو التحديث رفض يتسطب فوق النسخة القديمة، امسح القديمة الأول.
