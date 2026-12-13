@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Test-fit سعودي</title>
+<title>دراسة الأرض</title>
 <meta name="claude:search" content="أداة test-fit لقطع الأراضي في السعودية: تدخل أبعاد الأرض وعرض الشارع والاستخدام وعدد الأدوار، فتطلع خيارات تصميم مطابقة لاشتراطات الرياض وجدة والمدينة، بمخطط أدوار فيه شقق وغرف وممرات وcore، وموديل 3D واقعي، وحسابات GFA والوحدات والمواقف ودراسة مالية. فيه سكني وتجاري ومكتبي وفنادق، وتصدير DXF للأوتوكاد.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#13242e">
@@ -29,6 +29,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .chips{display:flex;gap:6px;overflow:hidden;flex:1}
 .chips span{background:rgba(255,255,255,.1);border-radius:99px;padding:3px 10px;font-size:13px;white-space:nowrap}
 .top button{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2);min-height:36px}
+.top .lang{min-height:32px;font-size:13px}
 .top .pri{background:var(--acc);border-color:var(--acc)}
 .shell{display:grid;grid-template-columns:370px minmax(0,1fr);height:calc(100vh - 58px)}
 aside{overflow:auto;background:var(--panel);border-inline-end:1px solid var(--line);padding:10px 12px 40px}
@@ -149,7 +150,7 @@ a{color:var(--acc)}
 </head>
 <body>
 <header class="top">
-  <div class="logo"><img src="icons/icon-192.png" alt="">Test-fit</div>
+  <div class="logo"><img src="icons/icon-192.png" alt=""><span>دراسة الأرض</span></div><button id="langT" class="lang" aria-label="Language">English</button>
   <div class="chips" id="chips"></div>
   <button id="copy" class="pri">انسخ الملخص</button>
   <button id="resetAll">جديد</button>
@@ -171,8 +172,8 @@ a{color:var(--acc)}
       <div id="map"></div>
       <div class="mapbar"><button type="button" id="mDraw">ارسم حدود الأرض</button><button type="button" id="mSat">قمر صناعي</button><button type="button" id="mGps">موقعي</button></div>
       <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط 4 أركان، أول ضلع هو الواجهة.</p>
-      <div class="two"><label>Latitude<input id="lat" inputmode="decimal"></label><label>Longitude<input id="lng" inputmode="decimal"></label></div>
-      <p class="hint">Google Maps: <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
+      <div class="two"><label>خط العرض<input id="lat" inputmode="decimal"></label><label>خط الطول<input id="lng" inputmode="decimal"></label></div>
+      <p class="hint"><span>خرائط جوجل:</span> <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
     </div></details>
     <details class="sec" open><summary><span class="n">3</span>البرنامج</summary><div>
       <label>عدد الأدوار الأساسي<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label>
@@ -202,7 +203,7 @@ a{color:var(--acc)}
   <main>
     <nav class="tabs" id="tabs">
       <button class="side-t" data-tab="side">الإعدادات</button>
-      <button data-tab="v3d" class="on">3D</button>
+      <button data-tab="v3d" class="on">المجسم</button>
       <button data-tab="plan">المخطط</button>
       <button data-tab="nums">الأرقام</button>
       <button data-tab="cmp">مقارنة</button>
@@ -210,13 +211,13 @@ a{color:var(--acc)}
     <div class="opts" id="opts"></div>
     <div class="panes">
       <div class="pane on" id="p-v3d"><div id="view">
-        <div class="vbar"><button data-view="3d">3D</button><button data-view="top">من فوق</button><button data-view="front">واجهة</button><button data-view="street">من الشارع</button><button id="ctxT">مباني الجيران</button></div>
+        <div class="vbar"><button data-view="3d">منظور</button><button data-view="top">من فوق</button><button data-view="front">واجهة</button><button data-view="street">من الشارع</button><button id="ctxT">مباني الجيران</button></div>
         <div id="tip" hidden></div>
         <div class="legend glass"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#b9a3d9"></i>فندقي</span><span><i style="background:#f6e7c8"></i>ملحق</span></div>
         <div class="cut glass"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
       </div></div>
       <div class="pane" id="p-plan">
-        <div class="ptools"><select id="planFloor" aria-label="الدور"></select><label class="check" style="margin:0"><input id="planRooms" type="checkbox" checked>أسماء الغرف</label><span class="sp"></span><button id="dlSvg">SVG</button><button id="dlDxf" class="pri">DXF للأوتوكاد</button></div>
+        <div class="ptools"><select id="planFloor" aria-label="الدور"></select><label class="check" style="margin:0"><input id="planRooms" type="checkbox" checked>أسماء الغرف</label><span class="sp"></span><button id="dlSvg">صورة المخطط</button><button id="dlDxf" class="pri">DXF للأوتوكاد</button></div>
         <div class="pstats" id="pstats"></div>
         <div id="planBox"></div>
         <p class="note" style="padding:0 16px 20px">مخطط مبدئي (schematic): الحيطان والأبعاد للتصور والدراسة، مش مخطط تنفيذي.</p>
@@ -232,6 +233,7 @@ a{color:var(--acc)}
 <script src="lib/three.min.js"></script>
 <script src="lib/orbit.js"></script>
 <script src="lib/leaflet/leaflet.js"></script>
+<script src="i18n.js"></script>
 <script src="plan.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>

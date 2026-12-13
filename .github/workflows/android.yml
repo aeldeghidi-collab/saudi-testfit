@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'app.js', 'plan.js', 'sw.js', 'manifest.webmanifest', 'lib/**', 'icons/**', 'assets/**', 'capacitor.config.json', 'package.json', '.github/workflows/android.yml']
+    paths: ['index.html', 'app.js', 'plan.js', 'i18n.js', 'sw.js', 'manifest.webmanifest', 'lib/**', 'icons/**', 'assets/**', 'capacitor.config.json', 'package.json', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write

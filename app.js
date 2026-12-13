@@ -7,36 +7,36 @@
    est = تقدير مؤقت، مالقيناش مصدر
    الأمانة ونظام البناء في كروكي القطعة (بلدي) ليهم الأولوية على أي رقم هنا. */
 const SRC = {
-  momah: {t:'اشتراطات إنشاء المباني السكنية، وزارة البلديات والإسكان، قرار 4500943139/1 لسنة 1446هـ (2024)', u:'https://momah.gov.sa/sites/default/files/2024-07/ashtratat%20a%27nsha%20almbany%20alsknyt%20almnshwrt%20%60ly%20mwq%60%20alwzart%20.pdf', s:'ok'},
-  ryd3036: {t:'ضوابط شوارع 30–36 م، الهيئة العليا لتطوير الرياض (2014، منقول في منتدى)', u:'https://hawamer.com/vb/hawamer1439462', s:'news'},
-  mdn2015: {t:'نظام تعدد الأدوار في المدينة المنورة، جريدة المدينة 2015', u:'https://www.al-madina.com/article/413124', s:'old'},
-  mdn2024: {t:'أمانة المدينة: 5 أدوار داخل الدائري الثاني وحتى 9 بشروط (منشور يناير 2024)', u:'https://x.com/modern_11/status/1742482453732761847', s:'news'},
-  jed2010: {t:'أمانة جدة: 4 أدوار للعمائر ودورين وملحق للفلل، جريدة المدينة 2010', u:'https://www.al-madina.com/article/37248', s:'old'},
-  jed1446: {t:'وثيقة أنظمة وضوابط البناء للمخطط المحلي لجدة 1446 (ماقدرناش نفتحها، لازم تتراجع)', u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'est'},
-  est: {t:'تقدير مؤقت، مفيش مصدر رسمي متاح', u:'', s:'est'}
+  momah: {t:T("اشتراطات إنشاء المباني السكنية، وزارة البلديات والإسكان، قرار 4500943139/1 لسنة 1446هـ (2024)"), u:'https://momah.gov.sa/sites/default/files/2024-07/ashtratat%20a%27nsha%20almbany%20alsknyt%20almnshwrt%20%60ly%20mwq%60%20alwzart%20.pdf', s:'ok'},
+  ryd3036: {t:T("ضوابط شوارع 30–36 م، الهيئة العليا لتطوير الرياض (2014، منقول في منتدى)"), u:'https://hawamer.com/vb/hawamer1439462', s:'news'},
+  mdn2015: {t:T("نظام تعدد الأدوار في المدينة المنورة، جريدة المدينة 2015"), u:'https://www.al-madina.com/article/413124', s:'old'},
+  mdn2024: {t:T("أمانة المدينة: 5 أدوار داخل الدائري الثاني وحتى 9 بشروط (منشور يناير 2024)"), u:'https://x.com/modern_11/status/1742482453732761847', s:'news'},
+  jed2010: {t:T("أمانة جدة: 4 أدوار للعمائر ودورين وملحق للفلل، جريدة المدينة 2010"), u:'https://www.al-madina.com/article/37248', s:'old'},
+  jed1446: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لجدة 1446 (ماقدرناش نفتحها، لازم تتراجع)"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'est'},
+  est: {t:T("تقدير مؤقت، مفيش مصدر رسمي متاح"), u:'', s:'est'}
 };
 /* القيم الوطنية (momah) هي الحد الأدنى في كل المدن.
    covG = نسبة الدور الأرضي، cov = نسبة الأدوار المتكررة، annex = الملحق كنسبة من الدور اللي تحته.
    front: r × عرض الشارع وبحد أدنى min، ولو الشارع ≥ 30 م يبقى min30.
    side/rear: للجار، و side6 لو المبنى أكتر من 5 أدوار. sideSt: الارتداد من شارع جانبي. */
 const BASE = {
-  villa:  {label:'فيلا سكنية', minStreet:0, floors:[[0,2]], covG:0.75, cov:0.75, annex:0.70, maxH:14,
+  villa:  {label:T("فيلا سكنية"), minStreet:0, floors:[[0,2]], covG:0.75, cov:0.75, annex:0.70, maxH:14,
            front:{r:0.2,min:3,min30:6}, side:2, side6:2, rear:2, sideSt:{r:0.2,min:2},
            park:{unit:2}, eff:0.85, hRatio:1,
            src:{hRatio:'est', cov:'momah', front:'momah', floors:'momah', maxH:'momah', annex:'momah', park:'momah', side:'momah'}},
-  apt:    {label:'عمارة سكنية (شقق)', minStreet:0, floors:[[0,3]], covG:0.65, cov:0.75, annex:0.70, maxH:0,
+  apt:    {label:T("عمارة سكنية (شقق)"), minStreet:0, floors:[[0,3]], covG:0.65, cov:0.75, annex:0.70, maxH:0,
            front:{r:0.2,min:3,min30:6}, side:2, side6:3, rear:2, sideSt:{r:0.2,min:2},
            park:{unit:1.5}, eff:0.80, hRatio:1.5,
            src:{hRatio:'est', cov:'momah', front:'momah', floors:'est', maxH:'momah', annex:'momah', park:'momah', side:'momah'}},
-  mixed:  {label:'تجاري سكني', minStreet:30, floors:[[30,4],[36,5],[40,6],[60,8]], covG:0.65, cov:0.75, annex:0.70, maxH:0,
+  mixed:  {label:T("تجاري سكني"), minStreet:30, floors:[[30,4],[36,5],[40,6],[60,8]], covG:0.65, cov:0.75, annex:0.70, maxH:0,
            front:{r:0.2,min:6,min30:6}, side:2, side6:3, rear:2, sideSt:{r:0.2,min:2},
            park:{unit:1.5, retail:45, shop:1}, eff:0.80, hRatio:1.5,
            src:{hRatio:'est', cov:'momah', front:'est', floors:'est', maxH:'est', annex:'momah', park:'momah', side:'momah', minStreet:'est'}},
-  office: {label:'مكتبي', minStreet:30, floors:[[30,4],[36,5],[40,6],[60,8]], covG:0.65, cov:0.75, annex:0, maxH:0,
+  office: {label:T("مكتبي"), minStreet:30, floors:[[30,4],[36,5],[40,6],[60,8]], covG:0.65, cov:0.75, annex:0, maxH:0,
            front:{r:0.2,min:6,min30:6}, side:2, side6:3, rear:2, sideSt:{r:0.2,min:2},
            park:{office:45, retail:45, shop:1}, eff:0.82, hRatio:1.5,
            src:{hRatio:'est', cov:'momah', front:'est', floors:'est', maxH:'est', park:'momah', side:'momah', minStreet:'est'}},
-  hotel:  {label:'فندق', minStreet:30, floors:[[30,6],[36,8],[40,10],[60,12]], covG:0.65, cov:0.75, annex:0, maxH:0,
+  hotel:  {label:T("فندق"), minStreet:30, floors:[[30,6],[36,8],[40,10],[60,12]], covG:0.65, cov:0.75, annex:0, maxH:0,
            front:{r:0.2,min:6,min30:6}, side:2, side6:3, rear:2, sideSt:{r:0.2,min:2},
            park:{room:1/3}, eff:0.65, hRatio:1.5,
            src:{hRatio:'est', cov:'est', front:'est', floors:'est', maxH:'est', park:'est', side:'momah', minStreet:'est'}}
@@ -44,26 +44,26 @@ const BASE = {
 const clone = o => JSON.parse(JSON.stringify(o));
 function city(name, note, patch){ const u = clone(BASE); for (const k in patch) { const p = patch[k]; if (p.src) { Object.assign(u[k].src, p.src); delete p.src; } Object.assign(u[k], p); } return {name, note, uses:u}; }
 const CITIES = {
-  riyadh: city('الرياض', 'أمانة الرياض بتحدد الأدوار من "نظام البناء" في كروكي كل قطعة (أكواد T2.1 لـ T5.2). الأرقام هنا حدود عامة.', {
+  riyadh: city(T("الرياض"), T("أمانة الرياض بتحدد الأدوار من \"نظام البناء\" في كروكي كل قطعة (أكواد T2.1 لـ T5.2). الأرقام هنا حدود عامة."), {
     apt:{floors:[[0,3]], src:{floors:'ryd3036'}}   // 3.5 دور = أرضي + 2 + ملحق، على شوارع 30–36 م
   }),
-  jeddah: city('جدة', 'وثيقة المخطط المحلي 1446 هي المرجع، وماقدرناش نوصل لنصها. الأدوار هنا من مصدر 2010.', {
+  jeddah: city(T("جدة"), T("وثيقة المخطط المحلي 1446 هي المرجع، وماقدرناش نوصل لنصها. الأدوار هنا من مصدر 2010."), {
     villa:{src:{floors:'momah'}},
     apt:{floors:[[0,4]], src:{floors:'jed2010'}},
     mixed:{src:{floors:'jed1446', minStreet:'jed1446'}},
     office:{src:{floors:'jed1446', minStreet:'jed1446'}}
   }),
-  madinah: city('المدينة المنورة', 'الأرقام لنطاق داخل الدائري الثاني. المناطق التانية ليها أدوار أقل، وحول الحرم ليه نظام خاص.', {
+  madinah: city(T("المدينة المنورة"), T("الأرقام لنطاق داخل الدائري الثاني. المناطق التانية ليها أدوار أقل، وحول الحرم ليه نظام خاص."), {
     apt:{floors:[[0,5]], bonus:{area:800, front:20, street:20, floors:9, cov:0.50}, src:{floors:'mdn2024', bonus:'mdn2024'}},
     mixed:{minStreet:30, src:{minStreet:'mdn2015'}}
   })
 };
 const USE = {
-  res:{name:'سكني', color:0xe9c896, css:'#e9c896', h:3.3},
-  ret:{name:'تجاري', color:0xd6127e, css:'#d6127e', h:5.0},
-  off:{name:'مكاتب', color:0x5aa9c9, css:'#5aa9c9', h:3.8},
-  anx:{name:'ملحق علوي', color:0xf6e7c8, css:'#f6e7c8', h:3.3},
-  hot:{name:'فندقي', color:0xb9a3d9, css:'#b9a3d9', h:3.4}
+  res:{name:T("سكني"), color:0xe9c896, css:'#e9c896', h:3.3},
+  ret:{name:T("تجاري"), color:0xd6127e, css:'#d6127e', h:5.0},
+  off:{name:T("مكاتب"), color:0x5aa9c9, css:'#5aa9c9', h:3.8},
+  anx:{name:T("ملحق علوي"), color:0xf6e7c8, css:'#f6e7c8', h:3.3},
+  hot:{name:T("فندقي"), color:0xb9a3d9, css:'#b9a3d9', h:3.4}
 };
 
 /* ============ الحالة ============ */
@@ -112,7 +112,7 @@ function generate(){
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
   if (trade || S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') {   // منصة + برج
     const d = Math.min(bd, capG / bw), k = Math.sqrt(Math.min(cap, bw*d) / (bw*d)), tw = bw*k, td = d*k;
-    out.push({name:'منصة + برج', desc: trade ? 'أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.' : 'دور أرضي كامل وفوقه برج أصغر بارتداد.', ground:[[x0,z0,bw,d]], upper:[[x0+(bw-tw)/2, z0+(d-td)/2, tw, td]]});
+    out.push({name:T("منصة + برج"), desc: trade ? T("أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.") : T("دور أرضي كامل وفوقه برج أصغر بارتداد."), ground:[[x0,z0,bw,d]], upper:[[x0+(bw-tw)/2, z0+(d-td)/2, tw, td]]});
   }
   return {info, opts: out.map(o => build(o, info))};
 }
@@ -121,25 +121,25 @@ function generate(){
 function shapes(I, cap){
   const {x0, z0, bw, bd} = I, out = {}, wing = Math.max(6, +S.wing || 12);
   const add = (k, desc, rects) => { if (rects.every(([,,w,d]) => w >= 4 && d >= 4)) out[k] = {desc, rects}; };
-  { const d = Math.min(bd, cap / bw); add('بلوك واحد', 'مستطيل واحد على الواجهة بأقصى مساحة.', [[x0,z0,bw,d]]); }
+  { const d = Math.min(bd, cap / bw); add(T("بلوك واحد"), T("مستطيل واحد على الواجهة بأقصى مساحة."), [[x0,z0,bw,d]]); }
   { const full = bw*bd, courtA = Math.max(full - cap, full*(+S.court||15)/100, 36), k = Math.sqrt(Math.min(0.9, courtA/full)), cw = bw*k, cd = bd*k;
-    if ((bw-cw)/2 >= 6 && (bd-cd)/2 >= 6) add('فناء داخلي', 'حلقة حوالين فناء في النص: إضاءة وتهوية لكل الشقق.', ring(x0,z0,bw,bd,cw,cd)); }
+    if ((bw-cw)/2 >= 6 && (bd-cd)/2 >= 6) add(T("فناء داخلي"), T("حلقة حوالين فناء في النص: إضاءة وتهوية لكل الشقق."), ring(x0,z0,bw,bd,cw,cd)); }
   { const wd = Math.min(wing, bw/3);
     if (bw >= 2*wd + 6) { const L = Math.min(bd - wd, (cap - bw*wd) / (2*wd));
-      if (L >= 6) add('شكل U', 'واجهة كاملة وجناحين لورا، والفناء مفتوح على الخلف.', [[x0,z0,bw,wd],[x0,z0+wd,wd,L],[x0+bw-wd,z0+wd,wd,L]]); } }
+      if (L >= 6) add(T("شكل U"), T("واجهة كاملة وجناحين لورا، والفناء مفتوح على الخلف."), [[x0,z0,bw,wd],[x0,z0+wd,wd,L],[x0+bw-wd,z0+wd,wd,L]]); } }
   { const wd = Math.min(wing, bw/2.2);
     if (bw >= wd + 6) { const L = Math.min(bd - wd, (cap - bw*wd) / wd);
-      if (L >= 6) add('شكل L', 'واجهة على الشارع وجناح جانبي، ومساحة مفتوحة كبيرة.', [[x0,z0,bw,wd],[x0,z0+wd,wd,L]]); } }
+      if (L >= 6) add(T("شكل L"), T("واجهة على الشارع وجناح جانبي، ومساحة مفتوحة كبيرة."), [[x0,z0,bw,wd],[x0,z0+wd,wd,L]]); } }
   { const gap = Math.max(6, Math.min(10, bd*0.2)); let d = Math.min(wing + 2, (bd-gap)/2);
     if (d >= 8) { d = Math.min(d, cap/(2*bw));
-      if (d >= 6) add('بلوكين', 'مبنيين على الواجهة والخلف بينهم ممر مفتوح.', [[x0,z0,bw,d],[x0,z0+bd-d,bw,d]]); } }
+      if (d >= 6) add(T("بلوكين"), T("مبنيين على الواجهة والخلف بينهم ممر مفتوح."), [[x0,z0,bw,d],[x0,z0+bd-d,bw,d]]); } }
   return out;
 }
 
 // لو المساحة أكبر من المسموح، نقصّر عمق كل جزء من الخلف بنفس النسبة
 function trim(rs, cap){ const a = area(rs); if (a <= cap + 0.01) return rs; const k = cap / a; return rs.map(([x,z,w,d]) => [x, z, w, d*k]); }
 
-const MIX = [['m1','s1','غرفة'],['m2','s2','غرفتين'],['m3','s3','3 غرف']];
+const MIX = [['m1','s1',T("غرفة")],['m2','s2',T("غرفتين")],['m3','s3',T("3 غرف")]];
 function unitMix(nsa){
   const ps = MIX.map(([m]) => Math.max(0, +S[m]||0)), tot = ps.reduce((a,b) => a+b, 0) || 1;
   const avg = MIX.reduce((a,[m,sz],i) => a + ps[i]/tot * Math.max(25, +S[sz]||100), 0);
@@ -181,7 +181,7 @@ function build(o, I){
   for (const f of floors) {
     by[f.use === 'anx' ? 'res' : f.use] += f.a;
     if (S.use === 'villa') {
-      f.spaces = f.rects.map(R => ({type: f.use === 'anx' ? 'annex' : 'villa', rect:R, area:R[2]*R[3], label: f.use === 'anx' ? 'ملحق' : 'فيلا', en: f.use === 'anx' ? 'ANNEX' : 'VILLA', sub:[]}));
+      f.spaces = f.rects.map(R => ({type: f.use === 'anx' ? 'annex' : 'villa', rect:R, area:R[2]*R[3], label: f.use === 'anx' ? T("ملحق") : T("فيلا"), en: f.use === 'anx' ? 'ANNEX' : 'VILLA', sub:[]}));
     } else f.spaces = Plan.layout(f, core, KIND[f.use], MIXD.length ? MIXD : [{t:'u2', a:110, p:1, beds:2}], f.i === 0);
     f.nsa = 0; f.units = 0;
     for (const sp of f.spaces) {
@@ -208,16 +208,16 @@ function build(o, I){
   const profit = rev - cost - landC;
   const typMax = Math.max(0, ...floors.filter(f => f.i > 0 && f.use !== 'anx').map(f => f.a));
   const checks = [
-    ...(r.minStreet ? [{t:'عرض الشارع يسمح بالاستخدام', ok: !I.blocked, v: `أقل عرض ${r.minStreet} م`}] : []),
-    {t: I.trade ? 'عدد الأدوار بالتعلية' : 'عدد الأدوار', ok: I.nF <= I.allowedN, v: `${I.nF} من ${I.allowedN} مسموح`},
-    ...(I.trade ? [{t:'الارتفاع مقابل عرض الشارع', ok: elev <= I.Hmax + 0.01, v: `${elev.toFixed(1)} من ${I.Hmax.toFixed(1)} م (${r.hRatio}× الشارع)`},
-                   {t:'الـ GFA مايزيدش عن الأصلي', ok: gfa - (floors.find(f => f.use === 'anx')||{a:0}).a <= I.budget + 1, v: `${n0(gfa)} م² من ${n0(I.budget)} م² + الملحق`},
-                   {t:'مساحة الدور المتكرر معقولة', ok: typMax >= 120, v: `${n0(typMax)} م²`}] : []),
-    {t:'نسبة بناء الأرضي', ok: foot <= r.covG * I.plot + 0.5, v: `${pct(foot/I.plot)} من ${pct(r.covG)}`},
-    {t:'نسبة بناء الأدوار المتكررة', ok: typMax <= r.cov * I.plot + 0.5, v: `${pct(typMax/I.plot)} من ${pct(r.cov)}`},
-    ...(r.maxH ? [{t:'أقصى ارتفاع', ok: elev <= r.maxH, v: `${elev.toFixed(1)} من ${r.maxH} م`}] : []),
-    ...(S.use !== 'villa' ? [{t:'تصنيف المبنى', ok:true, v: elev > 23 ? 'فوق 23 م: مبنى مرتفع وليه اشتراطات إضافية' : 'لحد 23 م: مبنى سكني عادي'}] : []),
-    {t:'المواقف', ok: nB <= 4, v: nB > 4 ? `محتاج ${nB} بدروم` : `${need} مطلوب`}
+    ...(r.minStreet ? [{t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
+    {t: I.trade ? T("عدد الأدوار بالتعلية") : T("عدد الأدوار"), ok: I.nF <= I.allowedN, v: T`${I.nF} من ${I.allowedN} مسموح`},
+    ...(I.trade ? [{t:T("الارتفاع مقابل عرض الشارع"), ok: elev <= I.Hmax + 0.01, v: T`${elev.toFixed(1)} من ${I.Hmax.toFixed(1)} م (${r.hRatio}× الشارع)`},
+                   {t:T("الـ GFA مايزيدش عن الأصلي"), ok: gfa - (floors.find(f => f.use === 'anx')||{a:0}).a <= I.budget + 1, v: T`${n0(gfa)} م² من ${n0(I.budget)} م² + الملحق`},
+                   {t:T("مساحة الدور المتكرر معقولة"), ok: typMax >= 120, v: T`${n0(typMax)} م²`}] : []),
+    {t:T("نسبة بناء الأرضي"), ok: foot <= r.covG * I.plot + 0.5, v: T`${pct(foot/I.plot)} من ${pct(r.covG)}`},
+    {t:T("نسبة بناء الأدوار المتكررة"), ok: typMax <= r.cov * I.plot + 0.5, v: T`${pct(typMax/I.plot)} من ${pct(r.cov)}`},
+    ...(r.maxH ? [{t:T("أقصى ارتفاع"), ok: elev <= r.maxH, v: T`${elev.toFixed(1)} من ${r.maxH} م`}] : []),
+    ...(S.use !== 'villa' ? [{t:T("تصنيف المبنى"), ok:true, v: elev > 23 ? T("فوق 23 م: مبنى مرتفع وليه اشتراطات إضافية") : T("لحد 23 م: مبنى سكني عادي")}] : []),
+    {t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
   ];
   return Object.assign({}, o, {floors, foot, gfa, by, nsa, units, rooms, cnt, mix, lifts, core, shops, need, surf, perB, nB, bArea, cost, landC, rev, profit, height: elev, far: gfa/I.plot, typMax, checks, ok: checks.every(c => c.ok)});
 }
@@ -225,7 +225,7 @@ function build(o, I){
 /* ============ تنسيق ============ */
 const n0 = v => Math.round(v).toLocaleString('en-US');
 const pct = v => Math.round(v*100) + '%';
-const sar = v => (Math.abs(v) >= 1e6 ? (v/1e6).toFixed(1) + ' مليون' : n0(v)) + ' ر.س';
+const sar = v => (Math.abs(v) >= 1e6 ? (v/1e6).toFixed(1) + T(" مليون") : n0(v)) + T(" ر.س");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ============ الواجهة ============ */
@@ -254,91 +254,91 @@ function render(){
   const I = info, r = I.r;
   const key = k => (k === 'cov' && I.bonus) ? 'bonus' : k;
   const st = k => SRC[r.src[key(k)] || 'est'].s;
-  const tag = k => r.edited ? '' : `<i class="v ${st(k)}" title="${esc(SRC[r.src[key(k)]||'est'].t)}">${{ok:'✓',old:'قديم',news:'خبر',est:'؟'}[st(k)]}</i>`;
+  const tag = k => r.edited ? '' : `<i class="v ${st(k)}" title="${esc(SRC[r.src[key(k)]||'est'].t)}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[st(k)]}</i>`;
   $('ruleTxt').innerHTML = [
-    ['أدوار مسموحة', I.mf + (r.annex ? ' + ملحق' : '') + (I.bonus ? ' (بشروط)' : ''), 'floors'], ['نسبة البناء', `${pct(r.covG)} أرضي / ${pct(r.cov)} متكرر`, 'cov'],
-    ['ارتداد أمامي', I.fs.toFixed(1) + ' م', 'front'], ['جار / خلفي', `${I.side} / ${r.rear} م`, 'side'],
-    ...(I.trade ? [['أقصى ارتفاع بالتعلية', I.Hmax.toFixed(1) + ' م', 'hRatio']] : [['مساحة الأرض', n0(I.plot) + ' م²', '']]), ['أقصى footprint أرضي', n0(I.capG) + ' م²', 'cov']
+    [T("أدوار مسموحة"), I.mf + (r.annex ? T(" + ملحق") : '') + (I.bonus ? T(" (بشروط)") : ''), 'floors'], [T("نسبة البناء"), T`${pct(r.covG)} أرضي / ${pct(r.cov)} متكرر`, 'cov'],
+    [T("ارتداد أمامي"), I.fs.toFixed(1) + T(" م"), 'front'], [T("جار / خلفي"), T`${I.side} / ${r.rear} م`, 'side'],
+    ...(I.trade ? [[T("أقصى ارتفاع بالتعلية"), I.Hmax.toFixed(1) + T(" م"), 'hRatio']] : [[T("مساحة الأرض"), n0(I.plot) + T(" م²"), '']]), [T("أقصى footprint أرضي"), n0(I.capG) + T(" م²"), 'cov']
   ].map(([a,b,k]) => `<div><span>${a} ${k ? tag(k) : ''}</span><b>${b}</b></div>`).join('');
   const used = [...new Set(Object.values(r.src))];
-  $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? ' <b>انت معدّل الاشتراطات دي يدوي.</b>' : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:'قديم',news:'خبر',est:'؟'}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
-  $('warn').textContent = I.blocked ? `الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : '';
-  $('floorsHint').textContent = `فاضي = الحد الأقصى (${I.mf})`;
-  $('extraLbl').textContent = `${S.extra} (${I.baseN + +S.extra} أدوار)`;
-  $('utilLbl').textContent = S.util + '%'; $('wingLbl').textContent = S.wing + ' م'; $('courtLbl').textContent = S.court + '%'; $('fhLbl').textContent = (+S.fh).toFixed(1) + ' م';
+  $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? T(" <b>انت معدّل الاشتراطات دي يدوي.</b>") : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
+  $('warn').textContent = I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : '';
+  $('floorsHint').textContent = T`فاضي = الحد الأقصى (${I.mf})`;
+  $('extraLbl').textContent = T`${S.extra} (${I.baseN + +S.extra} أدوار)`;
+  $('utilLbl').textContent = S.util + '%'; $('wingLbl').textContent = S.wing + T(" م"); $('courtLbl').textContent = S.court + '%'; $('fhLbl').textContent = (+S.fh).toFixed(1) + T(" م");
   const vil = S.use === 'villa'; $('trade').disabled = $('extra').disabled = vil;
-  $('tradeHint').textContent = vil ? 'الفلل ليها أقصى ارتفاع 14 م، فالتعلية مش متاحة.' : `نفس مساحة البناء الكلية على أدوار أكتر. الشارع ${I.Hmax / I.r.hRatio} م يسمح بارتفاع ${I.Hmax.toFixed(1)} م (${I.r.hRatio}× العرض)، يعني لحد ${I.nMaxH} أدوار.`;
+  $('tradeHint').textContent = vil ? T("الفلل ليها أقصى ارتفاع 14 م، فالتعلية مش متاحة.") : T`نفس مساحة البناء الكلية على أدوار أكتر. الشارع ${I.Hmax / I.r.hRatio} م يسمح بارتفاع ${I.Hmax.toFixed(1)} م (${I.r.hRatio}× العرض)، يعني لحد ${I.nMaxH} أدوار.`;
   $('maps').href = `https://www.google.com/maps?q=${encodeURIComponent(S.lat)},${encodeURIComponent(S.lng)}`;
   $('maps').textContent = `${S.lat}, ${S.lng}`;
 
-  if (!opts.length) { $('opts').innerHTML = '<p class="empty">الأرض صغيرة بعد الارتدادات. كبّر الأبعاد أو قلل الارتدادات.</p>'; $('res').innerHTML=''; draw(null, I); return; }
+  if (!opts.length) { $('opts').innerHTML = T("<p class=\"empty\">الأرض صغيرة بعد الارتدادات. كبّر الأبعاد أو قلل الارتدادات.</p>"); $('res').innerHTML=''; draw(null, I); return; }
   const best = opts.reduce((a,b,i) => b.profit > opts[a].profit ? i : a, 0);
-  $('opts').innerHTML = opts.map((o,i) => `<button class="opt${i===sel?' on':''}" data-i="${i}">
-      ${thumb(o, I)}<div class="ot"><b>${esc(o.name)}</b>${i===best?'<em>أعلى ربح</em>':''}${o.ok?'':'<em class="bad">مخالف</em>'}</div>
-      <div class="om"><span>GFA ${n0(o.gfa)} م²</span><span>${S.use==='villa'?'فيلا':S.use==='hotel'?o.units+' غرفة':S.use==='office'?o.cnt.office+' مكتب':o.units+' شقة'}</span></div></button>`).join('');
+  $('opts').innerHTML = opts.map((o,i) => T`<button class="opt${i===sel?' on':''}" data-i="${i}">
+      ${thumb(o, I)}<div class="ot"><b>${esc(o.name)}</b>${i===best?T("<em>أعلى ربح</em>"):''}${o.ok?'':T("<em class=\"bad\">مخالف</em>")}</div>
+      <div class="om"><span>GFA ${n0(o.gfa)} م²</span><span>${S.use==='villa'?T("فيلا"):S.use==='hotel'?o.units+T(" غرفة"):S.use==='office'?o.cnt.office+T(" مكتب"):o.units+T(" شقة")}</span></div></button>`).join('');
   for (const b of document.querySelectorAll('.opt')) b.onclick = () => { sel = +b.dataset.i; render(); };
   results(opts[sel], I);
   compare(opts);
   draw(opts[sel], I);
   renderPlan();
   const o = opts[sel];
-  $('chips').innerHTML = [CITIES[S.city].name, BASE[S.use].label, `${S.W}×${S.D} م`, `شارع ${S.street} م`, `${o.floors.length} أدوار`, `${n0(o.gfa)} م² GFA`].map(t => `<span>${esc(t)}</span>`).join('');
+  $('chips').innerHTML = [CITIES[S.city].name, BASE[S.use].label, T`${S.W}×${S.D} م`, T`شارع ${S.street} م`, T`${o.floors.length} أدوار`, T`${n0(o.gfa)} م² GFA`].map(t => `<span>${esc(t)}</span>`).join('');
 }
 
 function results(o, I){
   const kpi = [
-    ['GFA فوق الأرض', n0(o.gfa) + ' م²'], ['المساحة البيعية NSA', n0(o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot) + ' م²'],
-    ...(S.use === 'hotel' ? [['عدد الغرف', `${n0(o.rooms)} (${o.cnt.suite} جناح)`]] : S.use === 'office' ? [['عدد المكاتب', n0(o.cnt.office)]] : [[S.use === 'villa' ? 'الوحدات' : 'عدد الشقق', n0(o.units)]]),
-    ...(o.cnt.shop ? [['عدد المحلات', n0(o.cnt.shop)]] : []), ['FAR', o.far.toFixed(2)],
-    ['نسبة البناء', pct(o.foot / I.plot)], ['الارتفاع', o.height.toFixed(1) + ' م'],
-    ['الأدوار', I.nF + (o.floors.some(f => f.use === 'anx') ? ' + ملحق' : '')], ['مساحة الدور المتكرر', n0(o.typMax) + ' م²'],
-    ['مواقف مطلوبة', n0(o.need)], ['بدرومات', o.nB + (o.nB ? ` (${n0(o.bArea)} م²)` : '')],
-    ['أسانسيرات (تقدير)', o.lifts || '—'], ['مساحة الـ core', n0(((o.floors[1] || o.floors[0]).spaces.find(x => x.type === 'core') || {area: 0}).area) + ' م²/دور']
+    [T("GFA فوق الأرض"), n0(o.gfa) + T(" م²")], [T("المساحة البيعية NSA"), n0(o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot) + T(" م²")],
+    ...(S.use === 'hotel' ? [[T("عدد الغرف"), T`${n0(o.rooms)} (${o.cnt.suite} جناح)`]] : S.use === 'office' ? [[T("عدد المكاتب"), n0(o.cnt.office)]] : [[S.use === 'villa' ? T("الوحدات") : T("عدد الشقق"), n0(o.units)]]),
+    ...(o.cnt.shop ? [[T("عدد المحلات"), n0(o.cnt.shop)]] : []), [T("معامل البناء"), o.far.toFixed(2)],
+    [T("نسبة البناء"), pct(o.foot / I.plot)], [T("الارتفاع"), o.height.toFixed(1) + T(" م")],
+    [T("الأدوار"), I.nF + (o.floors.some(f => f.use === 'anx') ? T(" + ملحق") : '')], [T("مساحة الدور المتكرر"), n0(o.typMax) + T(" م²")],
+    [T("مواقف مطلوبة"), n0(o.need)], [T("بدرومات"), o.nB + (o.nB ? T` (${n0(o.bArea)} م²)` : '')],
+    [T("أسانسيرات (تقدير)"), o.lifts || '—'], [T("مساحة الـ core"), n0(((o.floors[1] || o.floors[0]).spaces.find(x => x.type === 'core') || {area: 0}).area) + T(" م²/دور")]
   ];
-  const fin = [['تكلفة الإنشاء', sar(o.cost)], ['تكلفة الأرض', sar(o.landC)], ['الإيراد المتوقع', sar(o.rev)], ['صافي الربح', sar(o.profit)], ['هامش الربح', o.rev ? pct(o.profit / o.rev) : '—'], ['تكلفة م² بيعي', sar((o.cost + o.landC) / Math.max(1, o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot))]];
+  const fin = [[T("تكلفة الإنشاء"), sar(o.cost)], [T("تكلفة الأرض"), sar(o.landC)], [T("الإيراد المتوقع"), sar(o.rev)], [T("صافي الربح"), sar(o.profit)], [T("هامش الربح"), o.rev ? pct(o.profit / o.rev) : '—'], [T("تكلفة م² بيعي"), sar((o.cost + o.landC) / Math.max(1, o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot))]];
   const maxA = Math.max(...o.floors.map(f => f.a), 1);
   const colors = ['#e9c896', '#a8551b', '#13242e'];
-  const mixHtml = S.use === 'villa' || S.use === 'office' ? '' : `<h4>توزيع الشقق (${n0(o.units)} شقة)</h4>
+  const mixHtml = S.use === 'villa' || S.use === 'office' ? '' : T`<h4>توزيع الشقق (${n0(o.units)} شقة)</h4>
     <div class="mixb">${o.mix.cnt.map((c,i) => `<i style="width:${o.units ? c/o.units*100 : 0}%;background:${colors[i]}"></i>`).join('')}</div>
-    <div class="kpi">${MIX.map(([m,sz,l],i) => `<div><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${colors[i]}"></i> ${l} — ${n0(+S[sz])} م²</span><b>${o.mix.cnt[i]}</b></div>`).join('')}</div>`;
-  const tradeHtml = I.trade ? `<div class="trade"><b>التعلية مقابل المساحة</b><br>${I.baseN} أدوار × ${n0(I.capStd)} م² ⟵ ${I.nF} أدوار × ${n0(o.typMax)} م². أقصى ارتفاع للشارع ده ${I.Hmax.toFixed(1)} م يعني لحد ${I.nMaxH} أدوار.</div>` : '';
-  $('res').innerHTML = `<h3>${esc(o.name)}</h3><p class="desc">${esc(o.desc)}</p>${tradeHtml}
+    <div class="kpi">${MIX.map(([m,sz,l],i) => T`<div><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${colors[i]}"></i> ${l} — ${n0(+S[sz])} م²</span><b>${o.mix.cnt[i]}</b></div>`).join('')}</div>`;
+  const tradeHtml = I.trade ? T`<div class="trade"><b>التعلية مقابل المساحة</b><br>${I.baseN} أدوار × ${n0(I.capStd)} م² ⟵ ${I.nF} أدوار × ${n0(o.typMax)} م². أقصى ارتفاع للشارع ده ${I.Hmax.toFixed(1)} م يعني لحد ${I.nMaxH} أدوار.</div>` : '';
+  $('res').innerHTML = T`<h3>${esc(o.name)}</h3><p class="desc">${esc(o.desc)}</p>${tradeHtml}
     <p class="gloss"><b>GFA</b> إجمالي مسطحات البناء بالحيطان والسلالم والممرات. <b>NSA</b> الصافي اللي بيتباع أو يتأجر. <b>FAR</b> = GFA ÷ مساحة الأرض.</p>
     <div class="kpi">${kpi.map(([a,b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
     <h4>المطابقة للاشتراطات</h4><ul class="chk">${o.checks.map(c => `<li class="${c.ok?'ok':'no'}"><i>${c.ok?'✓':'✕'}</i>${c.t}<small>${c.v}</small></li>`).join('')}</ul>
     ${mixHtml}
-    <h4>المساحات بالدور</h4><div class="bars">${o.floors.map(f => `<div><span>${f.use==='anx'?'ملحق':f.i===0?'أرضي':'دور '+f.i}</span><i style="width:${Math.max(4, f.a/maxA*100)}%;background:${USE[f.use].css}"></i><b>${n0(f.a)} م²</b></div>`).join('')}</div>
+    <h4>المساحات بالدور</h4><div class="bars">${o.floors.map(f => T`<div><span>${f.use==='anx'?T("ملحق"):f.i===0?T("أرضي"):T("دور ")+f.i}</span><i style="width:${Math.max(4, f.a/maxA*100)}%;background:${USE[f.use].css}"></i><b>${n0(f.a)} م²</b></div>`).join('')}</div>
     <div class="scroll"><table class="ft"><thead><tr><th>الدور</th><th>الاستخدام</th><th>GFA</th><th>NSA</th><th>شقق</th><th>المنسوب</th></tr></thead><tbody>
-      ${o.floors.slice().reverse().map(f => `<tr><td>${f.use==='anx'?'ملحق':f.i===0?'أرضي':'دور '+f.i}</td><td>${USE[f.use].name}</td><td>${n0(f.a)}</td><td>${n0(f.nsa)}</td><td>${f.units||'—'}</td><td>+${f.elev.toFixed(1)}</td></tr>`).join('')}
-      ${Array.from({length:o.nB}, (_,b) => `<tr><td>بدروم ${b+1}</td><td>مواقف</td><td>${n0(I.plot)}</td><td>—</td><td>${o.perB} موقف</td><td>-${(3.3*(b+1)).toFixed(1)}</td></tr>`).join('')}
+      ${o.floors.slice().reverse().map(f => `<tr><td>${f.use==='anx'?T("ملحق"):f.i===0?T("أرضي"):T("دور ")+f.i}</td><td>${USE[f.use].name}</td><td>${n0(f.a)}</td><td>${n0(f.nsa)}</td><td>${f.units||'—'}</td><td>+${f.elev.toFixed(1)}</td></tr>`).join('')}
+      ${Array.from({length:o.nB}, (_,b) => T`<tr><td>بدروم ${b+1}</td><td>مواقف</td><td>${n0(I.plot)}</td><td>—</td><td>${o.perB} موقف</td><td>-${(3.3*(b+1)).toFixed(1)}</td></tr>`).join('')}
     </tbody></table></div>
     <h4>المواقف</h4><div class="kpi"><div><span>مطلوب</span><b>${n0(o.need)}</b></div><div><span>سطحي في الارتداد</span><b>${n0(Math.min(o.surf, o.need))}</b></div><div><span>في البدرومات</span><b>${n0(Math.max(0, o.need - o.surf))}</b></div><div><span>سعة البدروم الواحد</span><b>${n0(o.perB)}</b></div></div>
     <h4>دراسة مالية مبدئية</h4><div class="kpi fin">${fin.map(([a,b],i) => `<div class="${i===3?(o.profit>=0?'pos':'neg'):''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
 }
 
 function compare(opts){
-  const rows = [['الأدوار', o => o.floors.length], ['الارتفاع م', o => o.height.toFixed(1)], ['GFA م²', o => n0(o.gfa)], ['وحدات', o => n0(o.units)], ['FAR', o => o.far.toFixed(2)], ['بدرومات', o => o.nB], ['ربح', o => sar(o.profit)], ['مطابق', o => o.ok ? '✓' : '✕']];
-  $('cmp').innerHTML = `<table><thead><tr><th>المؤشر</th>${opts.map(o => `<th>${esc(o.name)}</th>`).join('')}</tr></thead>
+  const rows = [[T("الأدوار"), o => o.floors.length], [T("الارتفاع م"), o => o.height.toFixed(1)], [T("GFA م²"), o => n0(o.gfa)], [T("وحدات"), o => n0(o.units)], [T("معامل البناء"), o => o.far.toFixed(2)], [T("بدرومات"), o => o.nB], [T("ربح"), o => sar(o.profit)], [T("مطابق"), o => o.ok ? '✓' : '✕']];
+  $('cmp').innerHTML = T`<table><thead><tr><th>المؤشر</th>${opts.map(o => `<th>${esc(o.name)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([a,f]) => `<tr><td>${a}</td>${opts.map(o => `<td>${f(o)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 function summaryText(){
   const o = options[sel]; if (!o) return '';
   const I = generate().info;
-  return [`دراسة Test-fit — ${CITIES[S.city].name} — ${BASE[S.use].label}`, `الموقع: ${S.district || '-'} (${S.lat}, ${S.lng})`,
-    `الأرض: ${S.W}×${S.D} م = ${n0(I.plot)} م² — شارع ${S.street} م${S.corner ? ' + شارع جانبي ' + S.street2 + ' م' : ''}`,
-    `الخيار: ${o.name}`, `الأدوار: ${I.nF}${I.r.annex ? ' + ملحق' : ''} — الارتفاع ${o.height.toFixed(1)} م`,
-    `GFA: ${n0(o.gfa)} م² — NSA: ${n0(o.nsa.res+o.nsa.ret+o.nsa.off+o.nsa.hot)} م² — FAR ${o.far.toFixed(2)}`,
-    `الوحدات: ${o.units} — مواقف مطلوبة ${o.need} — بدرومات ${o.nB}`,
-    `التكلفة: ${sar(o.cost + o.landC)} — الإيراد: ${sar(o.rev)} — الربح: ${sar(o.profit)}`,
-    `المطابقة: ${o.checks.map(c => (c.ok ? '✓ ' : '✕ ') + c.t).join(' | ')}`, `* الاشتراطات تقريبية وتحتاج مراجعة مع الأمانة.`].join('\n');
+  return [T`دراسة Test-fit — ${CITIES[S.city].name} — ${BASE[S.use].label}`, T`الموقع: ${S.district || '-'} (${S.lat}, ${S.lng})`,
+    T`الأرض: ${S.W}×${S.D} م = ${n0(I.plot)} م² — شارع ${S.street} م${S.corner ? T(" + شارع جانبي ") + S.street2 + T(" م") : ''}`,
+    T`الخيار: ${o.name}`, T`الأدوار: ${I.nF}${I.r.annex ? T(" + ملحق") : ''} — الارتفاع ${o.height.toFixed(1)} م`,
+    T`GFA: ${n0(o.gfa)} م² — NSA: ${n0(o.nsa.res+o.nsa.ret+o.nsa.off+o.nsa.hot)} م² — FAR ${o.far.toFixed(2)}`,
+    T`الوحدات: ${o.units} — مواقف مطلوبة ${o.need} — بدرومات ${o.nB}`,
+    T`التكلفة: ${sar(o.cost + o.landC)} — الإيراد: ${sar(o.rev)} — الربح: ${sar(o.profit)}`,
+    T`المطابقة: ${o.checks.map(c => (c.ok ? '✓ ' : '✕ ') + c.t).join(' | ')}`, T`* الاشتراطات تقريبية وتحتاج مراجعة مع الأمانة.`].join('\n');
 }
 
 /* ============ تعديل الاشتراطات ============ */
 function openRules(){
   const r = rules();
-  const F = [['covG','نسبة بناء الأرضي (0-1)',r.covG],['cov','نسبة بناء الأدوار المتكررة (0-1)',r.cov],['side','ارتداد الجار م (لحد 5 أدوار)',r.side],['side6','ارتداد الجار م (أكتر من 5 أدوار)',r.side6],['rear','ارتداد خلفي م',r.rear],['fr','ارتداد أمامي كنسبة من عرض الشارع',r.front.r],['fmin','أقل ارتداد أمامي م',r.front.min],['f30','الارتداد الأمامي لشارع 30 م أو أكتر',r.front.min30],['annex','الملحق كنسبة من الدور اللي تحته (0 = مفيش)',r.annex],['maxH','أقصى ارتفاع م (0 = مفيش حد)',r.maxH],['hRatio','أقصى ارتفاع بالتعلية = عرض الشارع ×',r.hRatio],['minStreet','أقل عرض شارع م',r.minStreet],['eff','كفاءة الدور (0-1)',r.eff]];
-  $('rulesForm').innerHTML = `<p class="note">${CITIES[S.city].name} — ${BASE[S.use].label}. التعديل بيتحفظ على الجهاز ده بس. استخدمه لما الكروكي بتاع القطعة يقول أرقام مختلفة.</p>
+  const F = [['covG',T("نسبة بناء الأرضي (0-1)"),r.covG],['cov',T("نسبة بناء الأدوار المتكررة (0-1)"),r.cov],['side',T("ارتداد الجار م (لحد 5 أدوار)"),r.side],['side6',T("ارتداد الجار م (أكتر من 5 أدوار)"),r.side6],['rear',T("ارتداد خلفي م"),r.rear],['fr',T("ارتداد أمامي كنسبة من عرض الشارع"),r.front.r],['fmin',T("أقل ارتداد أمامي م"),r.front.min],['f30',T("الارتداد الأمامي لشارع 30 م أو أكتر"),r.front.min30],['annex',T("الملحق كنسبة من الدور اللي تحته (0 = مفيش)"),r.annex],['maxH',T("أقصى ارتفاع م (0 = مفيش حد)"),r.maxH],['hRatio',T("أقصى ارتفاع بالتعلية = عرض الشارع ×"),r.hRatio],['minStreet',T("أقل عرض شارع م"),r.minStreet],['eff',T("كفاءة الدور (0-1)"),r.eff]];
+  $('rulesForm').innerHTML = T`<p class="note">${CITIES[S.city].name} — ${BASE[S.use].label}. التعديل بيتحفظ على الجهاز ده بس. استخدمه لما الكروكي بتاع القطعة يقول أرقام مختلفة.</p>
     ${F.map(([k,l,v]) => `<label>${l}<input id="r_${k}" type="number" step="any" inputmode="decimal" value="${v}"></label>`).join('')}
     <label>الأدوار حسب عرض الشارع (عرض:أدوار, …)<input id="r_floors" value="${r.floors.map(a => a.join(':')).join(', ')}"></label>`;
   $('dlg').showModal();
@@ -462,7 +462,7 @@ function draw(o, I){
   }
   if (o) {
     const total = o.floors.length; $('cut').max = total; if (total !== lastTotal || lastFit !== `${W}x${D}`) { $('cut').value = total; lastTotal = total; }
-    cutMax = +$('cut').value; $('cutLbl').textContent = cutMax >= total ? 'كل الأدوار' : `لحد ${cutMax === 1 ? 'الأرضي' : 'دور ' + (cutMax-1)}`;
+    cutMax = +$('cut').value; $('cutLbl').textContent = cutMax >= total ? T("كل الأدوار") : T`لحد ${cutMax === 1 ? T("الأرضي") : T("دور ") + (cutMax-1)}`;
     for (let b = 0; b < o.nB; b++) slab(W - .4, 3.1, D - .4, 0x8b979e, .2, -3.3*(b+1), .2, {transparent:true, opacity:.18});
     // مواقف سطحية في الارتداد الأمامي
     if (I.fs >= 5.5) for (let k = 0; k < Math.min(o.surf, o.need); k++) { const x = I.x0 + 1.25 + k * 2.6; if (x > W - 1.5) break; car(x, I.fs / 2, (k % 2) * Math.PI); }
@@ -513,11 +513,11 @@ function pick(e){
   if (!hit) { tip.hidden = true; return; }
   const f = hit.object.userData.f;
   tip.hidden = false;
-  tip.textContent = `${f.use === 'anx' ? 'ملحق علوي' : f.i === 0 ? 'الدور الأرضي' : 'الدور ' + f.i} — ${USE[f.use].name} — ${n0(f.a)} م²${f.units ? ' — ' + f.units + (S.use === 'hotel' ? ' غرفة' : ' شقة') : ''} — منسوب ${f.elev.toFixed(1)} م`;
+  tip.textContent = T`${f.use === 'anx' ? T("ملحق علوي") : f.i === 0 ? T("الدور الأرضي") : T("الدور ") + f.i} — ${USE[f.use].name} — ${n0(f.a)} م²${f.units ? ' — ' + f.units + (S.use === 'hotel' ? T(" غرفة") : T(" شقة")) : ''} — منسوب ${f.elev.toFixed(1)} م`;
 }
 
 /* ============ المخطط ============ */
-const fname = f => f.use === 'anx' ? 'الملحق العلوي' : f.i === 0 ? 'الدور الأرضي' : 'الدور ' + f.i;
+const fname = f => f.use === 'anx' ? T("الملحق العلوي") : f.i === 0 ? T("الدور الأرضي") : T("الدور ") + f.i;
 function renderPlan(){
   const o = options[sel], box = $('planBox'), selEl = $('planFloor');
   if (!o) { box.innerHTML = ''; return; }
@@ -526,9 +526,9 @@ function renderPlan(){
   selEl.innerHTML = o.floors.map((f,k) => `<option value="${k}">${fname(f)}</option>`).join('');
   selEl.value = cur;
   const f = o.floors[cur];
-  box.innerHTML = Plan.svg(f.spaces, I, `${o.name} — ${fname(f)} — ${n0(f.a)} م²`, {rooms: $('planRooms').checked});
+  box.innerHTML = Plan.svg(f.spaces, I, T`${o.name} — ${fname(f)} — ${n0(f.a)} م²`, {rooms: $('planRooms').checked});
   const c = {}; for (const sp of f.spaces) if (!['corr'].includes(sp.type)) { c[sp.type] = c[sp.type] || {n:0, a:0, l:sp.label}; c[sp.type].n++; c[sp.type].a += sp.area; }
-  $('pstats').innerHTML = Object.entries(c).map(([t,v]) => `<span><i style="background:${Plan.FILL[t]}"></i>${esc(v.l)}: ${v.n} — ${n0(v.a)} م²</span>`).join('');
+  $('pstats').innerHTML = Object.entries(c).map(([t,v]) => T`<span><i style="background:${Plan.FILL[t]}"></i>${esc(v.l)}: ${v.n} — ${n0(v.a)} م²</span>`).join('');
 }
 function download(name, text, type){
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
@@ -555,14 +555,14 @@ function addPt(ll){
   pts.push([ll.lat, ll.lng]);
   if (polyL) map.removeLayer(polyL);
   polyL = (pts.length < 3 ? L.polyline(pts, {color:'#d6127e', weight:3}) : L.polygon(pts, {color:'#d6127e', weight:2})).addTo(map);
-  $('mHint').textContent = `ركن ${pts.length} من 4`;
+  $('mHint').textContent = T`ركن ${pts.length} من 4`;
   if (pts.length === 4) {
     const d = (a, b) => map.distance(L.latLng(pts[a]), L.latLng(pts[b]));
     $('W').value = (d(0,1)).toFixed(1);
     $('D').value = ((d(1,2) + d(3,0)) / 2).toFixed(1);
     S.poly = pts.slice(); drawing = false; $('mDraw').classList.remove('on');
     const cLat = pts.reduce((a,p) => a + p[0], 0) / 4, cLng = pts.reduce((a,p) => a + p[1], 0) / 4;
-    $('mHint').textContent = `الواجهة ${$('W').value} م والعمق ${$('D').value} م. عدّلهم يدوي لو محتاج.`;
+    $('mHint').textContent = T`الواجهة ${$('W').value} م والعمق ${$('D').value} م. عدّلهم يدوي لو محتاج.`;
     setLoc(L.latLng(cLat, cLng));
   }
 }
@@ -581,7 +581,7 @@ function tab(t){
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => tab(b.dataset.tab);
 $('planFloor').onchange = renderPlan; $('planRooms').onchange = renderPlan;
 $('dlSvg').onclick = () => { const o = options[sel]; if (o) download(`testfit-${o.name}-${$('planFloor').value}.svg`, $('planBox').innerHTML, 'image/svg+xml'); };
-$('dlDxf').onclick = () => { const o = options[sel]; if (!o) return; const I = Object.assign({}, lastInfo, {W:S.W, D:S.D}); download(`testfit-${S.city}-${S.use}.dxf`, Plan.dxf(o.floors.map(f => ({name: fname(f) === 'الدور الأرضي' ? 'GROUND' : f.use === 'anx' ? 'ANNEX' : 'FLOOR ' + f.i, spaces: f.spaces})), I), 'application/dxf'); };
+$('dlDxf').onclick = () => { const o = options[sel]; if (!o) return; const I = Object.assign({}, lastInfo, {W:S.W, D:S.D}); download(`testfit-${S.city}-${S.use}.dxf`, Plan.dxf(o.floors.map(f => ({name: fname(f) === T("الدور الأرضي") ? 'GROUND' : f.use === 'anx' ? 'ANNEX' : 'FLOOR ' + f.i, spaces: f.spaces})), I), 'application/dxf'); };
 $('ctxT').onclick = () => { showCtx = !showCtx; $('ctxT').classList.toggle('on', showCtx); render(); };
 $('ctxT').classList.add('on');
 for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => fit(b.dataset.view);
@@ -589,14 +589,14 @@ $('editRules').onclick = openRules;
 $('rSave').onclick = e => { e.preventDefault(); saveRules(false); };
 $('rReset').onclick = e => { e.preventDefault(); saveRules(true); };
 $('rClose').onclick = e => { e.preventDefault(); $('dlg').close(); };
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); $('copy').textContent = 'اتنسخ ✓'; } catch(e) { $('copy').textContent = 'النسخ مش متاح'; } setTimeout(() => $('copy').textContent = 'انسخ الملخص', 1800); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); $('copy').textContent = T("اتنسخ ✓"); } catch(e) { $('copy').textContent = T("النسخ مش متاح"); } setTimeout(() => $('copy').textContent = T("انسخ الملخص"), 1800); };
 $('resetAll').onclick = () => { S = clone(DEF); if (polyL && map) { map.removeLayer(polyL); polyL = null; } syncMap(); try { localStorage.removeItem('tf-state'); } catch(e){} fillInputs(); render(); };
 try { initMap(); } catch(e) {}
 if (map) {
-  $('mDraw').onclick = () => { drawing = !drawing; pts = []; $('mDraw').classList.toggle('on', drawing); $('mHint').textContent = drawing ? 'اضغط على ركن 1، وبعده ركن 2 على نفس الواجهة.' : 'اضغط على الخريطة تحط الموقع.'; };
-  $('mSat').onclick = () => { sat = !sat; map.removeLayer(sat ? osmL : satL); (sat ? satL : osmL).addTo(map); $('mSat').textContent = sat ? 'خريطة عادية' : 'قمر صناعي'; };
-  $('mGps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 18); setLoc(ll); }, () => { $('mHint').textContent = 'مش قادر أوصل لموقعك. اسمح بالـ location من المتصفح.'; }) : 0;
+  $('mDraw').onclick = () => { drawing = !drawing; pts = []; $('mDraw').classList.toggle('on', drawing); $('mHint').textContent = drawing ? T("اضغط على ركن 1، وبعده ركن 2 على نفس الواجهة.") : T("اضغط على الخريطة تحط الموقع."); };
+  $('mSat').onclick = () => { sat = !sat; map.removeLayer(sat ? osmL : satL); (sat ? satL : osmL).addTo(map); $('mSat').textContent = sat ? T("خريطة عادية") : T("قمر صناعي"); };
+  $('mGps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 18); setLoc(ll); }, () => { $('mHint').textContent = T("مش قادر أوصل لموقعك. اسمح بالـ location من المتصفح."); }) : 0;
 } else { $('map').hidden = true; for (const id of ['mDraw','mSat','mGps']) $(id).hidden = true; }
-try { init3d(); } catch(e) { view.innerHTML = '<p class="empty">الجهاز ده مش بيدعم WebGL للعرض الـ 3D.</p>'; }
+try { init3d(); } catch(e) { view.innerHTML = T("<p class=\"empty\">الجهاز ده مش بيدعم WebGL للعرض الـ 3D.</p>"); }
 render();
 }

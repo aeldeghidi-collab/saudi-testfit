@@ -7,8 +7,8 @@ const SPEC = {
   off:   {corrD:16, corr:2.0, corrS:1.8, minW:6, wet:0, coreL:8, unit:120},
   ret:   {corrD:99, corr:0, corrS:0, minW:4.5, wet:0, coreL:7, unit:60}
 };
-const LBL = {u1:'شقة غرفة', u2:'شقة غرفتين', u3:'شقة 3 غرف', room:'غرفة فندقية', suite:'جناح', shop:'محل', office:'مكتب', lobby:'لوبي', core:'سلم + أسانسير', corr:'ممر', annex:'ملحق', villa:'فيلا', rest:'مطعم', recep:'استقبال', store:'خدمات'};
-const SHORT = {u1:'1 غرفة', u2:'2 غرفة', u3:'3 غرف', room:'غرفة', suite:'جناح', shop:'محل', office:'مكتب', lobby:'لوبي', core:'core', annex:'ملحق', rest:'مطعم', recep:'استقبال', villa:'فيلا'};
+const LBL = {u1:T("شقة غرفة"), u2:T("شقة غرفتين"), u3:T("شقة 3 غرف"), room:T("غرفة فندقية"), suite:T("جناح"), shop:T("محل"), office:T("مكتب"), lobby:T("لوبي"), core:T("سلم + أسانسير"), corr:T("ممر"), annex:T("ملحق"), villa:T("فيلا"), rest:T("مطعم"), recep:T("استقبال"), store:T("خدمات")};
+const SHORT = {u1:T("1 غرفة"), u2:T("2 غرفة"), u3:T("3 غرف"), room:T("غرفة"), suite:T("جناح"), shop:T("محل"), office:T("مكتب"), lobby:T("لوبي"), core:T("نواة"), annex:T("ملحق"), rest:T("مطعم"), recep:T("استقبال"), villa:T("فيلا")};
 const EN = {u1:'1BR', u2:'2BR', u3:'3BR', room:'ROOM', suite:'SUITE', shop:'SHOP', office:'OFFICE', lobby:'LOBBY', core:'CORE', corr:'CORR', annex:'ANNEX', villa:'VILLA', rest:'REST', recep:'RECEPTION', store:'SERVICE'};
 
 // تسلسل أنواع الشقق حسب النسب (توزيع منتظم بدل ما كل نوع يتجمع لوحده)
@@ -47,15 +47,15 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
     const wet = sp.wet, vWet = facadeHigh ? v0 : v0 + ds - wet, vLiv = facadeHigh ? v0 + wet : v0, dl = ds - wet;
     if (n.t === 'room' || n.t === 'suite') {
       const bw = Math.min(2.4, w * 0.6);
-      sp2.sub.push({rect: toG(R, hor, u, vWet, bw, wet), label:'حمام'});
-      sp2.sub.push({rect: toG(R, hor, u + bw, vWet, w - bw, wet), label:'مدخل'});
-      sp2.sub.push({rect: toG(R, hor, u, vLiv, w, dl), label: n.t === 'suite' ? 'جلسة + نوم' : 'نوم'});
+      sp2.sub.push({rect: toG(R, hor, u, vWet, bw, wet), label:T("حمام")});
+      sp2.sub.push({rect: toG(R, hor, u + bw, vWet, w - bw, wet), label:T("مدخل")});
+      sp2.sub.push({rect: toG(R, hor, u, vLiv, w, dl), label: n.t === 'suite' ? T("جلسة + نوم") : T("نوم")});
     } else if (/^u\d$/.test(n.t) && wet > 0 && dl > 3) {
       const beds = n.beds || 1, lw = Math.max(3.5, w * (beds === 1 ? 0.5 : 0.38)), bw = (w - lw) / beds;
-      sp2.sub.push({rect: toG(R, hor, u, vWet, w * 0.55, wet), label:'مطبخ'});
-      sp2.sub.push({rect: toG(R, hor, u + w * 0.55, vWet, w * 0.45, wet), label:'حمام'});
-      sp2.sub.push({rect: toG(R, hor, u, vLiv, lw, dl), label:'معيشة'});
-      for (let b = 0; b < beds; b++) sp2.sub.push({rect: toG(R, hor, u + lw + b*bw, vLiv, bw, dl), label:'نوم ' + (b+1)});
+      sp2.sub.push({rect: toG(R, hor, u, vWet, w * 0.55, wet), label:T("مطبخ")});
+      sp2.sub.push({rect: toG(R, hor, u + w * 0.55, vWet, w * 0.45, wet), label:T("حمام")});
+      sp2.sub.push({rect: toG(R, hor, u, vLiv, lw, dl), label:T("معيشة")});
+      for (let b = 0; b < beds; b++) sp2.sub.push({rect: toG(R, hor, u + lw + b*bw, vLiv, bw, dl), label:T("نوم ") + (b+1)});
     }
     out.push(sp2);
   }
@@ -114,7 +114,7 @@ function svg(spaces, I, title, opt = {}){
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-m} ${-m-4} ${W + 2*m} ${D + 2*m + 8}" font-family="IBM Plex Sans Arabic, Arial" class="plan">`;
   s += `<rect x="${-m}" y="${-m-4}" width="${W+2*m}" height="${D+2*m+8}" fill="#fff"/>`;
   // الشارع
-  s += `<rect x="${-m}" y="${-m-4}" width="${W+2*m}" height="${m+4}" fill="#e4e6e8"/><text x="${W/2}" y="-2" font-size="1.4" text-anchor="middle" fill="#6b7177">شارع ${esc(I.street)} م</text>`;
+  s += T`<rect x="${-m}" y="${-m-4}" width="${W+2*m}" height="${m+4}" fill="#e4e6e8"/><text x="${W/2}" y="-2" font-size="1.4" text-anchor="middle" fill="#6b7177">شارع ${esc(I.street)} م</text>`;
   s += `<rect x="0" y="0" width="${W}" height="${D}" fill="none" stroke="#13242e" stroke-width="0.12" stroke-dasharray="0.8 0.3"/>`;
   s += `<rect x="${r(I.x0)}" y="${r(I.z0)}" width="${r(I.bw)}" height="${r(I.bd)}" fill="none" stroke="#d6127e" stroke-width="0.08" stroke-dasharray="0.5 0.3"/>`;
   for (const p of spaces) {
@@ -128,7 +128,7 @@ function svg(spaces, I, title, opt = {}){
       const light = p.type === 'core';
       const yOff = p.sub.length ? -d*0.18 : 0;
       s += `<text x="${r(cx)}" y="${r(cz + yOff)}" font-size="${r(fs)}" text-anchor="middle" font-weight="700" fill="${light ? '#fff' : '#13242e'}">${esc(lab)}</text>`;
-      s += `<text x="${r(cx)}" y="${r(cz + yOff + fs*1.2)}" font-size="${r(fs*0.8)}" text-anchor="middle" fill="${light ? '#cfd8dc' : '#5b6b73'}">${f1(p.area)} م²</text>`;
+      s += T`<text x="${r(cx)}" y="${r(cz + yOff + fs*1.2)}" font-size="${r(fs*0.8)}" text-anchor="middle" fill="${light ? '#cfd8dc' : '#5b6b73'}">${f1(p.area)} م²</text>`;
     }
   }
   // أبعاد الأرض
@@ -140,10 +140,10 @@ function svg(spaces, I, title, opt = {}){
     o += `<text x="${r(tx)}" y="${r(ty)}" font-size="0.9" fill="#a8551b" text-anchor="middle" ${vert ? `transform="rotate(-90 ${r(tx)} ${r(ty)})" dy="-0.3"` : 'dy="-0.3"'}>${t}</text>`;
     return o;
   };
-  s += dim(0, D + 2, W, D + 2, f1(W) + ' م', false) + dim(W + 2, 0, W + 2, D, f1(D) + ' م', true);
+  s += dim(0, D + 2, W, D + 2, f1(W) + T(" م"), false) + dim(W + 2, 0, W + 2, D, f1(D) + T(" م"), true);
   // سهم الشمال (افتراضي لفوق) ومقياس الرسم
-  s += `<g transform="translate(${r(-m+2)} ${r(D+m-1)})"><polygon points="0,-2 0.7,0 -0.7,0" fill="#13242e"/><text x="0" y="1.2" font-size="0.9" text-anchor="middle">N</text></g>`;
-  s += `<g transform="translate(${r(W-10)} ${r(D+m)})">${[0,1,2,3,4].map(i => `<rect x="${i*2}" y="-0.5" width="2" height="0.5" fill="${i%2?'#fff':'#13242e'}" stroke="#13242e" stroke-width="0.05"/>`).join('')}<text x="0" y="-0.8" font-size="0.7">0</text><text x="10" y="-0.8" font-size="0.7" text-anchor="end">10 م</text></g>`;
+  s += `<g transform="translate(${r(-m+2)} ${r(D+m-1)})"><polygon points="0,-2 0.7,0 -0.7,0" fill="#13242e"/><text x="0" y="1.2" font-size="0.9" text-anchor="middle">${T("ش")}</text></g>`;
+  s += T`<g transform="translate(${r(W-10)} ${r(D+m)})">${[0,1,2,3,4].map(i => `<rect x="${i*2}" y="-0.5" width="2" height="0.5" fill="${i%2?'#fff':'#13242e'}" stroke="#13242e" stroke-width="0.05"/>`).join('')}<text x="0" y="-0.8" font-size="0.7">0</text><text x="10" y="-0.8" font-size="0.7" text-anchor="end">10 م</text></g>`;
   s += `<text x="${r(W/2)}" y="${r(D+m+2.5)}" font-size="1.1" text-anchor="middle" font-weight="700" fill="#13242e">${esc(title)}</text>`;
   return s + '</svg>';
 }

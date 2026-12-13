@@ -1,0 +1,1123 @@
+/* ترجمة الواجهة: المفتاح هو النص العربي في الكود. القيمة [عربي فصيح أو null للإبقاء، إنجليزي] */
+(function(){
+let lang = 'ar'; try { lang = localStorage.getItem('tf-lang') || 'ar'; } catch(e) {}
+const D = {
+"معامل البناء": [null, "FAR"],
+"اشتراطات إنشاء المباني السكنية، وزارة البلديات والإسكان، قرار 4500943139/1 لسنة 1446هـ (2024)": [
+"اشتراطات إنشاء المباني السكنية، وزارة البلديات والإسكان، القرار 4500943139/1 لعام 1446هـ (2024)",
+"Residential Building Requirements, Ministry of Municipalities and Housing, decision 4500943139/1, 1446 AH (2024)"
+],
+"ضوابط شوارع 30–36 م، الهيئة العليا لتطوير الرياض (2014، منقول في منتدى)": [
+"ضوابط شوارع 30–36 م، الهيئة العليا لتطوير مدينة الرياض (2014، منقولة عن منتدى)",
+"Rules for 30–36 m streets, High Commission for the Development of Riyadh (2014, via forum post)"
+],
+"نظام تعدد الأدوار في المدينة المنورة، جريدة المدينة 2015": [
+"نظام تعدد الأدوار في المدينة المنورة، صحيفة المدينة 2015",
+"Madinah multi-floor system, Al-Madina newspaper, 2015"
+],
+"أمانة المدينة: 5 أدوار داخل الدائري الثاني وحتى 9 بشروط (منشور يناير 2024)": [
+null,
+"Madinah Amanah: 5 floors inside the 2nd ring road, up to 9 with conditions (post, Jan 2024)"
+],
+"أمانة جدة: 4 أدوار للعمائر ودورين وملحق للفلل، جريدة المدينة 2010": [
+"أمانة جدة: 4 أدوار للعمائر، ودوران وملحق للفلل، صحيفة المدينة 2010",
+"Jeddah Amanah: 4 floors for apartment buildings, 2 floors + annex for villas, Al-Madina, 2010"
+],
+"وثيقة أنظمة وضوابط البناء للمخطط المحلي لجدة 1446 (ماقدرناش نفتحها، لازم تتراجع)": [
+"وثيقة أنظمة وضوابط البناء للمخطط المحلي لجدة 1446 (تعذّر الاطلاع عليها، وتحتاج إلى مراجعة)",
+"Jeddah Local Plan building regulations 1446 (could not be accessed, needs review)"
+],
+"تقدير مؤقت، مفيش مصدر رسمي متاح": [
+"تقدير مؤقت، لا يتوفر مصدر رسمي",
+"Temporary estimate, no official source available"
+],
+"فيلا سكنية": [
+null,
+"Residential villa"
+],
+"عمارة سكنية (شقق)": [
+null,
+"Apartment building"
+],
+"تجاري سكني": [
+null,
+"Commercial-residential"
+],
+"مكتبي": [
+null,
+"Office"
+],
+"فندق": [
+null,
+"Hotel"
+],
+"الرياض": [
+null,
+"Riyadh"
+],
+"أمانة الرياض بتحدد الأدوار من \"نظام البناء\" في كروكي كل قطعة (أكواد T2.1 لـ T5.2). الأرقام هنا حدود عامة.": [
+"تحدد أمانة الرياض عدد الأدوار من \"نظام البناء\" في كروكي كل قطعة (رموز من ت2.1 إلى ت5.2). الأرقام هنا حدود عامة.",
+"Riyadh Amanah sets floors from the \"building system\" on each plot sketch (codes T2.1 to T5.2). Numbers here are general limits."
+],
+"جدة": [
+null,
+"Jeddah"
+],
+"وثيقة المخطط المحلي 1446 هي المرجع، وماقدرناش نوصل لنصها. الأدوار هنا من مصدر 2010.": [
+"وثيقة المخطط المحلي 1446 هي المرجع، وتعذّر الوصول إلى نصها. الأدوار هنا من مصدر عام 2010.",
+"The 1446 Local Plan document is the reference, but its text was not accessible. Floors here come from a 2010 source."
+],
+"المدينة المنورة": [
+null,
+"Madinah"
+],
+"الأرقام لنطاق داخل الدائري الثاني. المناطق التانية ليها أدوار أقل، وحول الحرم ليه نظام خاص.": [
+"الأرقام لنطاق داخل الدائري الثاني. المناطق الأخرى أدوارها أقل، ومنطقة الحرم لها نظام خاص.",
+"Numbers apply inside the 2nd ring road. Other zones allow fewer floors, and the Haram area has its own system."
+],
+"سكني": [
+null,
+"Residential"
+],
+"تجاري": [
+null,
+"Retail"
+],
+"مكاتب": [
+null,
+"Office"
+],
+"ملحق علوي": [
+null,
+"Roof annex"
+],
+"فندقي": [
+null,
+"Hotel"
+],
+"منصة + برج": [
+"منصة وبرج",
+"Podium + tower"
+],
+"أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.": [
+"دور أرضي كامل يعلوه برج نحيف: المساحة نفسها على ارتفاع أكبر.",
+"Full ground floor with a slim tower above: same area, more height."
+],
+"دور أرضي كامل وفوقه برج أصغر بارتداد.": [
+"دور أرضي كامل يعلوه برج أصغر بارتداد.",
+"Full ground floor with a smaller set-back tower above."
+],
+"بلوك واحد": [
+"كتلة واحدة",
+"Single block"
+],
+"مستطيل واحد على الواجهة بأقصى مساحة.": [
+null,
+"One rectangle on the frontage at maximum area."
+],
+"فناء داخلي": [
+null,
+"Courtyard"
+],
+"حلقة حوالين فناء في النص: إضاءة وتهوية لكل الشقق.": [
+"حلقة حول فناء في الوسط: إضاءة وتهوية لكل الشقق.",
+"A ring around a central courtyard: light and air for every unit."
+],
+"شكل U": [
+"شكل حرف U",
+"U-shape"
+],
+"واجهة كاملة وجناحين لورا، والفناء مفتوح على الخلف.": [
+"واجهة كاملة وجناحان إلى الخلف، والفناء مفتوح من الخلف.",
+"Full frontage with two rear wings, courtyard open to the back."
+],
+"شكل L": [
+"شكل حرف L",
+"L-shape"
+],
+"واجهة على الشارع وجناح جانبي، ومساحة مفتوحة كبيرة.": [
+"واجهة على الشارع وجناح جانبي ومساحة مفتوحة كبيرة.",
+"Street frontage with a side wing and a large open area."
+],
+"بلوكين": [
+"كتلتان",
+"Two blocks"
+],
+"مبنيين على الواجهة والخلف بينهم ممر مفتوح.": [
+"مبنيان على الواجهة والخلف بينهما ممر مفتوح.",
+"Two buildings, front and back, with an open passage between."
+],
+"غرفة": [
+null,
+"1-bed"
+],
+"غرفتين": [
+"غرفتان",
+"2-bed"
+],
+"3 غرف": [
+null,
+"3-bed"
+],
+"ملحق": [
+null,
+"Annex"
+],
+"فيلا": [
+null,
+"Villa"
+],
+"عرض الشارع يسمح بالاستخدام": [
+"عرض الشارع يسمح بهذا الاستخدام",
+"Street width allows this use"
+],
+"أقل عرض {} م": [
+"الحد الأدنى للعرض {} م",
+"Minimum width {} m"
+],
+"عدد الأدوار بالتعلية": [
+"عدد الأدوار مع التعلية",
+"Floors with extra height"
+],
+"عدد الأدوار": [
+null,
+"Number of floors"
+],
+"{} من {} مسموح": [
+"{} من {} مسموح بها",
+"{} of {} allowed"
+],
+"الارتفاع مقابل عرض الشارع": [
+"الارتفاع بالنسبة لعرض الشارع",
+"Height vs street width"
+],
+"{} من {} م ({}× الشارع)": [
+"{} من {} م ({} × عرض الشارع)",
+"{} of {} m ({} × street width)"
+],
+"الـ GFA مايزيدش عن الأصلي": [
+"إجمالي البناء لا يتجاوز الأصلي",
+"Total built area does not exceed the original"
+],
+"{} م² من {} م² + الملحق": [
+"{} م² من {} م² إضافة إلى الملحق",
+"{} m² of {} m² plus annex"
+],
+"مساحة الدور المتكرر معقولة": [
+"مساحة الدور المتكرر مناسبة",
+"Typical floor area is reasonable"
+],
+"{} م²": [
+null,
+"{} m²"
+],
+"نسبة بناء الأرضي": [
+"نسبة البناء في الدور الأرضي",
+"Ground floor coverage"
+],
+"{} من {}": [
+null,
+"{} of {}"
+],
+"نسبة بناء الأدوار المتكررة": [
+"نسبة البناء في الأدوار المتكررة",
+"Typical floor coverage"
+],
+"أقصى ارتفاع": [
+null,
+"Maximum height"
+],
+"{} من {} م": [
+null,
+"{} of {} m"
+],
+"تصنيف المبنى": [
+null,
+"Building category"
+],
+"فوق 23 م: مبنى مرتفع وليه اشتراطات إضافية": [
+"أعلى من 23 م: مبنى مرتفع له اشتراطات إضافية",
+"Above 23 m: high-rise with extra requirements"
+],
+"لحد 23 م: مبنى سكني عادي": [
+"حتى 23 م: مبنى سكني عادي",
+"Up to 23 m: standard residential building"
+],
+"المواقف": [
+null,
+"Parking"
+],
+"محتاج {} بدروم": [
+"يحتاج إلى {} قبو",
+"Needs {} basements"
+],
+"{} مطلوب": [
+null,
+"{} required"
+],
+" مليون": [
+null,
+" M"
+],
+" ر.س": [
+null,
+" SAR"
+],
+"قديم": [
+null,
+"old"
+],
+"خبر": [
+"منشور",
+"news"
+],
+"؟": [
+null,
+"?"
+],
+"أدوار مسموحة": [
+"الأدوار المسموح بها",
+"Allowed floors"
+],
+" + ملحق": [
+null,
+" + annex"
+],
+" (بشروط)": [
+null,
+" (conditional)"
+],
+"نسبة البناء": [
+null,
+"Coverage"
+],
+"{} أرضي / {} متكرر": [
+null,
+"{} ground / {} typical"
+],
+"ارتداد أمامي": [
+null,
+"Front setback"
+],
+" م": [
+null,
+" m"
+],
+"جار / خلفي": [
+"الجار / الخلفي",
+"Side / rear"
+],
+"{} / {} م": [
+null,
+"{} / {} m"
+],
+"أقصى ارتفاع بالتعلية": [
+"أقصى ارتفاع مع التعلية",
+"Max height with extra floors"
+],
+"مساحة الأرض": [
+null,
+"Plot area"
+],
+" م²": [
+null,
+" m²"
+],
+"أقصى footprint أرضي": [
+"أقصى مسطح للدور الأرضي",
+"Max ground footprint"
+],
+" <b>انت معدّل الاشتراطات دي يدوي.</b>": [
+" <b>عدّلتَ هذه الاشتراطات يدويًا.</b>",
+" <b>You edited these rules manually.</b>"
+],
+"الاستخدام ده محتاج شارع {} م على الأقل في {}.": [
+"هذا الاستخدام يحتاج إلى شارع بعرض {} م على الأقل في {}.",
+"This use needs a street at least {} m wide in {}."
+],
+"فاضي = الحد الأقصى ({})": [
+"فارغ = الحد الأقصى ({})",
+"Empty = maximum ({})"
+],
+"{} ({} أدوار)": [
+null,
+"{} ({} floors)"
+],
+"الفلل ليها أقصى ارتفاع 14 م، فالتعلية مش متاحة.": [
+"أقصى ارتفاع للفلل 14 م، لذلك التعلية غير متاحة.",
+"Villas are capped at 14 m, so extra height is not available."
+],
+"نفس مساحة البناء الكلية على أدوار أكتر. الشارع {} م يسمح بارتفاع {} م ({}× العرض)، يعني لحد {} أدوار.": [
+"مساحة البناء الإجمالية نفسها على أدوار أكثر. الشارع بعرض {} م يسمح بارتفاع {} م ({} × العرض)، أي حتى {} أدوار.",
+"Same total built area on more floors. A {} m street allows {} m height ({} × width), i.e. up to {} floors."
+],
+"<p class=\"empty\">الأرض صغيرة بعد الارتدادات. كبّر الأبعاد أو قلل الارتدادات.</p>": [
+"<p class=\"empty\">الأرض صغيرة بعد الارتدادات. كبّر الأبعاد أو قلّل الارتدادات.</p>",
+"<p class=\"empty\">The plot is too small after setbacks. Enlarge it or reduce setbacks.</p>"
+],
+"<em>أعلى ربح</em>": [
+"<em>الأعلى ربحًا</em>",
+"<em>Most profitable</em>"
+],
+"<em class=\"bad\">مخالف</em>": [
+null,
+"<em class=\"bad\">Non-compliant</em>"
+],
+" غرفة": [
+null,
+" rooms"
+],
+" مكتب": [
+null,
+" offices"
+],
+" شقة": [
+null,
+" units"
+],
+"<button class=\"opt{}\" data-i=\"{}\">\n      {}<div class=\"ot\"><b>{}</b>{}{}</div>\n      <div class=\"om\"><span>GFA {} م²</span><span>{}</span></div></button>": [
+"<button class=\"opt{}\" data-i=\"{}\">\n      {}<div class=\"ot\"><b>{}</b>{}{}</div>\n      <div class=\"om\"><span>إجمالي البناء {} م²</span><span>{}</span></div></button>",
+"<button class=\"opt{}\" data-i=\"{}\">\n      {}<div class=\"ot\"><b>{}</b>{}{}</div>\n      <div class=\"om\"><span>GFA {} m²</span><span>{}</span></div></button>"
+],
+"{}×{} م": [
+null,
+"{}×{} m"
+],
+"شارع {} م": [
+null,
+"Street {} m"
+],
+"{} أدوار": [
+null,
+"{} floors"
+],
+"{} م² GFA": [
+"{} م² إجمالي البناء",
+"{} m² GFA"
+],
+"GFA فوق الأرض": [
+"إجمالي البناء فوق الأرض",
+"GFA above ground"
+],
+"المساحة البيعية NSA": [
+"المساحة الصافية القابلة للبيع",
+"Net sellable area"
+],
+"عدد الغرف": [
+null,
+"Rooms"
+],
+"{} ({} جناح)": [
+null,
+"{} ({} suites)"
+],
+"عدد المكاتب": [
+null,
+"Offices"
+],
+"الوحدات": [
+null,
+"Units"
+],
+"عدد الشقق": [
+null,
+"Apartments"
+],
+"عدد المحلات": [
+null,
+"Shops"
+],
+"الارتفاع": [
+null,
+"Height"
+],
+"الأدوار": [
+null,
+"Floors"
+],
+"مساحة الدور المتكرر": [
+null,
+"Typical floor area"
+],
+"مواقف مطلوبة": [
+null,
+"Parking required"
+],
+"بدرومات": [
+"أدوار القبو",
+"Basements"
+],
+" ({} م²)": [
+null,
+" ({} m²)"
+],
+"أسانسيرات (تقدير)": [
+"المصاعد (تقدير)",
+"Elevators (est.)"
+],
+"مساحة الـ core": [
+"مساحة نواة الخدمات",
+"Core area"
+],
+" م²/دور": [
+null,
+" m²/floor"
+],
+"تكلفة الإنشاء": [
+null,
+"Construction cost"
+],
+"تكلفة الأرض": [
+null,
+"Land cost"
+],
+"الإيراد المتوقع": [
+null,
+"Expected revenue"
+],
+"صافي الربح": [
+null,
+"Net profit"
+],
+"هامش الربح": [
+null,
+"Profit margin"
+],
+"تكلفة م² بيعي": [
+"تكلفة المتر المربع القابل للبيع",
+"Cost per sellable m²"
+],
+"<div><span><i style=\"display:inline-block;width:10px;height:10px;border-radius:2px;background:{}\"></i> {} — {} م²</span><b>{}</b></div>": [
+null,
+"<div><span><i style=\"display:inline-block;width:10px;height:10px;border-radius:2px;background:{}\"></i> {} — {} m²</span><b>{}</b></div>"
+],
+"<h4>توزيع الشقق ({} شقة)</h4>\n    <div class=\"mixb\">{}</div>\n    <div class=\"kpi\">{}</div>": [
+null,
+"<h4>Unit mix ({} units)</h4>\n    <div class=\"mixb\">{}</div>\n    <div class=\"kpi\">{}</div>"
+],
+"<div class=\"trade\"><b>التعلية مقابل المساحة</b><br>{} أدوار × {} م² ⟵ {} أدوار × {} م². أقصى ارتفاع للشارع ده {} م يعني لحد {} أدوار.</div>": [
+"<div class=\"trade\"><b>التعلية مقابل المساحة</b><br>{} أدوار × {} م² ⟵ {} أدوار × {} م². أقصى ارتفاع لهذا الشارع {} م، أي حتى {} أدوار.</div>",
+"<div class=\"trade\"><b>Height for area</b><br>{} floors × {} m² ⟶ {} floors × {} m². Max height for this street is {} m, i.e. up to {} floors.</div>"
+],
+"أرضي": [
+null,
+"Ground"
+],
+"دور ": [
+null,
+"Floor "
+],
+"<div><span>{}</span><i style=\"width:{}%;background:{}\"></i><b>{} م²</b></div>": [
+null,
+"<div><span>{}</span><i style=\"width:{}%;background:{}\"></i><b>{} m²</b></div>"
+],
+"<tr><td>بدروم {}</td><td>مواقف</td><td>{}</td><td>—</td><td>{} موقف</td><td>-{}</td></tr>": [
+"<tr><td>قبو {}</td><td>مواقف</td><td>{}</td><td>—</td><td>{} موقف</td><td>-{}</td></tr>",
+"<tr><td>Basement {}</td><td>Parking</td><td>{}</td><td>—</td><td>{} spaces</td><td>-{}</td></tr>"
+],
+"<h3>{}</h3><p class=\"desc\">{}</p>{}\n    <p class=\"gloss\"><b>GFA</b> إجمالي مسطحات البناء بالحيطان والسلالم والممرات. <b>NSA</b> الصافي اللي بيتباع أو يتأجر. <b>FAR</b> = GFA ÷ مساحة الأرض.</p>\n    <div class=\"kpi\">{}</div>\n    <h4>المطابقة للاشتراطات</h4><ul class=\"chk\">{}</ul>\n    {}\n    <h4>المساحات بالدور</h4><div class=\"bars\">{}</div>\n    <div class=\"scroll\"><table class=\"ft\"><thead><tr><th>الدور</th><th>الاستخدام</th><th>GFA</th><th>NSA</th><th>شقق</th><th>المنسوب</th></tr></thead><tbody>\n      {}\n      {}\n    </tbody></table></div>\n    <h4>المواقف</h4><div class=\"kpi\"><div><span>مطلوب</span><b>{}</b></div><div><span>سطحي في الارتداد</span><b>{}</b></div><div><span>في البدرومات</span><b>{}</b></div><div><span>سعة البدروم الواحد</span><b>{}</b></div></div>\n    <h4>دراسة مالية مبدئية</h4><div class=\"kpi fin\">{}</div>": [
+"<h3>{}</h3><p class=\"desc\">{}</p>{}\n    <p class=\"gloss\"><b>إجمالي البناء</b>: كل مسطحات البناء شاملة الجدران والسلالم والممرات. <b>المساحة الصافية</b>: ما يُباع أو يُؤجَّر فقط. <b>معامل البناء</b> = إجمالي البناء ÷ مساحة الأرض.</p>\n    <div class=\"kpi\">{}</div>\n    <h4>المطابقة للاشتراطات</h4><ul class=\"chk\">{}</ul>\n    {}\n    <h4>المساحات حسب الدور</h4><div class=\"bars\">{}</div>\n    <div class=\"scroll\"><table class=\"ft\"><thead><tr><th>الدور</th><th>الاستخدام</th><th>إجمالي البناء</th><th>الصافي</th><th>الوحدات</th><th>المنسوب</th></tr></thead><tbody>\n      {}\n      {}\n    </tbody></table></div>\n    <h4>المواقف</h4><div class=\"kpi\"><div><span>المطلوب</span><b>{}</b></div><div><span>سطحية في الارتداد</span><b>{}</b></div><div><span>في القبو</span><b>{}</b></div><div><span>سعة القبو الواحد</span><b>{}</b></div></div>\n    <h4>دراسة مالية مبدئية</h4><div class=\"kpi fin\">{}</div>",
+"<h3>{}</h3><p class=\"desc\">{}</p>{}\n    <p class=\"gloss\"><b>GFA</b> gross floor area incl. walls, stairs and corridors. <b>NSA</b> net area that can be sold or leased. <b>FAR</b> = GFA ÷ plot area.</p>\n    <div class=\"kpi\">{}</div>\n    <h4>Compliance</h4><ul class=\"chk\">{}</ul>\n    {}\n    <h4>Area by floor</h4><div class=\"bars\">{}</div>\n    <div class=\"scroll\"><table class=\"ft\"><thead><tr><th>Floor</th><th>Use</th><th>GFA</th><th>NSA</th><th>Units</th><th>Level</th></tr></thead><tbody>\n      {}\n      {}\n    </tbody></table></div>\n    <h4>Parking</h4><div class=\"kpi\"><div><span>Required</span><b>{}</b></div><div><span>Surface in setback</span><b>{}</b></div><div><span>In basements</span><b>{}</b></div><div><span>Spaces per basement</span><b>{}</b></div></div>\n    <h4>Preliminary financials</h4><div class=\"kpi fin\">{}</div>"
+],
+"الارتفاع م": [
+"الارتفاع (م)",
+"Height (m)"
+],
+"GFA م²": [
+"إجمالي البناء م²",
+"GFA m²"
+],
+"وحدات": [
+null,
+"Units"
+],
+"ربح": [
+null,
+"Profit"
+],
+"مطابق": [
+null,
+"Compliant"
+],
+"<table><thead><tr><th>المؤشر</th>{}</tr></thead>\n    <tbody>{}</tbody></table>": [
+null,
+"<table><thead><tr><th>Metric</th>{}</tr></thead>\n    <tbody>{}</tbody></table>"
+],
+"دراسة Test-fit — {} — {}": [
+"دراسة أرض — {} — {}",
+"Site study — {} — {}"
+],
+"الموقع: {} ({}, {})": [
+null,
+"Location: {} ({}, {})"
+],
+" + شارع جانبي ": [
+null,
+" + side street "
+],
+"الأرض: {}×{} م = {} م² — شارع {} م{}": [
+null,
+"Plot: {}×{} m = {} m² — street {} m{}"
+],
+"الخيار: {}": [
+null,
+"Option: {}"
+],
+"الأدوار: {}{} — الارتفاع {} م": [
+null,
+"Floors: {}{} — height {} m"
+],
+"GFA: {} م² — NSA: {} م² — FAR {}": [
+"إجمالي البناء: {} م² — المساحة الصافية: {} م² — معامل البناء {}",
+"GFA: {} m² — NSA: {} m² — FAR {}"
+],
+"الوحدات: {} — مواقف مطلوبة {} — بدرومات {}": [
+"الوحدات: {} — المواقف المطلوبة {} — أدوار القبو {}",
+"Units: {} — parking required {} — basements {}"
+],
+"التكلفة: {} — الإيراد: {} — الربح: {}": [
+null,
+"Cost: {} — revenue: {} — profit: {}"
+],
+"المطابقة: {}": [
+null,
+"Compliance: {}"
+],
+"* الاشتراطات تقريبية وتحتاج مراجعة مع الأمانة.": [
+"* الاشتراطات تقريبية وتحتاج إلى مراجعة الأمانة.",
+"* Rules are approximate and need Amanah review."
+],
+"نسبة بناء الأرضي (0-1)": [
+null,
+"Ground coverage (0-1)"
+],
+"نسبة بناء الأدوار المتكررة (0-1)": [
+null,
+"Typical coverage (0-1)"
+],
+"ارتداد الجار م (لحد 5 أدوار)": [
+"ارتداد الجار بالمتر (حتى 5 أدوار)",
+"Side setback m (up to 5 floors)"
+],
+"ارتداد الجار م (أكتر من 5 أدوار)": [
+"ارتداد الجار بالمتر (أكثر من 5 أدوار)",
+"Side setback m (over 5 floors)"
+],
+"ارتداد خلفي م": [
+"الارتداد الخلفي بالمتر",
+"Rear setback m"
+],
+"ارتداد أمامي كنسبة من عرض الشارع": [
+"الارتداد الأمامي نسبةً إلى عرض الشارع",
+"Front setback as ratio of street width"
+],
+"أقل ارتداد أمامي م": [
+"أقل ارتداد أمامي بالمتر",
+"Minimum front setback m"
+],
+"الارتداد الأمامي لشارع 30 م أو أكتر": [
+"الارتداد الأمامي لشارع بعرض 30 م أو أكثر",
+"Front setback for streets 30 m or wider"
+],
+"الملحق كنسبة من الدور اللي تحته (0 = مفيش)": [
+"الملحق نسبةً إلى الدور الذي تحته (0 = لا يوجد)",
+"Annex as ratio of floor below (0 = none)"
+],
+"أقصى ارتفاع م (0 = مفيش حد)": [
+"أقصى ارتفاع بالمتر (0 = بلا حد)",
+"Max height m (0 = no limit)"
+],
+"أقصى ارتفاع بالتعلية = عرض الشارع ×": [
+"أقصى ارتفاع مع التعلية = عرض الشارع ×",
+"Max height with extra floors = street width ×"
+],
+"أقل عرض شارع م": [
+"أقل عرض شارع بالمتر",
+"Minimum street width m"
+],
+"كفاءة الدور (0-1)": [
+null,
+"Floor efficiency (0-1)"
+],
+"<p class=\"note\">{} — {}. التعديل بيتحفظ على الجهاز ده بس. استخدمه لما الكروكي بتاع القطعة يقول أرقام مختلفة.</p>\n    {}\n    <label>الأدوار حسب عرض الشارع (عرض:أدوار, …)<input id=\"r_floors\" value=\"{}\"></label>": [
+"<p class=\"note\">{} — {}. يُحفظ التعديل على هذا الجهاز فقط. استخدمه عندما يذكر كروكي القطعة أرقامًا مختلفة.</p>\n    {}\n    <label>الأدوار حسب عرض الشارع (العرض:الأدوار، …)<input id=\"r_floors\" value=\"{}\"></label>",
+"<p class=\"note\">{} — {}. Edits are saved on this device only. Use them when the plot sketch states different numbers.</p>\n    {}\n    <label>Floors by street width (width:floors, …)<input id=\"r_floors\" value=\"{}\"></label>"
+],
+"كل الأدوار": [
+null,
+"All floors"
+],
+"الأرضي": [
+null,
+"Ground"
+],
+"لحد {}": [
+"حتى {}",
+"Up to {}"
+],
+"الدور الأرضي": [
+null,
+"Ground floor"
+],
+"الدور ": [
+null,
+"Floor "
+],
+"{} — {} — {} م²{} — منسوب {} م": [
+"{} — {} — {} م²{} — المنسوب {} م",
+"{} — {} — {} m²{} — level {} m"
+],
+"الملحق العلوي": [
+null,
+"Roof annex"
+],
+"{} — {} — {} م²": [
+null,
+"{} — {} — {} m²"
+],
+"<span><i style=\"background:{}\"></i>{}: {} — {} م²</span>": [
+null,
+"<span><i style=\"background:{}\"></i>{}: {} — {} m²</span>"
+],
+"ركن {} من 4": [
+"الركن {} من 4",
+"Corner {} of 4"
+],
+"الواجهة {} م والعمق {} م. عدّلهم يدوي لو محتاج.": [
+"الواجهة {} م والعمق {} م. عدّلهما يدويًا عند الحاجة.",
+"Frontage {} m, depth {} m. Adjust manually if needed."
+],
+"اتنسخ ✓": [
+"تم النسخ ✓",
+"Copied ✓"
+],
+"النسخ مش متاح": [
+"النسخ غير متاح",
+"Copy not available"
+],
+"انسخ الملخص": [
+null,
+"Copy summary"
+],
+"اضغط على ركن 1، وبعده ركن 2 على نفس الواجهة.": [
+"اضغط على الركن الأول، ثم الركن الثاني على الواجهة نفسها.",
+"Tap corner 1, then corner 2 on the same frontage."
+],
+"اضغط على الخريطة تحط الموقع.": [
+"اضغط على الخريطة لتحديد الموقع.",
+"Tap the map to set the location."
+],
+"خريطة عادية": [
+null,
+"Street map"
+],
+"قمر صناعي": [
+null,
+"Satellite"
+],
+"مش قادر أوصل لموقعك. اسمح بالـ location من المتصفح.": [
+"تعذّر الوصول إلى موقعك. اسمح بتحديد الموقع من المتصفح.",
+"Could not get your location. Allow location access in the browser."
+],
+"<p class=\"empty\">الجهاز ده مش بيدعم WebGL للعرض الـ 3D.</p>": [
+"<p class=\"empty\">هذا الجهاز لا يدعم العرض المجسم.</p>",
+"<p class=\"empty\">This device does not support the 3D view.</p>"
+],
+"شقة غرفة": [
+null,
+"1-bed apt"
+],
+"شقة غرفتين": [
+"شقة غرفتين",
+"2-bed apt"
+],
+"شقة 3 غرف": [
+null,
+"3-bed apt"
+],
+"غرفة فندقية": [
+null,
+"Hotel room"
+],
+"جناح": [
+null,
+"Suite"
+],
+"محل": [
+null,
+"Shop"
+],
+"مكتب": [
+null,
+"Office"
+],
+"لوبي": [
+"ردهة المدخل",
+"Lobby"
+],
+"سلم + أسانسير": [
+"درج ومصعد",
+"Stair + lift"
+],
+"ممر": [
+null,
+"Corridor"
+],
+"مطعم": [
+null,
+"Restaurant"
+],
+"استقبال": [
+null,
+"Reception"
+],
+"خدمات": [
+null,
+"Services"
+],
+"1 غرفة": [
+null,
+"1 bed"
+],
+"2 غرفة": [
+"غرفتان",
+"2 bed"
+],
+"حمام": [
+null,
+"Bath"
+],
+"مدخل": [
+null,
+"Entry"
+],
+"جلسة + نوم": [
+"جلسة ونوم",
+"Lounge + bed"
+],
+"نوم": [
+null,
+"Bed"
+],
+"مطبخ": [
+null,
+"Kitchen"
+],
+"معيشة": [
+null,
+"Living"
+],
+"نوم ": [
+null,
+"Bed "
+],
+"<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"#e4e6e8\"/><text x=\"{}\" y=\"-2\" font-size=\"1.4\" text-anchor=\"middle\" fill=\"#6b7177\">شارع {} م</text>": [
+null,
+"<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"#e4e6e8\"/><text x=\"{}\" y=\"-2\" font-size=\"1.4\" text-anchor=\"middle\" fill=\"#6b7177\">Street {} m</text>"
+],
+"<text x=\"{}\" y=\"{}\" font-size=\"{}\" text-anchor=\"middle\" fill=\"{}\">{} م²</text>": [
+null,
+"<text x=\"{}\" y=\"{}\" font-size=\"{}\" text-anchor=\"middle\" fill=\"{}\">{} m²</text>"
+],
+"<g transform=\"translate({} {})\">{}<text x=\"0\" y=\"-0.8\" font-size=\"0.7\">0</text><text x=\"10\" y=\"-0.8\" font-size=\"0.7\" text-anchor=\"end\">10 م</text></g>": [
+null,
+"<g transform=\"translate({} {})\">{}<text x=\"0\" y=\"-0.8\" font-size=\"0.7\">0</text><text x=\"10\" y=\"-0.8\" font-size=\"0.7\" text-anchor=\"end\">10 m</text></g>"
+],
+"نواة": [
+null,
+"Core"
+],
+"ش": [
+null,
+"N"
+],
+"دراسة الأرض": [
+null,
+"Site Study"
+],
+"English": [
+null,
+"العربية"
+],
+"جديد": [
+null,
+"New"
+],
+"المدينة والاستخدام": [
+null,
+"City and use"
+],
+"الاشتراطات": [
+"الاشتراطات",
+"Regulations"
+],
+"الاستخدام": [
+null,
+"Use"
+],
+"عدّل الاشتراطات": [
+"تعديل الاشتراطات",
+"Edit regulations"
+],
+"مصادر الاشتراطات": [
+null,
+"Regulation sources"
+],
+"قطعة الأرض والموقع": [
+null,
+"Plot and location"
+],
+"الواجهة (م)": [
+null,
+"Frontage (m)"
+],
+"العمق (م)": [
+null,
+"Depth (m)"
+],
+"عرض الشارع (م)": [
+null,
+"Street width (m)"
+],
+"شارع جانبي (م)": [
+null,
+"Side street (m)"
+],
+"قطعة زاوية على شارعين": [
+null,
+"Corner plot on two streets"
+],
+"الحي / المخطط / القطعة": [
+null,
+"District / plan / plot"
+],
+"مثال: حي النرجس، مخطط 3000، قطعة 12": [
+null,
+"e.g. Al Narjis, plan 3000, plot 12"
+],
+"ارسم حدود الأرض": [
+null,
+"Draw plot boundary"
+],
+"موقعي": [
+null,
+"My location"
+],
+"اضغط على الخريطة تحط الموقع. أو \"ارسم حدود الأرض\" واضغط 4 أركان، أول ضلع هو الواجهة.": [
+"اضغط على الخريطة لتحديد الموقع، أو اختر \"ارسم حدود الأرض\" واضغط على 4 أركان. الضلع الأول هو الواجهة.",
+"Tap the map to set the location, or choose \"Draw plot boundary\" and tap 4 corners. The first edge is the frontage."
+],
+"خط العرض": [
+null,
+"Latitude"
+],
+"خط الطول": [
+null,
+"Longitude"
+],
+"خرائط جوجل:": [
+null,
+"Google Maps:"
+],
+"البرنامج": [
+"البرنامج المعماري",
+"Program"
+],
+"عدد الأدوار الأساسي": [
+null,
+"Base number of floors"
+],
+"توزيع الشقق: النسبة % والمساحة الصافية م²": [
+null,
+"Unit mix: share % and net area m²"
+],
+"غرفة %": [
+null,
+"1-bed %"
+],
+"غرفتين %": [
+"غرفتان %",
+"2-bed %"
+],
+"3 غرف %": [
+null,
+"3-bed %"
+],
+"م²": [
+null,
+"m²"
+],
+"التعلية مقابل المساحة": [
+null,
+"Height for area"
+],
+"علّي المبنى وقلّل مساحة الدور": [
+"ارفع المبنى وقلّل مساحة الدور",
+"Go taller with smaller floors"
+],
+"أدوار زيادة:": [
+"أدوار إضافية:",
+"Extra floors:"
+],
+"تعديل التصميم": [
+null,
+"Design controls"
+],
+"استغلال المساحة المسموحة:": [
+null,
+"Use of allowed area:"
+],
+"عمق الجناح:": [
+null,
+"Wing depth:"
+],
+"جناح 15 م أو أكتر بيعمل ممر في النص وشقق على الجنبين. أقل من كده ممر من جنب واحد.": [
+"الجناح بعمق 15 م أو أكثر يكون فيه ممر في الوسط وشقق على الجانبين، والأقل من ذلك ممر من جانب واحد.",
+"Wings 15 m or deeper get a central corridor with units on both sides; shallower wings get a single-loaded corridor."
+],
+"أقل مساحة للفناء:": [
+null,
+"Minimum courtyard:"
+],
+"ارتفاع الدور السكني:": [
+null,
+"Residential floor height:"
+],
+"الأسعار (ر.س / م²)": [
+null,
+"Prices (SAR / m²)"
+],
+"تكلفة البناء": [
+null,
+"Construction cost"
+],
+"تكلفة البدروم": [
+"تكلفة القبو",
+"Basement cost"
+],
+"سعر الأرض": [
+null,
+"Land price"
+],
+"بيع السكني": [
+"سعر بيع السكني",
+"Residential sale"
+],
+"بيع التجاري": [
+"سعر بيع التجاري",
+"Retail sale"
+],
+"بيع المكاتب": [
+"سعر بيع المكاتب",
+"Office sale"
+],
+"قيمة م² الفندقي": [
+"قيمة المتر الفندقي",
+"Hotel value per m²"
+],
+"الإعدادات": [
+null,
+"Settings"
+],
+"المجسم": [
+null,
+"3D"
+],
+"المخطط": [
+null,
+"Plan"
+],
+"الأرقام": [
+null,
+"Numbers"
+],
+"مقارنة": [
+null,
+"Compare"
+],
+"منظور": [
+null,
+"Perspective"
+],
+"من فوق": [
+"من أعلى",
+"Top"
+],
+"واجهة": [
+null,
+"Front"
+],
+"من الشارع": [
+null,
+"Street view"
+],
+"مباني الجيران": [
+null,
+"Neighbors"
+],
+"الدور": [
+null,
+"Floor"
+],
+"أسماء الغرف": [
+null,
+"Room names"
+],
+"صورة المخطط": [
+null,
+"SVG"
+],
+"DXF للأوتوكاد": [
+"ملف أوتوكاد",
+"DXF for AutoCAD"
+],
+"مخطط مبدئي (schematic): الحيطان والأبعاد للتصور والدراسة، مش مخطط تنفيذي.": [
+"مخطط مبدئي: الجدران والأبعاد للتصور والدراسة، وليس مخططًا تنفيذيًا.",
+"Schematic plan: walls and dimensions are for study, not construction."
+],
+"مقارنة الخيارات": [
+null,
+"Compare options"
+],
+"العلامات جنب كل اشتراط: ✓ من مستند رسمي، \"قديم\" رسمي بس ممكن يكون اتعدّل، \"خبر\" من مصدر غير رسمي، \"؟\" تقدير. كروكي القطعة من بلدي هو المرجع النهائي.": [
+"العلامات بجانب كل اشتراط: ✓ من مستند رسمي، \"قديم\" رسمي لكن قد يكون عُدّل، \"منشور\" من مصدر غير رسمي، \"؟\" تقدير. كروكي القطعة من منصة بلدي هو المرجع النهائي.",
+"Badges next to each rule: ✓ official document, \"old\" official but may have changed, \"news\" unofficial source, \"?\" estimate. The plot sketch from Balady is the final reference."
+],
+"تعديل الاشتراطات": [
+null,
+"Edit regulations"
+],
+"احفظ": [
+"حفظ",
+"Save"
+],
+"رجّع الافتراضي": [
+"استعادة الافتراضي",
+"Reset to default"
+],
+"إلغاء": [
+null,
+"Cancel"
+]
+};
+function fill(t, vals){ let i = 0; return t.replace(/\{\}/g, () => { const v = vals[i++]; return v == null ? '' : v; }); }
+function pick(k){ const e = D[k]; if (!e) return null; return lang === 'en' ? e[1] : (e[0] == null ? k : e[0]); }
+// T('نص') أو T`نص ${x}`
+window.T = function(s, ...vals){
+  if (Array.isArray(s) && s.raw) { const k = s.join('{}'), t = pick(k); return fill(t == null ? k : t, vals); }
+  const t = pick(s); return t == null ? s : t;
+};
+window.LANG = lang;
+document.documentElement.lang = lang; document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+// النصوص الثابتة في الصفحة
+function dom(){
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) { const k = n.nodeValue.trim(); if (!k) continue; const t = pick(k); if (t != null && t !== k) n.nodeValue = n.nodeValue.replace(k, t); }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder','aria-label']) { const v = el.getAttribute(a); const t = v && pick(v.trim()); if (t && t !== v) el.setAttribute(a, t); }
+  const tt = pick(document.title); if (tt) document.title = tt;
+  const b = document.getElementById('langT');
+  if (b) b.onclick = () => { try { localStorage.setItem('tf-lang', lang === 'en' ? 'ar' : 'en'); } catch(e) {} location.reload(); };
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dom); else dom();
+})();
