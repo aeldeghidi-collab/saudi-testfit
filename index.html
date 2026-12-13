@@ -89,6 +89,10 @@ dialog::backdrop{background:rgba(13,28,36,.5)}
 .dbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 footer{padding:16px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 a{color:var(--acc)}
+i.v{font-style:normal;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;color:#fff;margin-inline-start:4px;vertical-align:1px}
+i.v.ok{background:#1f7a4d}i.v.old{background:#a8551b}i.v.news{background:#b7791f}i.v.est{background:#d6127e}
+.srcs{margin-top:10px;font-size:14px}.srcs summary{cursor:pointer;min-height:32px;color:var(--brown);font-weight:600}
+.srcs ul{padding-inline-start:16px;margin:6px 0}.srcs li{margin-bottom:6px}
 #map{height:240px;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:#dfe6e0;direction:ltr}
 .mapbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.mapbar button{min-height:40px;font-size:14px}
 .mapbar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -118,6 +122,7 @@ a{color:var(--acc)}
       <div class="rules" id="ruleTxt"></div>
       <p class="warn" id="warn"></p>
       <button id="editRules" type="button">عدّل الاشتراطات</button>
+      <details class="srcs"><summary>مصادر الاشتراطات</summary><div id="srcs"></div></details>
     </fieldset>
     <fieldset><legend>قطعة الأرض</legend>
       <div class="two"><label>الواجهة (م)<input id="W" type="number" inputmode="decimal" min="5"></label><label>العمق (م)<input id="D" type="number" inputmode="decimal" min="5"></label></div>
@@ -152,7 +157,7 @@ a{color:var(--acc)}
     <section id="resSec" class="grid2">
       <div id="res"></div>
       <div><h4>مقارنة الخيارات</h4><div class="scroll" id="cmp"></div>
-        <p class="note">الاشتراطات والأسعار أرقام تقريبية للتجربة. راجعها مع الأمانة أو مكتب هندسي قبل أي قرار.</p></div>
+        <p class="note">العلامات جنب كل اشتراط: ✓ من مستند رسمي، "قديم" رسمي بس ممكن يكون اتعدّل، "خبر" من مصدر غير رسمي، "؟" تقدير. كروكي القطعة من بلدي هو المرجع النهائي.</p></div>
     </section>
   </main>
 </div>
