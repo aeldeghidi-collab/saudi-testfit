@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test-fit سعودي</title>
+<meta name="claude:search" content="أداة test-fit لقطع الأراضي في السعودية: تدخل أبعاد الأرض وعرض الشارع والاستخدام وعدد الأدوار، فتطلع عدة خيارات تصميم مطابقة لاشتراطات الرياض وجدة والمدينة. لكل خيار حسابات GFA والوحدات والمواقف ودراسة مالية مبدئية، وموديل 3D تفاعلي تتحكم فيه بالماوس أو اللمس. شبيهة بأدوات massing وfeasibility للمطورين العقاريين.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#13242e">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Overpass:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e8eef0);--mute:light-dark(#5b6b73,#9fb1b8);--line:light-dark(#dfe2d3,#24414d);--brown:#a8551b;--acc:#d6127e;--sea:#bfe3ee}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font:800 26px/1.05 Overpass,"IBM Plex Sans Arabic",sans-serif;margin:0}
+h1 small{font:600 14px "IBM Plex Sans Arabic";color:var(--mute);margin-inline-start:8px}
+header .sp{flex:1}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.app{display:grid;grid-template-columns:340px minmax(0,1fr);gap:0;min-height:calc(100vh - 70px)}
+aside{border-inline-end:1px solid var(--line);padding:16px;overflow:auto;max-height:calc(100vh - 70px);position:sticky;top:0}
+main{display:grid;grid-template-rows:auto auto auto;align-content:start}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font:700 15px "IBM Plex Sans Arabic";color:var(--brown);margin-bottom:6px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:8px}
+input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;margin-top:3px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+input[type=checkbox]{display:inline-block;width:20px;min-height:20px;vertical-align:middle;margin:0 0 0 6px}
+input[type=range]{padding:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.hint{font-size:13px;color:var(--mute)}
+.warn{color:var(--acc);font-weight:600;font-size:14px}
+.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:8px 0}
+.rules div,.kpi div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.rules span,.kpi span{display:block;font-size:13px;color:var(--mute)}
+.rules b{font-size:16px}
+#view{position:relative;height:min(58vh,560px);background:var(--sea)}
+#view canvas{display:block;touch-action:none}
+.vbar{position:absolute;inset-inline-start:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.vbar button{min-height:38px;font-size:14px;background:rgba(255,255,255,.92);color:#13242e;border-color:#c9d6da}
+.cut{position:absolute;inset-inline:10px;bottom:10px;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.92);color:#13242e;border-radius:8px;padding:4px 12px;max-width:420px}
+.cut input{margin:0;min-height:36px}
+.cut span{font-size:14px;white-space:nowrap}
+#tip{position:absolute;inset-inline-end:10px;top:10px;background:#13242e;color:#fff;font-size:14px;border-radius:8px;padding:8px 12px;max-width:60%}
+.legend{position:absolute;inset-inline-end:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.92);color:#13242e;border-radius:8px;padding:6px 10px;font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+section{padding:16px}
+h2{font:700 20px/1.2 "IBM Plex Sans Arabic";margin:0 0 10px}
+h3{font:800 24px/1.1 Overpass,"IBM Plex Sans Arabic";margin:0}
+h4{font-size:16px;margin:18px 0 8px;color:var(--brown)}
+.opts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.opt{flex:none;width:180px;scroll-snap-align:start;padding:8px;text-align:start;display:flex;flex-direction:column;gap:6px;height:auto}
+.opt.on{border:2px solid var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.opt svg{width:100%;height:110px;background:light-dark(#eef6f8,#0f2a35);border-radius:6px}
+.opt .pl{fill:light-dark(#fbfbf2,#1d3742);stroke:#13242e;stroke-width:.25}
+:root[data-theme=dark] .opt .pl{stroke:#9fb1b8}
+.opt .sb{fill:none;stroke:#d6127e;stroke-width:.25;stroke-dasharray:1 .6}
+.ot{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.ot em{font-style:normal;font-size:12px;background:#a8551b;color:#fff;border-radius:4px;padding:0 6px}
+.ot em.bad{background:var(--acc)}
+.om{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--mute)}
+.desc{color:var(--mute);margin:4px 0 12px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kpi b{font:800 20px/1.2 Overpass,"IBM Plex Sans Arabic"}
+.kpi .pos b{color:#1f7a4d}.kpi .neg b{color:var(--acc)}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.chk li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.chk i{font-style:normal;font-weight:700;width:22px;text-align:center;border-radius:4px;color:#fff;background:#1f7a4d}
+.chk .no i{background:var(--acc)}
+.chk small{color:var(--mute)}
+.bars div{display:grid;grid-template-columns:70px minmax(0,1fr) 90px;gap:8px;align-items:center;margin-bottom:4px;font-size:14px}
+.bars i{display:block;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.bars b{font-weight:600;text-align:end}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{color:var(--mute);font-weight:600}
+.empty{padding:20px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(520px,94vw);padding:18px}
+dialog::backdrop{background:rgba(13,28,36,.5)}
+.dbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+footer{padding:16px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+a{color:var(--acc)}
+#map{height:240px;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:#dfe6e0;direction:ltr}
+.mapbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.mapbar button{min-height:40px;font-size:14px}
+.mapbar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(max-width:900px){
+  .app{display:flex;flex-direction:column}
+  aside{position:static;max-height:none;border:0;border-top:1px solid var(--line);order:2}
+  main{display:contents}
+  #viewWrap{order:0}#optSec{order:1}#resSec{order:3}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  #view{height:52vh}
+  .legend{bottom:auto;top:58px;inset-inline-end:10px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Test-fit <small>دراسة جدوى وتصميم مبدئي لقطعة أرض</small></h1>
+  <span class="sp"></span>
+  <button id="copy" class="pri">انسخ الملخص</button>
+  <button id="resetAll">بداية جديدة</button>
+</header>
+<div class="app">
+  <aside id="inputs">
+    <fieldset><legend>المدينة والاستخدام</legend>
+      <div class="two"><label>الاشتراطات<select id="city"></select></label><label>الاستخدام<select id="use"></select></label></div>
+      <div class="rules" id="ruleTxt"></div>
+      <p class="warn" id="warn"></p>
+      <button id="editRules" type="button">عدّل الاشتراطات</button>
+    </fieldset>
+    <fieldset><legend>قطعة الأرض</legend>
+      <div class="two"><label>الواجهة (م)<input id="W" type="number" inputmode="decimal" min="5"></label><label>العمق (م)<input id="D" type="number" inputmode="decimal" min="5"></label></div>
+      <div class="two"><label>عرض الشارع (م)<input id="street" type="number" inputmode="decimal"></label><label>شارع جانبي (م)<input id="street2" type="number" inputmode="decimal"></label></div>
+      <label><input id="corner" type="checkbox">قطعة زاوية على شارعين</label>
+    </fieldset>
+    <fieldset><legend>الموقع</legend>
+      <label>الحي / رقم المخطط والقطعة<input id="district" placeholder="مثال: حي النرجس، مخطط 3000، قطعة 12"></label>
+      <div id="map"></div>
+      <div class="mapbar"><button type="button" id="mDraw">ارسم حدود الأرض</button><button type="button" id="mSat">قمر صناعي</button><button type="button" id="mGps">موقعي</button></div>
+      <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط على 4 أركان، أول ضلع هو الواجهة على الشارع.</p>
+      <div class="two"><label>Latitude<input id="lat" inputmode="decimal"></label><label>Longitude<input id="lng" inputmode="decimal"></label></div>
+      <p class="hint">افتح في Google Maps: <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
+    </fieldset>
+    <fieldset><legend>البرنامج</legend>
+      <div class="two"><label>عدد الأدوار<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label><label>مساحة الشقة الصافية (م²)<input id="unit" type="number" inputmode="decimal"></label></div>
+    </fieldset>
+    <fieldset><legend>الأسعار (ر.س / م²)</legend>
+      <div class="two"><label>تكلفة البناء<input id="cost" type="number" inputmode="decimal"></label><label>تكلفة البدروم<input id="bcost" type="number" inputmode="decimal"></label></div>
+      <div class="two"><label>سعر الأرض<input id="land" type="number" inputmode="decimal"></label><label>بيع السكني<input id="pRes" type="number" inputmode="decimal"></label></div>
+      <div class="two"><label>بيع التجاري<input id="pRet" type="number" inputmode="decimal"></label><label>بيع المكاتب<input id="pOff" type="number" inputmode="decimal"></label></div>
+    </fieldset>
+  </aside>
+  <main>
+    <div id="viewWrap"><div id="view">
+      <div class="vbar"><button data-view="3d">3D</button><button data-view="top">Plan</button><button data-view="front">واجهة</button></div>
+      <div id="tip" hidden></div>
+      <div class="legend"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#f6e7c8"></i>ملحق</span><span><i style="border:2px dashed #d6127e"></i>حد الارتداد</span></div>
+      <div class="cut"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
+    </div></div>
+    <section id="optSec"><h2>خيارات التصميم</h2><div class="opts" id="opts"></div></section>
+    <section id="resSec" class="grid2">
+      <div id="res"></div>
+      <div><h4>مقارنة الخيارات</h4><div class="scroll" id="cmp"></div>
+        <p class="note">الاشتراطات والأسعار أرقام تقريبية للتجربة. راجعها مع الأمانة أو مكتب هندسي قبل أي قرار.</p></div>
+    </section>
+  </main>
+</div>
+<dialog id="dlg"><form><h2>تعديل الاشتراطات</h2><div id="rulesForm"></div>
+  <div class="dbtn"><button id="rSave" class="pri">احفظ</button><button id="rReset">رجّع الافتراضي</button><button id="rClose">إلغاء</button></div></form></dialog>
+<footer>اسحب بإصبع واحد للف، وبإصبعين للتكبير. اضغط على أي دور تشوف مساحته.</footer>
+<script src="lib/three.min.js"></script>
+<script src="lib/orbit.js"></script>
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
