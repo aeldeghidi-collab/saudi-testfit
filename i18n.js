@@ -1,6 +1,6 @@
 /* ترجمة الواجهة: المفتاح هو النص العربي في الكود. القيمة [عربي فصيح أو null للإبقاء، إنجليزي] */
 (function(){
-let lang = 'ar'; try { lang = localStorage.getItem('tf-lang') || 'ar'; } catch(e) {}
+let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
 "معامل البناء": [null, "FAR"],
 "اشتراطات إنشاء المباني السكنية، وزارة البلديات والإسكان، قرار 4500943139/1 لسنة 1446هـ (2024)": [
@@ -1117,7 +1117,7 @@ function dom(){
   for (const el of document.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder','aria-label']) { const v = el.getAttribute(a); const t = v && pick(v.trim()); if (t && t !== v) el.setAttribute(a, t); }
   const tt = pick(document.title); if (tt) document.title = tt;
   const b = document.getElementById('langT');
-  if (b) b.onclick = () => { try { localStorage.setItem('tf-lang', lang === 'en' ? 'ar' : 'en'); } catch(e) {} location.reload(); };
+  if (b) b.onclick = () => { const n = lang === 'en' ? 'ar' : 'en'; try { localStorage.setItem('tf-lang', n); } catch(e) {} location.hash = n; location.reload(); };
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dom); else dom();
 })();
