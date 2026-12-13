@@ -35,7 +35,11 @@ const BASE = {
   office: {label:'مكتبي', minStreet:30, floors:[[30,4],[36,5],[40,6],[60,8]], covG:0.65, cov:0.75, annex:0, maxH:0,
            front:{r:0.2,min:6,min30:6}, side:2, side6:3, rear:2, sideSt:{r:0.2,min:2},
            park:{office:45, retail:45, shop:1}, eff:0.82, hRatio:1.5,
-           src:{hRatio:'est', cov:'momah', front:'est', floors:'est', maxH:'est', park:'momah', side:'momah', minStreet:'est'}}
+           src:{hRatio:'est', cov:'momah', front:'est', floors:'est', maxH:'est', park:'momah', side:'momah', minStreet:'est'}},
+  hotel:  {label:'فندق', minStreet:30, floors:[[30,6],[36,8],[40,10],[60,12]], covG:0.65, cov:0.75, annex:0, maxH:0,
+           front:{r:0.2,min:6,min30:6}, side:2, side6:3, rear:2, sideSt:{r:0.2,min:2},
+           park:{room:1/3}, eff:0.65, hRatio:1.5,
+           src:{hRatio:'est', cov:'est', front:'est', floors:'est', maxH:'est', park:'est', side:'momah', minStreet:'est'}}
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 function city(name, note, patch){ const u = clone(BASE); for (const k in patch) { const p = patch[k]; if (p.src) { Object.assign(u[k].src, p.src); delete p.src; } Object.assign(u[k], p); } return {name, note, uses:u}; }
@@ -58,15 +62,16 @@ const USE = {
   res:{name:'سكني', color:0xe9c896, css:'#e9c896', h:3.3},
   ret:{name:'تجاري', color:0xd6127e, css:'#d6127e', h:5.0},
   off:{name:'مكاتب', color:0x5aa9c9, css:'#5aa9c9', h:3.8},
-  anx:{name:'ملحق علوي', color:0xf6e7c8, css:'#f6e7c8', h:3.3}
+  anx:{name:'ملحق علوي', color:0xf6e7c8, css:'#f6e7c8', h:3.3},
+  hot:{name:'فندقي', color:0xb9a3d9, css:'#b9a3d9', h:3.4}
 };
 
 /* ============ الحالة ============ */
 const $ = id => document.getElementById(id);
-const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
+const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
 let S = clone(DEF);
 try { const s = JSON.parse(localStorage.getItem('tf-state')||'null'); if (s) S = Object.assign(S, s); } catch(e){}
-let options = [], sel = 0;
+let options = [], sel = 0, lastInfo = null;
 
 function rules(){
   const r = clone(CITIES[S.city].uses[S.use]);
@@ -89,7 +94,7 @@ function generate(){
   if (bonus) r.cov = r.covG = Math.min(r.cov, r.bonus.cov);   // الأدوار الزيادة بشرط نسبة بناء أقل
   // التعلية مقابل المساحة: نفس الـ GFA بتاع الأدوار المسموحة، بس على أدوار أكتر ومساحة دور أقل
   const trade = !!S.trade && S.use !== 'villa';
-  const typH = S.use === 'office' ? USE.off.h : +S.fh, gH = (S.use === 'mixed' || S.use === 'office') ? USE.ret.h : +S.fh;
+  const typH = S.use === 'office' ? USE.off.h : S.use === 'hotel' ? USE.hot.h : +S.fh, gH = (S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') ? USE.ret.h : +S.fh;
   const wideSt = S.corner ? Math.max(+S.street, +S.street2) : +S.street;
   const Hmax = wideSt * r.hRatio;
   const nMaxH = Math.max(1, 1 + Math.floor((Hmax - gH - (r.annex ? +S.fh : 0)) / typH));
@@ -105,7 +110,7 @@ function generate(){
   if (bw < 6 || bd < 6) return {info, opts:[]};
   const G = shapes(info, capG), U = shapes(info, cap), out = [];
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
-  if (trade || S.use === 'mixed' || S.use === 'office') {   // منصة + برج
+  if (trade || S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') {   // منصة + برج
     const d = Math.min(bd, capG / bw), k = Math.sqrt(Math.min(cap, bw*d) / (bw*d)), tw = bw*k, td = d*k;
     out.push({name:'منصة + برج', desc: trade ? 'أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.' : 'دور أرضي كامل وفوقه برج أصغر بارتداد.', ground:[[x0,z0,bw,d]], upper:[[x0+(bw-tw)/2, z0+(d-td)/2, tw, td]]});
   }
@@ -152,6 +157,7 @@ function build(o, I){
     let use = 'res';
     if (S.use === 'mixed') use = i === 0 ? 'ret' : 'res';
     if (S.use === 'office') use = i === 0 ? 'ret' : 'off';
+    if (S.use === 'hotel') use = 'hot';
     const rects = i === 0 ? trim(o.ground, I.capG) : trim(o.upper, I.cap);
     const h = i === 0 ? I.gH : (use === 'res' ? +S.fh : USE[use].h);
     floors.push({i, use, rects, h, elev, a: area(rects)});
@@ -167,27 +173,38 @@ function build(o, I){
   const big0 = (floors[1] || floors[0]).rects.reduce((a,b) => a[2]*a[3] >= b[2]*b[3] ? a : b);
   const cw = Math.min(7, big0[2]*0.4), cd = Math.min(5, big0[3]*0.45);
   const core = [big0[0] + (big0[2]-cw)/2, big0[1] + (big0[3]-cd)/2, cw, cd];
-  const by = {res:0, ret:0, off:0};
+  // المخطط: كل دور بيتقسم لـ core وممرات ووحدات، والأرقام بتتحسب منه
+  const MIXD = [{t:'u1', a:+S.s1, p:+S.m1, beds:1}, {t:'u2', a:+S.s2, p:+S.m2, beds:2}, {t:'u3', a:+S.s3, p:+S.m3, beds:3}].filter(m => m.p > 0 && m.a >= 25);
+  const KIND = {res:'res', ret:'ret', off:'off', hot:'hotel', anx:'anx'};
+  const SELL = ['u1','u2','u3','room','suite','shop','office','villa'];
+  const by = {res:0, ret:0, off:0, hot:0}, nsa = {res:0, ret:0, off:0, hot:0}, cnt = {u1:0, u2:0, u3:0, room:0, suite:0, shop:0, office:0};
   for (const f of floors) {
     by[f.use === 'anx' ? 'res' : f.use] += f.a;
-    f.nsa = f.a * (f.use === 'ret' ? 0.9 : r.eff);
+    if (S.use === 'villa') {
+      f.spaces = f.rects.map(R => ({type: f.use === 'anx' ? 'annex' : 'villa', rect:R, area:R[2]*R[3], label: f.use === 'anx' ? 'ملحق' : 'فيلا', en: f.use === 'anx' ? 'ANNEX' : 'VILLA', sub:[]}));
+    } else f.spaces = Plan.layout(f, core, KIND[f.use], MIXD.length ? MIXD : [{t:'u2', a:110, p:1, beds:2}], f.i === 0);
+    f.nsa = 0; f.units = 0;
+    for (const sp of f.spaces) {
+      if (SELL.includes(sp.type)) { f.nsa += sp.area * 0.93; }        // 7% حيطان داخلية
+      if (sp.type in cnt) { cnt[sp.type]++; if (/^u|room|suite/.test(sp.type)) f.units++; }
+    }
+    if (f.use === 'anx') f.nsa = f.a * 0.85;
+    nsa[f.use === 'anx' ? 'res' : f.use] += f.nsa;
   }
   const foot = floors.length ? floors[0].a : 0, gfa = floors.reduce((a,f) => a + f.a, 0);
-  const nsa = {res: by.res*r.eff, ret: by.ret*0.9, off: by.off*r.eff};
-  const mix = S.use === 'villa' ? {n:1, avg:nsa.res, cnt:[0,0,0]} : unitMix(nsa.res);
-  const units = mix.n;
-  for (const f of floors) f.units = (f.use === 'res' || f.use === 'anx') && S.use !== 'villa' ? Math.floor(f.nsa / mix.avg) : 0;
-  const resFloors = floors.filter(f => f.use !== 'ret').length;
-  const lifts = I.nF >= 4 ? Math.max(1, Math.ceil(units / 40)) + (elev > 23 ? 1 : 0) : 0;
+  const rooms = cnt.room + cnt.suite;
+  const units = S.use === 'villa' ? 1 : S.use === 'hotel' ? rooms : cnt.u1 + cnt.u2 + cnt.u3;
+  const mix = {n: units, cnt: [cnt.u1, cnt.u2, cnt.u3]};
+  const lifts = S.use === 'hotel' ? Math.max(2, Math.ceil(rooms / 70)) : I.nF >= 4 ? Math.max(1, Math.ceil(units / 40)) + (elev > 23 ? 1 : 0) : 0;
   const p = r.park;
-  const shops = by.ret ? Math.max(1, Math.round(by.ret / 60)) : 0;   // تقدير: محل كل 60 م²
-  const need = Math.ceil(Math.ceil(p.unit ? units*p.unit : 0) + (p.retail ? by.ret/p.retail : 0) + (p.shop ? shops*p.shop : 0) + (p.office ? by.off/p.office : 0));
+  const shops = cnt.shop;
+  const need = Math.ceil(Math.ceil(p.unit ? units*p.unit : 0) + (p.retail ? by.ret/p.retail : 0) + (p.shop ? shops*p.shop : 0) + (p.office ? by.off/p.office : 0) + (p.room ? rooms*p.room : 0));
   const surf = I.fs >= 5.5 ? Math.floor(I.bw / 2.5) : 0;
   const perB = Math.floor(I.plot * 0.85 / 30);
   const nB = S.use === 'villa' && need <= Math.max(2, surf) ? 0 : Math.ceil(Math.max(0, need - surf) / Math.max(1, perB));
   const bArea = nB * I.plot;
   const cost = gfa * S.cost + bArea * S.bcost, landC = I.plot * S.land;
-  const rev = nsa.res*S.pRes + nsa.ret*S.pRet + nsa.off*S.pOff;
+  const rev = nsa.res*S.pRes + nsa.ret*S.pRet + nsa.off*S.pOff + nsa.hot*S.pHot;
   const profit = rev - cost - landC;
   const typMax = Math.max(0, ...floors.filter(f => f.i > 0 && f.use !== 'anx').map(f => f.a));
   const checks = [
@@ -202,7 +219,7 @@ function build(o, I){
     ...(S.use !== 'villa' ? [{t:'تصنيف المبنى', ok:true, v: elev > 23 ? 'فوق 23 م: مبنى مرتفع وليه اشتراطات إضافية' : 'لحد 23 م: مبنى سكني عادي'}] : []),
     {t:'المواقف', ok: nB <= 4, v: nB > 4 ? `محتاج ${nB} بدروم` : `${need} مطلوب`}
   ];
-  return Object.assign({}, o, {floors, foot, gfa, by, nsa, units, mix, lifts, core, shops, need, surf, perB, nB, bArea, cost, landC, rev, profit, height: elev, far: gfa/I.plot, typMax, checks, ok: checks.every(c => c.ok)});
+  return Object.assign({}, o, {floors, foot, gfa, by, nsa, units, rooms, cnt, mix, lifts, core, shops, need, surf, perB, nB, bArea, cost, landC, rev, profit, height: elev, far: gfa/I.plot, typMax, checks, ok: checks.every(c => c.ok)});
 }
 
 /* ============ تنسيق ============ */
@@ -215,12 +232,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 function fillInputs(){
   $('city').innerHTML = Object.entries(CITIES).map(([k,c]) => `<option value="${k}">${c.name}</option>`).join('');
   $('use').innerHTML = Object.entries(BASE).map(([k,u]) => `<option value="${k}">${u.label}</option>`).join('');
-  for (const k of ['city','use','lat','lng','district', ...['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff']]) $(k).value = S[k];
+  for (const k of ['city','use','lat','lng','district', ...['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff','pHot']]) $(k).value = S[k];
   $('corner').checked = S.corner; $('trade').checked = S.trade;
 }
 function readInputs(){
   for (const k of ['city','use','lat','lng','district']) S[k] = $(k).value;
-  for (const k of ['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff']) S[k] = Math.max(0, parseFloat($(k).value) || 0);
+  for (const k of ['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff','pHot']) S[k] = Math.max(0, parseFloat($(k).value) || 0);
   S.corner = $('corner').checked; S.trade = $('trade').checked;
   try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
 }
@@ -233,7 +250,7 @@ function thumb(o, I){
 }
 
 function render(){
-  const {info, opts} = generate(); options = opts; if (sel >= opts.length) sel = 0;
+  const {info, opts} = generate(); options = opts; lastInfo = info; if (sel >= opts.length) sel = 0;
   const I = info, r = I.r;
   const key = k => (k === 'cov' && I.bonus) ? 'bonus' : k;
   const st = k => SRC[r.src[key(k)] || 'est'].s;
@@ -258,23 +275,27 @@ function render(){
   const best = opts.reduce((a,b,i) => b.profit > opts[a].profit ? i : a, 0);
   $('opts').innerHTML = opts.map((o,i) => `<button class="opt${i===sel?' on':''}" data-i="${i}">
       ${thumb(o, I)}<div class="ot"><b>${esc(o.name)}</b>${i===best?'<em>أعلى ربح</em>':''}${o.ok?'':'<em class="bad">مخالف</em>'}</div>
-      <div class="om"><span>GFA ${n0(o.gfa)} م²</span><span>${S.use==='villa'?'فيلا':o.units+' وحدة'}</span></div></button>`).join('');
+      <div class="om"><span>GFA ${n0(o.gfa)} م²</span><span>${S.use==='villa'?'فيلا':S.use==='hotel'?o.units+' غرفة':S.use==='office'?o.cnt.office+' مكتب':o.units+' شقة'}</span></div></button>`).join('');
   for (const b of document.querySelectorAll('.opt')) b.onclick = () => { sel = +b.dataset.i; render(); };
   results(opts[sel], I);
   compare(opts);
   draw(opts[sel], I);
+  renderPlan();
+  const o = opts[sel];
+  $('chips').innerHTML = [CITIES[S.city].name, BASE[S.use].label, `${S.W}×${S.D} م`, `شارع ${S.street} م`, `${o.floors.length} أدوار`, `${n0(o.gfa)} م² GFA`].map(t => `<span>${esc(t)}</span>`).join('');
 }
 
 function results(o, I){
   const kpi = [
-    ['GFA فوق الأرض', n0(o.gfa) + ' م²'], ['المساحة البيعية NSA', n0(o.nsa.res + o.nsa.ret + o.nsa.off) + ' م²'],
-    [S.use === 'villa' ? 'الوحدات' : 'عدد الشقق', S.use === 'office' ? '—' : n0(o.units)], ['FAR', o.far.toFixed(2)],
+    ['GFA فوق الأرض', n0(o.gfa) + ' م²'], ['المساحة البيعية NSA', n0(o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot) + ' م²'],
+    ...(S.use === 'hotel' ? [['عدد الغرف', `${n0(o.rooms)} (${o.cnt.suite} جناح)`]] : S.use === 'office' ? [['عدد المكاتب', n0(o.cnt.office)]] : [[S.use === 'villa' ? 'الوحدات' : 'عدد الشقق', n0(o.units)]]),
+    ...(o.cnt.shop ? [['عدد المحلات', n0(o.cnt.shop)]] : []), ['FAR', o.far.toFixed(2)],
     ['نسبة البناء', pct(o.foot / I.plot)], ['الارتفاع', o.height.toFixed(1) + ' م'],
     ['الأدوار', I.nF + (o.floors.some(f => f.use === 'anx') ? ' + ملحق' : '')], ['مساحة الدور المتكرر', n0(o.typMax) + ' م²'],
     ['مواقف مطلوبة', n0(o.need)], ['بدرومات', o.nB + (o.nB ? ` (${n0(o.bArea)} م²)` : '')],
-    ['أسانسيرات (تقدير)', o.lifts || '—'], ['مساحة الـ core', n0(o.core[2]*o.core[3]) + ' م²/دور']
+    ['أسانسيرات (تقدير)', o.lifts || '—'], ['مساحة الـ core', n0(((o.floors[1] || o.floors[0]).spaces.find(x => x.type === 'core') || {area: 0}).area) + ' م²/دور']
   ];
-  const fin = [['تكلفة الإنشاء', sar(o.cost)], ['تكلفة الأرض', sar(o.landC)], ['الإيراد المتوقع', sar(o.rev)], ['صافي الربح', sar(o.profit)], ['هامش الربح', o.rev ? pct(o.profit / o.rev) : '—'], ['تكلفة م² بيعي', sar((o.cost + o.landC) / Math.max(1, o.nsa.res + o.nsa.ret + o.nsa.off))]];
+  const fin = [['تكلفة الإنشاء', sar(o.cost)], ['تكلفة الأرض', sar(o.landC)], ['الإيراد المتوقع', sar(o.rev)], ['صافي الربح', sar(o.profit)], ['هامش الربح', o.rev ? pct(o.profit / o.rev) : '—'], ['تكلفة م² بيعي', sar((o.cost + o.landC) / Math.max(1, o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot))]];
   const maxA = Math.max(...o.floors.map(f => f.a), 1);
   const colors = ['#e9c896', '#a8551b', '#13242e'];
   const mixHtml = S.use === 'villa' || S.use === 'office' ? '' : `<h4>توزيع الشقق (${n0(o.units)} شقة)</h4>
@@ -282,6 +303,7 @@ function results(o, I){
     <div class="kpi">${MIX.map(([m,sz,l],i) => `<div><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${colors[i]}"></i> ${l} — ${n0(+S[sz])} م²</span><b>${o.mix.cnt[i]}</b></div>`).join('')}</div>`;
   const tradeHtml = I.trade ? `<div class="trade"><b>التعلية مقابل المساحة</b><br>${I.baseN} أدوار × ${n0(I.capStd)} م² ⟵ ${I.nF} أدوار × ${n0(o.typMax)} م². أقصى ارتفاع للشارع ده ${I.Hmax.toFixed(1)} م يعني لحد ${I.nMaxH} أدوار.</div>` : '';
   $('res').innerHTML = `<h3>${esc(o.name)}</h3><p class="desc">${esc(o.desc)}</p>${tradeHtml}
+    <p class="gloss"><b>GFA</b> إجمالي مسطحات البناء بالحيطان والسلالم والممرات. <b>NSA</b> الصافي اللي بيتباع أو يتأجر. <b>FAR</b> = GFA ÷ مساحة الأرض.</p>
     <div class="kpi">${kpi.map(([a,b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
     <h4>المطابقة للاشتراطات</h4><ul class="chk">${o.checks.map(c => `<li class="${c.ok?'ok':'no'}"><i>${c.ok?'✓':'✕'}</i>${c.t}<small>${c.v}</small></li>`).join('')}</ul>
     ${mixHtml}
@@ -306,7 +328,7 @@ function summaryText(){
   return [`دراسة Test-fit — ${CITIES[S.city].name} — ${BASE[S.use].label}`, `الموقع: ${S.district || '-'} (${S.lat}, ${S.lng})`,
     `الأرض: ${S.W}×${S.D} م = ${n0(I.plot)} م² — شارع ${S.street} م${S.corner ? ' + شارع جانبي ' + S.street2 + ' م' : ''}`,
     `الخيار: ${o.name}`, `الأدوار: ${I.nF}${I.r.annex ? ' + ملحق' : ''} — الارتفاع ${o.height.toFixed(1)} م`,
-    `GFA: ${n0(o.gfa)} م² — NSA: ${n0(o.nsa.res+o.nsa.ret+o.nsa.off)} م² — FAR ${o.far.toFixed(2)}`,
+    `GFA: ${n0(o.gfa)} م² — NSA: ${n0(o.nsa.res+o.nsa.ret+o.nsa.off+o.nsa.hot)} م² — FAR ${o.far.toFixed(2)}`,
     `الوحدات: ${o.units} — مواقف مطلوبة ${o.need} — بدرومات ${o.nB}`,
     `التكلفة: ${sar(o.cost + o.landC)} — الإيراد: ${sar(o.rev)} — الربح: ${sar(o.profit)}`,
     `المطابقة: ${o.checks.map(c => (c.ok ? '✓ ' : '✕ ') + c.t).join(' | ')}`, `* الاشتراطات تقريبية وتحتاج مراجعة مع الأمانة.`].join('\n');
@@ -335,64 +357,153 @@ function saveRules(reset){
 }
 
 /* ============ 3D ============ */
-let scene, cam, ren, ctl, grp, cutMax = 99, lastFit = '', lastTotal = 0;
-const view = $('view'), meshes = [];
+let scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
+const view = $('view'), meshes = [], TEX = {};
+const BAY = 3.6;
+function canvasTex(w, h, paint){ const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
+function glass(g, x, y, w, h){ const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#5f7a88'); gr.addColorStop(.45, '#2d4552'); gr.addColorStop(.55, '#8fa9b6'); gr.addColorStop(1, '#30495a'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+// واجهة لكل نوع: bay واحد عرضه 3.6 م ودور واحد
+function facade(kind){
+  if (TEX[kind]) return TEX[kind];
+  const wall = {res:'#efe6d6', anx:'#f4eee2', hot:'#e9e4ef', off:'#dfe7ea', ret:'#e8e2da', nb:'#e7e5df'}[kind] || '#eee';
+  return TEX[kind] = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = wall; g.fillRect(0, 0, w, h);
+    if (kind === 'ret') { glass(g, 10, 60, w - 20, h - 64); g.fillStyle = '#13242e'; g.fillRect(0, 0, w, 50); g.fillStyle = '#d6127e'; g.fillRect(30, 18, w - 60, 14); g.fillStyle = '#c9c2b8'; g.fillRect(w/2 - 3, 60, 6, h - 64); return; }
+    if (kind === 'off') { glass(g, 0, 22, w, h - 22); g.fillStyle = '#9fb3bd'; for (let x = 0; x <= w; x += 64) g.fillRect(x - 3, 0, 6, h); g.fillRect(0, 0, w, 22); return; }
+    if (kind === 'hot') { glass(g, 40, 40, w - 80, h - 60); g.fillStyle = '#cbbfdc'; g.fillRect(0, 0, 26, h); g.fillRect(w - 26, 0, 26, h); g.fillStyle = '#fff'; g.fillRect(w/2 - 2, 40, 4, h - 60); return; }
+    // سكني: شباك + عتبة + كورنيشة
+    glass(g, 56, 56, w - 112, h - 104); g.fillStyle = '#d9cdb6'; g.fillRect(48, h - 52, w - 96, 10); g.fillStyle = '#fff'; g.fillRect(w/2 - 2, 56, 4, h - 104);
+    g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, w, 10);
+  });
+}
+function faceMat(kind, rep, color){
+  const t = facade(kind).clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(rep)), 1);
+  return new THREE.MeshStandardMaterial({map:t, color: color || 0xffffff, roughness:.75, metalness:.05});
+}
 function init3d(){
   ren = new THREE.WebGLRenderer({antialias:true});
-  ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.shadowMap.enabled = true;
+  ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+  ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
   view.appendChild(ren.domElement);
-  scene = new THREE.Scene(); scene.background = new THREE.Color(0xbfe3ee);
-  cam = new THREE.PerspectiveCamera(40, 1, 0.5, 2000);
-  ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.75));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(-60, 120, -40); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-90, right:90, top:90, bottom:-90, far:400});
-  scene.add(sun);
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshLambertMaterial({color:0xe4e6d8}));
-  g.rotation.x = -Math.PI/2; g.position.y = -0.05; g.receiveShadow = true; scene.add(g);
+  scene = new THREE.Scene();
+  scene.background = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7fb2cf'); gr.addColorStop(.6, '#cfe3ea'); gr.addColorStop(1, '#f1ede2'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  scene.fog = new THREE.Fog(0xe9ece4, 250, 700);
+  cam = new THREE.PerspectiveCamera(38, 1, 0.3, 2000);
+  ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495;
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x9a8f78, 0.75));
+  sun = new THREE.DirectionalLight(0xfff1dc, 1.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  scene.add(sun, sun.target);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({color:0xd9dccd, roughness:1}));
+  g.rotation.x = -Math.PI/2; g.position.y = -0.06; g.receiveShadow = true; scene.add(g);
   const ro = new ResizeObserver(size); ro.observe(view); size();
   (function loop(){ requestAnimationFrame(loop); ctl.update(); ren.render(scene, cam); })();
-  ren.domElement.addEventListener('pointerup', pick);
+  let down = null;
+  ren.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+  ren.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) pick(e); });
 }
-function size(){ const w = view.clientWidth, h = view.clientHeight; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-function box(w, h, d, color, x, y, z, o = {}){
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial(Object.assign({color}, o)));
-  m.position.set(x + w/2, y + h/2, z + d/2); m.castShadow = m.receiveShadow = !o.transparent;
-  const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({color:0x13242e, transparent:true, opacity:.45}));
-  m.add(e); grp.add(m); return m;
+function size(){ const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function mesh(geo, mat, x, y, z, shadow = true){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; grp.add(m); return m; }
+function slab(w, h, d, color, x, y, z, o = {}){ return mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial(Object.assign({color, roughness:.9}, o)), x + w/2, y + h/2, z + d/2, !o.transparent); }
+// كتلة دور بواجهات: +x, -x, top, bottom, +z, -z
+function floorBox(w, h, d, kind, x, y, z){
+  const top = new THREE.MeshStandardMaterial({color:0xd8d2c6, roughness:.95});
+  const mats = [faceMat(kind, d / BAY), faceMat(kind, d / BAY), top, top, faceMat(kind, w / BAY), faceMat(kind, w / BAY)];
+  return mesh(new THREE.BoxGeometry(w, h, d), mats, x + w/2, y + h/2, z + d/2);
 }
-function line(pts, color){ const g = new THREE.BufferGeometry().setFromPoints(pts.map(([x,z]) => new THREE.Vector3(x, 0.06, z))); const l = new THREE.Line(g, new THREE.LineDashedMaterial({color, dashSize:1, gapSize:.6})); l.computeLineDistances(); grp.add(l); }
+function tree(x, z, s = 1){
+  const t = mesh(new THREE.CylinderGeometry(.12*s, .18*s, 2.2*s, 6), new THREE.MeshStandardMaterial({color:0x6b4f36}), x, 1.1*s, z);
+  const c = mesh(new THREE.IcosahedronGeometry(1.6*s, 0), new THREE.MeshStandardMaterial({color: [0x5f8a4a, 0x6e9a55, 0x557d43][Math.floor(Math.abs(x*7 + z*3)) % 3], roughness:1, flatShading:true}), x, 3.2*s, z);
+  return [t, c];
+}
+function car(x, z, rotY){
+  const col = [0xf2f2f2, 0x2b2f33, 0x9aa3aa, 0x8c1c24, 0x1e3f66][Math.floor(Math.abs(x*13 + z*7)) % 5];
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, .7, 4.3), new THREE.MeshStandardMaterial({color:col, roughness:.4, metalness:.4})); b.position.y = .55;
+  const c = new THREE.Mesh(new THREE.BoxGeometry(1.6, .55, 2.2), new THREE.MeshStandardMaterial({color:0x2a3a44, roughness:.2, metalness:.6})); c.position.set(0, 1.15, -.2);
+  b.castShadow = c.castShadow = true; g.add(b, c); g.position.set(x, 0, z); g.rotation.y = rotY; grp.add(g);
+}
+function dashed(pts, color, y = .08){ const g = new THREE.BufferGeometry().setFromPoints(pts.map(([x,z]) => new THREE.Vector3(x, y, z))); const l = new THREE.Line(g, new THREE.LineDashedMaterial({color, dashSize:1, gapSize:.6})); l.computeLineDistances(); grp.add(l); }
+function street(x, z, len, wid, alongX){
+  const asphalt = new THREE.MeshStandardMaterial({color:0x3d4247, roughness:.95}), walk = new THREE.MeshStandardMaterial({color:0xcfcac0, roughness:.9});
+  const sw = Math.min(3, wid * 0.15);
+  if (alongX) {
+    slab(len, .03, wid - 2*sw, 0x3d4247, x, 0, z + sw); slab(len, .15, sw, 0xcfcac0, x, 0, z); slab(len, .15, sw, 0xcfcac0, x, 0, z + wid - sw);
+    for (let u = x; u < x + len; u += 6) slab(3, .035, .15, 0xffffff, u, 0, z + wid/2 - .075);
+  } else {
+    slab(wid - 2*sw, .03, len, 0x3d4247, x + sw, 0, z); slab(sw, .15, len, 0xcfcac0, x, 0, z); slab(sw, .15, len, 0xcfcac0, x + wid - sw, 0, z);
+    for (let v = z; v < z + len; v += 6) slab(.15, .035, 3, 0xffffff, x + wid/2 - .075, 0, v);
+  }
+  return sw;
+}
+function clear(){
+  if (!grp) return;
+  grp.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+  scene.remove(grp);
+}
 function draw(o, I){
   if (!ren) return;
-  if (grp) scene.remove(grp);
+  clear();
   grp = new THREE.Group(); meshes.length = 0;
-  const W = +S.W, D = +S.D;
-  // نخلي نص الأرض في المركز
+  const W = +S.W, D = +S.D, st = +S.street;
   grp.position.set(-W/2, 0, -D/2); scene.add(grp);
-  box(W, 0.12, D, 0xfbfbf2, 0, 0, 0);
-  box(W + 40, 0.04, +S.street, 0x6b7177, -20, 0, -S.street);           // الشارع الأمامي
-  if (S.corner) box(+S.street2, 0.04, D + 20, 0x6b7177, -S.street2, 0, -20);
-  line([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0xd6127e);
+  // الموقع: أرضية القطعة وحد الارتداد
+  slab(W, .1, D, 0xe9e4d8, 0, 0, 0);
+  dashed([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0xd6127e, .13);
+  const sw = street(-60, -st, W + 120, st, true);
+  for (let x = 2; x < W; x += 8) tree(x, -sw/2, .9);
+  if (S.corner) { const s2 = +S.street2; street(-s2, -st, D + st + 40, s2, false); for (let z = 3; z < D; z += 8) tree(-1.2, z, .9); }
+  // مباني الجيران للسياق
+  if (showCtx) {
+    const nb = (x, z, w, d, n) => slab(w, n * 3.3, d, 0xe4e1da, x, 0, z, {transparent:true, opacity:.75});
+    const hs = [2, 3, 2, 4, 3];
+    nb(-W*0.9 - 4, 3, W*0.9, D*0.7, hs[0]); nb(W + 4, 3, W*0.9, D*0.7, hs[1]);
+    nb(2, D + 4, W - 4, D*0.6, hs[2]);
+    for (let k = -1; k <= 1; k++) nb(k*(W + 6) + 2, -st - 6 - D*0.6, W - 2, D*0.6, hs[3 + (k & 1)]);
+  }
   if (o) {
     const total = o.floors.length; $('cut').max = total; if (total !== lastTotal || lastFit !== `${W}x${D}`) { $('cut').value = total; lastTotal = total; }
     cutMax = +$('cut').value; $('cutLbl').textContent = cutMax >= total ? 'كل الأدوار' : `لحد ${cutMax === 1 ? 'الأرضي' : 'دور ' + (cutMax-1)}`;
-    for (let b = 0; b < o.nB; b++) box(W, 3.2, D, 0x9aa5ad, 0, -3.3*(b+1), 0, {transparent:true, opacity:.22});
-    o.floors.forEach((f, k) => { if (k >= cutMax) return;
-      for (const [x,z,w,d] of f.rects) { const m = box(w, f.h - 0.15, d, USE[f.use].color, x, f.elev + 0.12, z); m.userData = {f}; meshes.push(m); } });
-    { const shown = o.floors.slice(0, cutMax), top = shown.length ? shown[shown.length-1] : null;   // الـ core
-      if (top) { const [x,z,w,d] = o.core; box(w, top.elev + top.h + 0.4, d, 0x13242e, x, 0.12, z); } }
+    for (let b = 0; b < o.nB; b++) slab(W - .4, 3.1, D - .4, 0x8b979e, .2, -3.3*(b+1), .2, {transparent:true, opacity:.18});
+    // مواقف سطحية في الارتداد الأمامي
+    if (I.fs >= 5.5) for (let k = 0; k < Math.min(o.surf, o.need); k++) { const x = I.x0 + 1.25 + k * 2.6; if (x > W - 1.5) break; car(x, I.fs / 2, (k % 2) * Math.PI); }
+    const shown = o.floors.slice(0, cutMax);
+    shown.forEach(f => {
+      const kind = f.use === 'anx' ? 'anx' : f.use, h = f.h;
+      for (const [x,z,w,d] of f.rects) {
+        const m = floorBox(w, h - .3, d, kind, x, f.elev + .1, z); m.userData = {f}; meshes.push(m);
+        slab(w + .3, .3, d + .3, 0xf3efe6, x - .15, f.elev + h - .2, z - .15);      // البلاطة
+        // بلكونات للسكني على الواجهة الأمامية
+        if ((f.use === 'res') && f.i > 0 && w > 7) for (let u = x + 1; u + 2.8 < x + w - 1; u += BAY * 2) {
+          slab(2.8, .15, 1.2, 0xf3efe6, u, f.elev + .1, z - 1.2);
+          slab(2.8, 1.0, .05, 0x9fc3d1, u, f.elev + .25, z - 1.2, {transparent:true, opacity:.45});
+        }
+        if (f.use === 'ret' || (f.i === 0 && (S.use === 'hotel' || S.use === 'office'))) slab(w, .25, 2, 0x13242e, x, f.elev + h - 1.2, z - 2);   // مظلة المحلات
+      }
+    });
+    // دروة السطح + غرفة السلم
+    const top = shown[shown.length - 1];
+    if (top) {
+      const y = top.elev + top.h + .1;
+      for (const [x,z,w,d] of top.rects) { slab(w, 1, .2, 0xf3efe6, x, y, z); slab(w, 1, .2, 0xf3efe6, x, y, z + d - .2); slab(.2, 1, d, 0xf3efe6, x, y, z); slab(.2, 1, d, 0xf3efe6, x + w - .2, y, z); }
+      const [x,z,w,d] = o.core; slab(w, 3, d, 0xe6dfd2, x, y, z);
+    }
+    // الشمس والظل على قد المشروع
+    const s = Math.max(W, D) + o.height;
+    sun.position.set(-s*0.8, s*1.6, -s*0.6); sun.target.position.set(0, 0, 0);
+    Object.assign(sun.shadow.camera, {left:-s, right:s, top:s, bottom:-s, near:1, far:s*5}); sun.shadow.camera.updateProjectionMatrix();
   }
   const key = `${W}x${D}`; if (key !== lastFit) { lastFit = key; fit(); }
 }
 function fit(kind){
-  const s = Math.max(+S.W, +S.D, 20);
-  if (kind === 'top') cam.position.set(0, s * 2.2, 0.01);
-  else if (kind === 'front') cam.position.set(0, s * 0.35, -s * 2);
-  else cam.position.set(-s * 1.3, s * 1.1, -s * 1.5);
-  ctl.target.set(0, 4, 0); ctl.update();
+  const o = options[sel], hgt = o ? o.height : 10, s = Math.max(+S.W, +S.D, 20, hgt * 0.9) / Math.min(1, cam.aspect * 0.9);
+  if (kind === 'top') cam.position.set(0, s * 2.4, 0.01);
+  else if (kind === 'front') cam.position.set(0, hgt * 0.45, -s * 2.1);
+  else if (kind === 'street') cam.position.set(-s * 0.35, 1.7, -(+S.D)/2 - (+S.street) + 1.5);
+  else cam.position.set(-s * 1.25, s * 0.95, -s * 1.45);
+  ctl.target.set(0, kind === 'street' ? hgt * 0.5 : Math.min(hgt * 0.35, 12), 0); ctl.update();
+  for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === (kind || '3d'));
 }
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
-let downAt = null;
 function pick(e){
   const r = ren.domElement.getBoundingClientRect();
   mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -402,7 +513,26 @@ function pick(e){
   if (!hit) { tip.hidden = true; return; }
   const f = hit.object.userData.f;
   tip.hidden = false;
-  tip.textContent = `${f.use === 'anx' ? 'ملحق علوي' : f.i === 0 ? 'الدور الأرضي' : 'الدور ' + f.i} — ${USE[f.use].name} — ${n0(f.a)} م² — منسوب ${f.elev.toFixed(1)} م`;
+  tip.textContent = `${f.use === 'anx' ? 'ملحق علوي' : f.i === 0 ? 'الدور الأرضي' : 'الدور ' + f.i} — ${USE[f.use].name} — ${n0(f.a)} م²${f.units ? ' — ' + f.units + (S.use === 'hotel' ? ' غرفة' : ' شقة') : ''} — منسوب ${f.elev.toFixed(1)} م`;
+}
+
+/* ============ المخطط ============ */
+const fname = f => f.use === 'anx' ? 'الملحق العلوي' : f.i === 0 ? 'الدور الأرضي' : 'الدور ' + f.i;
+function renderPlan(){
+  const o = options[sel], box = $('planBox'), selEl = $('planFloor');
+  if (!o) { box.innerHTML = ''; return; }
+  const I = Object.assign({}, lastInfo, {W:S.W, D:S.D, street:S.street});
+  const cur = Math.min(+selEl.value || (o.floors.length > 1 ? 1 : 0), o.floors.length - 1);
+  selEl.innerHTML = o.floors.map((f,k) => `<option value="${k}">${fname(f)}</option>`).join('');
+  selEl.value = cur;
+  const f = o.floors[cur];
+  box.innerHTML = Plan.svg(f.spaces, I, `${o.name} — ${fname(f)} — ${n0(f.a)} م²`, {rooms: $('planRooms').checked});
+  const c = {}; for (const sp of f.spaces) if (!['corr'].includes(sp.type)) { c[sp.type] = c[sp.type] || {n:0, a:0, l:sp.label}; c[sp.type].n++; c[sp.type].a += sp.area; }
+  $('pstats').innerHTML = Object.entries(c).map(([t,v]) => `<span><i style="background:${Plan.FILL[t]}"></i>${esc(v.l)}: ${v.n} — ${n0(v.a)} م²</span>`).join('');
+}
+function download(name, text, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
 /* ============ الخريطة ============ */
@@ -442,6 +572,18 @@ function syncMap(){ if (!map) return; const ll = [parseFloat(S.lat), parseFloat(
 fillInputs();
 for (const el of document.querySelectorAll('#inputs input, #inputs select')) el.addEventListener('input', () => { readInputs(); render(); if (el.id === 'lat' || el.id === 'lng') syncMap(); });
 $('cut').oninput = () => render();
+function tab(t){
+  document.body.classList.toggle('side', t === 'side');
+  for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t);
+  for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.id === 'p-' + t);
+  if (t === 'v3d' && ren) setTimeout(size, 0);
+}
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => tab(b.dataset.tab);
+$('planFloor').onchange = renderPlan; $('planRooms').onchange = renderPlan;
+$('dlSvg').onclick = () => { const o = options[sel]; if (o) download(`testfit-${o.name}-${$('planFloor').value}.svg`, $('planBox').innerHTML, 'image/svg+xml'); };
+$('dlDxf').onclick = () => { const o = options[sel]; if (!o) return; const I = Object.assign({}, lastInfo, {W:S.W, D:S.D}); download(`testfit-${S.city}-${S.use}.dxf`, Plan.dxf(o.floors.map(f => ({name: fname(f) === 'الدور الأرضي' ? 'GROUND' : f.use === 'anx' ? 'ANNEX' : 'FLOOR ' + f.i, spaces: f.spaces})), I), 'application/dxf'); };
+$('ctxT').onclick = () => { showCtx = !showCtx; $('ctxT').classList.toggle('on', showCtx); render(); };
+$('ctxT').classList.add('on');
 for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => fit(b.dataset.view);
 $('editRules').onclick = openRules;
 $('rSave').onclick = e => { e.preventDefault(); saveRules(false); };

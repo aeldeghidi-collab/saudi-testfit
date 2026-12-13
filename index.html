@@ -4,187 +4,235 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test-fit سعودي</title>
-<meta name="claude:search" content="أداة test-fit لقطع الأراضي في السعودية: تدخل أبعاد الأرض وعرض الشارع والاستخدام وعدد الأدوار، فتطلع عدة خيارات تصميم مطابقة لاشتراطات الرياض وجدة والمدينة. لكل خيار حسابات GFA والوحدات والمواقف ودراسة مالية مبدئية، وموديل 3D تفاعلي تتحكم فيه بالماوس أو اللمس. شبيهة بأدوات massing وfeasibility للمطورين العقاريين.">
+<meta name="claude:search" content="أداة test-fit لقطع الأراضي في السعودية: تدخل أبعاد الأرض وعرض الشارع والاستخدام وعدد الأدوار، فتطلع خيارات تصميم مطابقة لاشتراطات الرياض وجدة والمدينة، بمخطط أدوار فيه شقق وغرف وممرات وcore، وموديل 3D واقعي، وحسابات GFA والوحدات والمواقف ودراسة مالية. فيه سكني وتجاري ومكتبي وفنادق، وتصدير DXF للأوتوكاد.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#13242e">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="lib/leaflet/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Overpass:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#13262f);--ink:light-dark(#13242e,#e8eef0);--mute:light-dark(#5b6b73,#9fb1b8);--line:light-dark(#dfe2d3,#24414d);--brown:#a8551b;--acc:#d6127e;--sea:#bfe3ee}
+:root{color-scheme:light dark;--bg:light-dark(#f3f4ef,#0b171e);--panel:light-dark(#ffffff,#122630);--soft:light-dark(#f7f8f4,#0f212a);--ink:light-dark(#13242e,#e8eef0);--mute:light-dark(#5b6b73,#9fb1b8);--line:light-dark(#e2e5dc,#22404c);--navy:#13242e;--brown:#a8551b;--acc:#d6127e;--ok:#1f7a4d;--sh:0 1px 2px rgba(19,36,46,.06),0 4px 16px rgba(19,36,46,.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border-bottom:1px solid var(--line)}
-h1{font:800 26px/1.05 Overpass,"IBM Plex Sans Arabic",sans-serif;margin:0}
-h1 small{font:600 14px "IBM Plex Sans Arabic";color:var(--mute);margin-inline-start:8px}
-header .sp{flex:1}
-button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.app{display:grid;grid-template-columns:340px minmax(0,1fr);gap:0;min-height:calc(100vh - 70px)}
-aside{border-inline-end:1px solid var(--line);padding:16px;overflow:auto;max-height:calc(100vh - 70px);position:sticky;top:0}
-main{display:grid;grid-template-rows:auto auto auto;align-content:start}
-fieldset{border:0;padding:0;margin:0 0 18px}
-legend{font:700 15px "IBM Plex Sans Arabic";color:var(--brown);margin-bottom:6px}
-label{display:block;font-size:14px;color:var(--mute);margin-bottom:8px}
-input,select{display:block;width:100%;font:inherit;font-size:16px;min-height:44px;margin-top:3px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-input[type=checkbox]{display:inline-block;width:20px;min-height:20px;vertical-align:middle;margin:0 0 0 6px}
-input[type=range]{padding:0}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
-.hl{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:10px;padding:10px 12px}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit}
+button{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:500}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.top{height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--navy);color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;white-space:nowrap}
+.logo img{width:30px;height:30px;border-radius:7px}
+.chips{display:flex;gap:6px;overflow:hidden;flex:1}
+.chips span{background:rgba(255,255,255,.1);border-radius:99px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.top button{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2);min-height:36px}
+.top .pri{background:var(--acc);border-color:var(--acc)}
+.shell{display:grid;grid-template-columns:370px minmax(0,1fr);height:calc(100vh - 58px)}
+aside{overflow:auto;background:var(--panel);border-inline-end:1px solid var(--line);padding:10px 12px 40px}
+details.sec{border-bottom:1px solid var(--line);padding:4px 2px}
+details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:46px;font-weight:700;font-size:15px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary .n{width:24px;height:24px;border-radius:7px;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+details.sec>summary::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-inline-end:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+details.sec[open]>summary::after{transform:rotate(-135deg)}
+details.sec>div{padding:2px 0 14px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
+input,select{display:block;width:100%;font-size:16px;min-height:42px;margin-top:3px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+input[type=checkbox]{display:inline-block;width:18px;min-height:18px;vertical-align:middle;margin:0 0 0 6px;accent-color:var(--acc)}
+input[type=range]{padding:0;background:none;border:0;accent-color:var(--acc);min-height:32px}
+label b{color:var(--ink)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
-.hint{font-size:13px;color:var(--mute)}
-.warn{color:var(--acc);font-weight:600;font-size:14px}
-.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:8px 0}
-.rules div,.kpi div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-.rules span,.kpi span{display:block;font-size:13px;color:var(--mute)}
-.rules b{font-size:16px}
-#view{position:relative;height:min(58vh,560px);background:var(--sea)}
-#view canvas{display:block;touch-action:none}
-.vbar{position:absolute;inset-inline-start:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap}
-.vbar button{min-height:38px;font-size:14px;background:rgba(255,255,255,.92);color:#13242e;border-color:#c9d6da}
-.cut{position:absolute;inset-inline:10px;bottom:10px;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.92);color:#13242e;border-radius:8px;padding:4px 12px;max-width:420px}
-.cut input{margin:0;min-height:36px}
-.cut span{font-size:14px;white-space:nowrap}
-#tip{position:absolute;inset-inline-end:10px;top:10px;background:#13242e;color:#fff;font-size:14px;border-radius:8px;padding:8px 12px;max-width:60%}
-.legend{position:absolute;inset-inline-end:10px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;background:rgba(255,255,255,.92);color:#13242e;border-radius:8px;padding:6px 10px;font-size:13px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
-section{padding:16px}
-h2{font:700 20px/1.2 "IBM Plex Sans Arabic";margin:0 0 10px}
-h3{font:800 24px/1.1 Overpass,"IBM Plex Sans Arabic";margin:0}
-h4{font-size:16px;margin:18px 0 8px;color:var(--brown)}
-.opts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
-.opt{flex:none;width:180px;scroll-snap-align:start;padding:8px;text-align:start;display:flex;flex-direction:column;gap:6px;height:auto}
-.opt.on{border:2px solid var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
-.opt svg{width:100%;height:110px;background:light-dark(#eef6f8,#0f2a35);border-radius:6px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+.hint{font-size:12.5px;color:var(--mute);margin:2px 0 8px}
+.warn{color:var(--acc);font-weight:600;font-size:13.5px}
+.check{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;min-height:36px}
+.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:4px 0 10px}
+.rules div{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.rules span{display:block;font-size:12px;color:var(--mute)}
+.rules b{font-size:15px}
+i.v{font-style:normal;font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;color:#fff;margin-inline-start:4px;vertical-align:1px}
+i.v.ok{background:var(--ok)}i.v.old{background:var(--brown)}i.v.news{background:#b7791f}i.v.est{background:var(--acc)}
+.srcs{margin-top:10px;font-size:13px}.srcs summary{cursor:pointer;min-height:32px;color:var(--brown);font-weight:600}
+.srcs ul{padding-inline-start:16px;margin:6px 0}.srcs li{margin-bottom:6px}
+.note{font-size:12.5px;color:var(--mute)}
+#map{height:220px;border-radius:10px;border:1px solid var(--line);margin-bottom:8px;background:#dfe6e0;direction:ltr}
+.mapbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.mapbar button{min-height:36px;font-size:13px;padding:0 10px}
+.mapbar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.hl{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:10px;padding:8px 10px}
+main{display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:8px 14px 0;background:var(--bg)}
+.tabs button{border:0;background:none;border-radius:9px 9px 0 0;min-height:42px;color:var(--mute);font-weight:600;padding:0 16px}
+.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:inset 0 -3px 0 var(--acc)}
+.tabs .side-t{display:none}
+.opts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.opt{flex:none;width:168px;scroll-snap-align:start;padding:8px;text-align:start;display:flex;flex-direction:column;gap:5px;height:auto;border-radius:12px;background:var(--soft)}
+.opt.on{border:2px solid var(--acc);background:var(--panel);box-shadow:var(--sh)}
+.opt svg{width:100%;height:84px;border-radius:7px;background:light-dark(#e9eef0,#0f2a35)}
 .opt .pl{fill:light-dark(#fbfbf2,#1d3742);stroke:#13242e;stroke-width:.25}
-:root[data-theme=dark] .opt .pl{stroke:#9fb1b8}
 .opt .sb{fill:none;stroke:#d6127e;stroke-width:.25;stroke-dasharray:1 .6}
-.ot{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.ot em{font-style:normal;font-size:12px;background:#a8551b;color:#fff;border-radius:4px;padding:0 6px}
+.ot{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px}
+.ot em{font-style:normal;font-size:11px;background:var(--brown);color:#fff;border-radius:4px;padding:0 6px}
 .ot em.bad{background:var(--acc)}
-.om{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--mute)}
-.desc{color:var(--mute);margin:4px 0 12px}
+.om{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--mute)}
+.panes{flex:1;overflow:hidden;position:relative}
+.pane{position:absolute;inset:0;overflow:auto;display:none}
+.pane.on{display:block}
+#p-v3d{overflow:hidden}
+#view{position:absolute;inset:0;background:#cfe3ea}
+#view canvas{display:block;touch-action:none}
+.vbar{position:absolute;inset-inline-start:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
+.glass{background:rgba(255,255,255,.9);color:#13242e;border:1px solid rgba(19,36,46,.12);border-radius:10px;backdrop-filter:blur(6px)}
+.vbar button{min-height:36px;font-size:13px;background:rgba(255,255,255,.9);color:#13242e;border-color:rgba(19,36,46,.15)}
+.vbar button.on{background:#13242e;color:#fff}
+.cut{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;gap:10px;align-items:center;padding:4px 12px;width:min(380px,calc(100% - 24px))}
+.cut input{margin:0;min-height:32px}.cut span{font-size:13px;white-space:nowrap}
+#tip{position:absolute;inset-inline-end:12px;top:12px;background:#13242e;color:#fff;font-size:13px;border-radius:9px;padding:8px 12px;max-width:60%}
+.legend{position:absolute;inset-inline-end:12px;bottom:12px;display:flex;gap:10px;flex-wrap:wrap;padding:6px 10px;font-size:12px;max-width:50%}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.wrap{padding:16px;max-width:1240px}
+.ptools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.ptools select{width:auto;min-width:150px;margin:0}
+.ptools .sp{flex:1}
+#planBox{padding:16px}
+#planBox svg{width:100%;height:auto;max-height:calc(100vh - 260px);background:#fff;border-radius:12px;box-shadow:var(--sh);display:block}
+.pstats{display:flex;gap:8px;flex-wrap:wrap;margin:0 16px 10px}
+.pstats span{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
+.pstats i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
+h2{font-size:18px;margin:0 0 10px}
+h3{font-size:24px;line-height:1.15;margin:0}
+h4{font-size:15px;margin:20px 0 8px;color:var(--brown)}
+.desc{color:var(--mute);margin:4px 0 10px}
+.gloss{font-size:13px;color:var(--mute);background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
 .kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.kpi b{font:800 20px/1.2 Overpass,"IBM Plex Sans Arabic"}
-.kpi .pos b{color:#1f7a4d}.kpi .neg b{color:var(--acc)}
+.kpi div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;box-shadow:var(--sh)}
+.kpi span{display:block;font-size:12px;color:var(--mute)}
+.kpi b{font-size:19px;font-weight:700}
+.kpi .pos b{color:var(--ok)}.kpi .neg b{color:var(--acc)}
 .chk{list-style:none;padding:0;margin:0;display:grid;gap:6px}
 .chk li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.chk i{font-style:normal;font-weight:700;width:22px;text-align:center;border-radius:4px;color:#fff;background:#1f7a4d}
-.chk .no i{background:var(--acc)}
-.chk small{color:var(--mute)}
-.bars div{display:grid;grid-template-columns:70px minmax(0,1fr) 90px;gap:8px;align-items:center;margin-bottom:4px;font-size:14px}
-.bars i{display:block;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.chk i{font-style:normal;font-weight:700;width:22px;text-align:center;border-radius:5px;color:#fff;background:var(--ok)}
+.chk .no i{background:var(--acc)}.chk small{color:var(--mute)}
+.bars div{display:grid;grid-template-columns:64px minmax(0,1fr) 84px;gap:8px;align-items:center;margin-bottom:4px;font-size:13px}
+.bars i{display:block;height:14px;border-radius:3px}
 .bars b{font-weight:600;text-align:end}
-.mixb{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:6px 0}.mixb i{display:block;height:100%}
+.mixb{display:flex;height:20px;border-radius:5px;overflow:hidden;margin:6px 0}.mixb i{display:block;height:100%}
 .trade{background:color-mix(in srgb,var(--acc) 8%,var(--panel));border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
-.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
-th{color:var(--mute);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
+th{color:var(--mute);font-weight:600;background:var(--soft)}
 .empty{padding:20px;color:var(--mute)}
-.note{font-size:13px;color:var(--mute)}
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(520px,94vw);padding:18px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(520px,94vw);padding:18px}
 dialog::backdrop{background:rgba(13,28,36,.5)}
 .dbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-footer{padding:16px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 a{color:var(--acc)}
-i.v{font-style:normal;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;color:#fff;margin-inline-start:4px;vertical-align:1px}
-i.v.ok{background:#1f7a4d}i.v.old{background:#a8551b}i.v.news{background:#b7791f}i.v.est{background:#d6127e}
-.srcs{margin-top:10px;font-size:14px}.srcs summary{cursor:pointer;min-height:32px;color:var(--brown);font-weight:600}
-.srcs ul{padding-inline-start:16px;margin:6px 0}.srcs li{margin-bottom:6px}
-#map{height:240px;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:#dfe6e0;direction:ltr}
-.mapbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.mapbar button{min-height:40px;font-size:14px}
-.mapbar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 @media(max-width:900px){
-  .app{display:flex;flex-direction:column}
-  aside{position:static;max-height:none;border:0;border-top:1px solid var(--line);order:2}
-  main{display:contents}
-  #viewWrap{order:0}#optSec{order:1}#resSec{order:3}
-  .grid2{grid-template-columns:minmax(0,1fr)}
-  #view{height:52vh}
-  .legend{bottom:auto;top:58px;inset-inline-end:10px}
+  .shell{display:block;height:auto}
+  .top{height:52px}.chips{display:none}
+  .top button{padding:0 10px;font-size:13px}
+  aside{display:none;border:0;height:auto;padding-bottom:90px}
+  body.side aside{display:block}
+  body.side main{display:none}
+  main{height:calc(100vh - 52px - 62px)}
+  .tabs{position:fixed;bottom:0;inset-inline:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);padding:6px;justify-content:space-around;gap:2px}
+  .tabs button{border-radius:9px;flex:1;padding:0 4px;font-size:13px;min-height:48px}
+  .tabs button.on{box-shadow:none;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)}
+  .tabs .side-t{display:block}
+  .opt{width:140px}.opt svg{height:66px}
+  .legend{display:none}
 }
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>Test-fit <small>دراسة جدوى وتصميم مبدئي لقطعة أرض</small></h1>
-  <span class="sp"></span>
+<header class="top">
+  <div class="logo"><img src="icons/icon-192.png" alt="">Test-fit</div>
+  <div class="chips" id="chips"></div>
   <button id="copy" class="pri">انسخ الملخص</button>
-  <button id="resetAll">بداية جديدة</button>
+  <button id="resetAll">جديد</button>
 </header>
-<div class="app">
+<div class="shell">
   <aside id="inputs">
-    <fieldset><legend>المدينة والاستخدام</legend>
+    <details class="sec" open><summary><span class="n">1</span>المدينة والاستخدام</summary><div>
       <div class="two"><label>الاشتراطات<select id="city"></select></label><label>الاستخدام<select id="use"></select></label></div>
       <div class="rules" id="ruleTxt"></div>
       <p class="warn" id="warn"></p>
       <button id="editRules" type="button">عدّل الاشتراطات</button>
       <details class="srcs"><summary>مصادر الاشتراطات</summary><div id="srcs"></div></details>
-    </fieldset>
-    <fieldset><legend>قطعة الأرض</legend>
+    </div></details>
+    <details class="sec" open><summary><span class="n">2</span>قطعة الأرض والموقع</summary><div>
       <div class="two"><label>الواجهة (م)<input id="W" type="number" inputmode="decimal" min="5"></label><label>العمق (م)<input id="D" type="number" inputmode="decimal" min="5"></label></div>
       <div class="two"><label>عرض الشارع (م)<input id="street" type="number" inputmode="decimal"></label><label>شارع جانبي (م)<input id="street2" type="number" inputmode="decimal"></label></div>
-      <label><input id="corner" type="checkbox">قطعة زاوية على شارعين</label>
-    </fieldset>
-    <fieldset><legend>الموقع</legend>
-      <label>الحي / رقم المخطط والقطعة<input id="district" placeholder="مثال: حي النرجس، مخطط 3000، قطعة 12"></label>
+      <label class="check"><input id="corner" type="checkbox">قطعة زاوية على شارعين</label>
+      <label>الحي / المخطط / القطعة<input id="district" placeholder="مثال: حي النرجس، مخطط 3000، قطعة 12"></label>
       <div id="map"></div>
       <div class="mapbar"><button type="button" id="mDraw">ارسم حدود الأرض</button><button type="button" id="mSat">قمر صناعي</button><button type="button" id="mGps">موقعي</button></div>
-      <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط على 4 أركان، أول ضلع هو الواجهة على الشارع.</p>
+      <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط 4 أركان، أول ضلع هو الواجهة.</p>
       <div class="two"><label>Latitude<input id="lat" inputmode="decimal"></label><label>Longitude<input id="lng" inputmode="decimal"></label></div>
-      <p class="hint">افتح في Google Maps: <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
-    </fieldset>
-    <fieldset><legend>البرنامج</legend>
+      <p class="hint">Google Maps: <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
+    </div></details>
+    <details class="sec" open><summary><span class="n">3</span>البرنامج</summary><div>
       <label>عدد الأدوار الأساسي<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label>
       <p class="hint">توزيع الشقق: النسبة % والمساحة الصافية م²</p>
       <div class="three"><label>غرفة %<input id="m1" type="number" inputmode="numeric"></label><label>غرفتين %<input id="m2" type="number" inputmode="numeric"></label><label>3 غرف %<input id="m3" type="number" inputmode="numeric"></label></div>
       <div class="three"><label>م²<input id="s1" type="number" inputmode="decimal"></label><label>م²<input id="s2" type="number" inputmode="decimal"></label><label>م²<input id="s3" type="number" inputmode="decimal"></label></div>
-    </fieldset>
-    <fieldset class="hl"><legend>التعلية مقابل المساحة</legend>
-      <label><input id="trade" type="checkbox">علّي المبنى وقلّل مساحة الدور</label>
+    </div></details>
+    <details class="sec"><summary><span class="n">4</span>التعلية مقابل المساحة</summary><div class="hl">
+      <label class="check"><input id="trade" type="checkbox">علّي المبنى وقلّل مساحة الدور</label>
       <label>أدوار زيادة: <b id="extraLbl"></b><input id="extra" type="range" min="0" max="12" step="1"></label>
-      <p class="hint" id="tradeHint">نفس مساحة البناء الكلية، بس على أدوار أكتر. أقصى ارتفاع = عرض الشارع × 1.5.</p>
-    </fieldset>
-    <fieldset><legend>تعديل التصميم</legend>
+      <p class="hint" id="tradeHint"></p>
+    </div></details>
+    <details class="sec"><summary><span class="n">5</span>تعديل التصميم</summary><div>
       <label>استغلال المساحة المسموحة: <b id="utilLbl"></b><input id="util" type="range" min="40" max="100" step="5"></label>
-      <label>عمق الجناح: <b id="wingLbl"></b><input id="wing" type="range" min="8" max="20" step="0.5"></label>
+      <label>عمق الجناح: <b id="wingLbl"></b><input id="wing" type="range" min="8" max="22" step="0.5"></label>
+      <p class="hint">جناح 15 م أو أكتر بيعمل ممر في النص وشقق على الجنبين. أقل من كده ممر من جنب واحد.</p>
       <label>أقل مساحة للفناء: <b id="courtLbl"></b><input id="court" type="range" min="10" max="40" step="1"></label>
       <label>ارتفاع الدور السكني: <b id="fhLbl"></b><input id="fh" type="range" min="3" max="4.2" step="0.1"></label>
-    </fieldset>
-    <fieldset><legend>الأسعار (ر.س / م²)</legend>
+    </div></details>
+    <details class="sec"><summary><span class="n">6</span>الأسعار (ر.س / م²)</summary><div>
       <div class="two"><label>تكلفة البناء<input id="cost" type="number" inputmode="decimal"></label><label>تكلفة البدروم<input id="bcost" type="number" inputmode="decimal"></label></div>
       <div class="two"><label>سعر الأرض<input id="land" type="number" inputmode="decimal"></label><label>بيع السكني<input id="pRes" type="number" inputmode="decimal"></label></div>
       <div class="two"><label>بيع التجاري<input id="pRet" type="number" inputmode="decimal"></label><label>بيع المكاتب<input id="pOff" type="number" inputmode="decimal"></label></div>
-    </fieldset>
+      <label>قيمة م² الفندقي<input id="pHot" type="number" inputmode="decimal"></label>
+    </div></details>
   </aside>
   <main>
-    <div id="viewWrap"><div id="view">
-      <div class="vbar"><button data-view="3d">3D</button><button data-view="top">Plan</button><button data-view="front">واجهة</button></div>
-      <div id="tip" hidden></div>
-      <div class="legend"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#f6e7c8"></i>ملحق</span><span><i style="background:#13242e"></i>core</span><span><i style="border:2px dashed #d6127e"></i>حد الارتداد</span></div>
-      <div class="cut"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
-    </div></div>
-    <section id="optSec"><h2>خيارات التصميم</h2><div class="opts" id="opts"></div></section>
-    <section id="resSec" class="grid2">
-      <div id="res"></div>
-      <div><h4>مقارنة الخيارات</h4><div class="scroll" id="cmp"></div>
-        <p class="note">العلامات جنب كل اشتراط: ✓ من مستند رسمي، "قديم" رسمي بس ممكن يكون اتعدّل، "خبر" من مصدر غير رسمي، "؟" تقدير. كروكي القطعة من بلدي هو المرجع النهائي.</p></div>
-    </section>
+    <nav class="tabs" id="tabs">
+      <button class="side-t" data-tab="side">الإعدادات</button>
+      <button data-tab="v3d" class="on">3D</button>
+      <button data-tab="plan">المخطط</button>
+      <button data-tab="nums">الأرقام</button>
+      <button data-tab="cmp">مقارنة</button>
+    </nav>
+    <div class="opts" id="opts"></div>
+    <div class="panes">
+      <div class="pane on" id="p-v3d"><div id="view">
+        <div class="vbar"><button data-view="3d">3D</button><button data-view="top">من فوق</button><button data-view="front">واجهة</button><button data-view="street">من الشارع</button><button id="ctxT">مباني الجيران</button></div>
+        <div id="tip" hidden></div>
+        <div class="legend glass"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#b9a3d9"></i>فندقي</span><span><i style="background:#f6e7c8"></i>ملحق</span></div>
+        <div class="cut glass"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
+      </div></div>
+      <div class="pane" id="p-plan">
+        <div class="ptools"><select id="planFloor" aria-label="الدور"></select><label class="check" style="margin:0"><input id="planRooms" type="checkbox" checked>أسماء الغرف</label><span class="sp"></span><button id="dlSvg">SVG</button><button id="dlDxf" class="pri">DXF للأوتوكاد</button></div>
+        <div class="pstats" id="pstats"></div>
+        <div id="planBox"></div>
+        <p class="note" style="padding:0 16px 20px">مخطط مبدئي (schematic): الحيطان والأبعاد للتصور والدراسة، مش مخطط تنفيذي.</p>
+      </div>
+      <div class="pane" id="p-nums"><div class="wrap" id="res"></div></div>
+      <div class="pane" id="p-cmp"><div class="wrap"><h2>مقارنة الخيارات</h2><div class="scroll" id="cmp"></div>
+        <p class="note">العلامات جنب كل اشتراط: ✓ من مستند رسمي، "قديم" رسمي بس ممكن يكون اتعدّل، "خبر" من مصدر غير رسمي، "؟" تقدير. كروكي القطعة من بلدي هو المرجع النهائي.</p></div></div>
+    </div>
   </main>
 </div>
 <dialog id="dlg"><form><h2>تعديل الاشتراطات</h2><div id="rulesForm"></div>
   <div class="dbtn"><button id="rSave" class="pri">احفظ</button><button id="rReset">رجّع الافتراضي</button><button id="rClose">إلغاء</button></div></form></dialog>
-<footer>اسحب بإصبع واحد للف، وبإصبعين للتكبير. اضغط على أي دور تشوف مساحته.</footer>
 <script src="lib/three.min.js"></script>
 <script src="lib/orbit.js"></script>
 <script src="lib/leaflet/leaflet.js"></script>
+<script src="plan.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
