@@ -15,6 +15,7 @@ const SRC = {
   jed1446: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لجدة 1446 (ماقدرناش نفتحها، لازم تتراجع)"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'est'},
   mt2022: {t:T("معايير تصنيف الفنادق، وزارة السياحة 2022 (بنود 14–16 للمواقف و107–115 للمساحات). ربط كل مساحة بعدد النجوم استنتاج من ترتيب البنود."), u:'https://cdn.mt.gov.sa/mtportal/mt-fe-production/content/policies-regulations/documents/classification-criteria/hotels-classification-criteria-ar-v01.pdf', s:'ok'},
   momahHot: {t:T("اشتراطات مرافق الضيافة السياحية، وزارة البلديات والإسكان 1446هـ (2025، معتمدة): الأدوار والارتدادات والمواقف حسب نظام البناء المحلي، ودراسة أثر مروري لكل الفنادق"), u:'https://momah.gov.sa/sites/default/files/2025-04/ashtratat%20mrafq%20aldyaft%20alsyahy%20m%60tmd.pdf', s:'ok'},
+  rydTraffic: {t:T("الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير الرياض (جدول 1)"), u:'https://www.rcrc.gov.sa/publications/procedural-manual-for-traffic-requirements-of-the-new-urban-facilities-ar/', s:'old'},
   jedLP: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): مواد 6 و9 و21 و22 و23"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'ok'},
   mdnAm: {t:T("أمانة المدينة المنورة: تقسيم المناطق السكنية لـ 4 فئات (يناير 2024)"), u:'https://www.amana-md.gov.sa', s:'ok'},
   est: {t:T("تقدير مؤقت، مفيش مصدر رسمي متاح"), u:'', s:'est'}
@@ -53,7 +54,9 @@ function city(name, note, patch, zones){ const u = clone(BASE); for (const k in 
 const JED_MAIN = [[0,5,0,6],[0,5,2000,9],[0,5,3000,10],[32,6,3000,12],[52,7,3000,99]];
 const CITIES = {
   riyadh: city(T("الرياض"), T("أمانة الرياض بتحدد الأدوار من \"نظام البناء\" في كروكي كل قطعة. أكواد T2.1 لـ T5.2 خاصة بوادي حنيفة بس. الأرقام هنا حدود عامة."), {
-    apt:{floors:[[0,3]], src:{floors:'ryd3036'}}   // 3.5 دور = أرضي + 2 + ملحق، على شوارع 30–36 م
+    apt:{floors:[[0,3]], trafficU:100, src:{floors:'ryd3036', traffic:'rydTraffic'}},   // 3.5 دور = أرضي + 2 + ملحق، على شوارع 30–36 م
+    mixed:{trafficU:100, src:{traffic:'rydTraffic'}},
+    office:{trafficA:2250, src:{traffic:'rydTraffic'}}
   }),
   jeddah: city(T("جدة"), T("من وثيقة المخطط المحلي 1447. التجاري والمكتبي والفندقي محسوبين على الشوارع التجارية الرئيسية. الشوارع التجارية المحلية ومناطق الفلل ليها نظام أقل."), {
     villa:{front:{r:0,min:4,min30:4}, side:1.5, side6:1.5, sideSt:{r:0,min:3}, src:{front:'jedLP', side:'jedLP', floors:'jedLP', cov:'jedLP'}},
@@ -249,6 +252,8 @@ function build(o, I){
       {t:T("الأنشطة الإضافية (مطاعم، محلات، صالات)"), ok:true, v: T("لحد 50% من المساحة المرخصة")},
       {t:T("مصعد خدمة"), ok:true, v: I.nF > 2 ? T("مطلوب لأن المبنى أكتر من دورين") : T("مش مطلوب")},
       {t:T("دراسة مرورية"), ok:true, v: T("مطلوبة لكل الفنادق (اشتراطات الضيافة 1446)")}] : []),
+    ...(r.trafficU ? [{t:T("دراسة مرورية"), ok:true, v: units >= r.trafficU ? T`مطلوبة (${units} وحدة من ${r.trafficU})` : T`مش مطلوبة (أقل من ${r.trafficU} وحدة)`}] : []),
+    ...(r.trafficA ? [{t:T("دراسة مرورية"), ok:true, v: gfa >= r.trafficA ? T`مطلوبة (${n0(gfa)} م² من ${n0(r.trafficA)})` : T`مش مطلوبة (أقل من ${n0(r.trafficA)} م²)`}] : []),
     ...(r.minPlot ? [{t:T("أقل مساحة أرض"), ok: I.plot >= r.minPlot, v: T`${n0(I.plot)} من ${r.minPlot} م²`}] : []),
     ...(r.minFront ? [{t:T("أقل واجهة"), ok: +S.W >= r.minFront, v: T`${S.W} من ${r.minFront} م`}] : []),
     {t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}

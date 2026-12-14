@@ -2,6 +2,11 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير الرياض (جدول 1)": ["الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير مدينة الرياض (الجدول 1)", "Procedural manual for traffic requirements of new urban facilities, High Commission for the Development of Riyadh (table 1)"],
+"مطلوبة ({} وحدة من {})": ["مطلوبة ({} وحدة من {})", "Required ({} of {} units)"],
+"مش مطلوبة (أقل من {} وحدة)": ["غير مطلوبة (أقل من {} وحدة)", "Not required (under {} units)"],
+"مطلوبة ({} م² من {})": ["مطلوبة ({} م² من {})", "Required ({} of {} m²)"],
+"مش مطلوبة (أقل من {} م²)": ["غير مطلوبة (أقل من {} م²)", "Not required (under {} m²)"],
 "اشتراطات مرافق الضيافة السياحية، وزارة البلديات والإسكان 1446هـ (2025، معتمدة): الأدوار والارتدادات والمواقف حسب نظام البناء المحلي، ودراسة أثر مروري لكل الفنادق": ["اشتراطات مرافق الضيافة السياحية، وزارة البلديات والإسكان 1446هـ (2025، معتمدة): الأدوار والارتدادات والمواقف وفق نظام البناء المحلي، ودراسة أثر مروري لجميع الفنادق", "Tourism hospitality facilities requirements, Ministry of Municipalities and Housing 1446H (2025, approved): floors, setbacks and parking per local building code; traffic impact study for all hotels"],
 "مطلوبة لكل الفنادق (اشتراطات الضيافة 1446)": ["مطلوبة لجميع الفنادق (اشتراطات الضيافة 1446هـ)", "Required for all hotels (hospitality rules 1446H)"],
 "الأنشطة الإضافية (مطاعم، محلات، صالات)": ["الأنشطة الإضافية (مطاعم، محلات، صالات)", "Added activities (restaurants, shops, halls)"],
