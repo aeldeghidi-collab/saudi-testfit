@@ -59,12 +59,12 @@ const CITIES = {
     villa:{front:{r:0,min:4,min30:4}, side:1.5, side6:1.5, sideSt:{r:0,min:3}, src:{front:'jedLP', side:'jedLP', floors:'jedLP', cov:'jedLP'}},
     apt:{floors:[[0,4]], covG:0.65, cov:0.75, front:{r:0,min:4,min30:4}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{unit:1, gfa:150},
          src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}},
-    mixed:{floors:JED_MAIN, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{unit:1, gfa:150, retail:25},
+    mixed:{floors:JED_MAIN, minStreet:0, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{unit:1, gfa:150, retail:25},
            src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}},
-    office:{floors:JED_MAIN, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{office:25, retail:25},
+    office:{floors:JED_MAIN, minStreet:0, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{office:25, retail:25},
             src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}},
-    hotel:{floors:JED_MAIN, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{room:'star', room40:true}, traffic:100,
-           src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}}
+    hotel:{floors:JED_MAIN, minStreet:0, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{room:'star', room40:true}, traffic:100,
+           src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP', minStreet:'jedLP'}}
   }),
   madinah: city(T("المدينة المنورة"), T("اختار نطاق القطعة. المنطقة المركزية حول الحرم ليها نظام خاص ومش مغطاة هنا. الفنادق ليها اشتراطات منفصلة."), {
     villa:{covG:0.60, cov:0.60, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, src:{cov:'mdnAm', front:'mdnAm', side:'mdnAm'}},
