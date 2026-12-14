@@ -14,7 +14,7 @@ const SRC = {
   jed2010: {t:T("أمانة جدة: 4 أدوار للعمائر ودورين وملحق للفلل، جريدة المدينة 2010"), u:'https://www.al-madina.com/article/37248', s:'old'},
   jed1446: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لجدة 1446 (ماقدرناش نفتحها، لازم تتراجع)"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'est'},
   mt2022: {t:T("معايير تصنيف الفنادق، وزارة السياحة 2022 (بنود 14–16 للمواقف و107–115 للمساحات). ربط كل مساحة بعدد النجوم استنتاج من ترتيب البنود."), u:'https://cdn.mt.gov.sa/mtportal/mt-fe-production/content/policies-regulations/documents/classification-criteria/hotels-classification-criteria-ar-v01.pdf', s:'ok'},
-  momahHot: {t:T("اشتراطات الفنادق، وزارة البلديات والإسكان 1443هـ (الارتداد والارتفاع ونسبة البناء حسب نظام البناء المحلي، ودراسة مرورية من 4 نجوم)"), u:'https://istitlaa.scbc.gov.sa/ar/municipality/momra/hotelrequirements/Documents/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D8%B7%D8%A7%D8%AA%20%D8%A7%D9%84%D9%81%D9%86%D8%A7%D8%AF%D9%82.pdf', s:'ok'},
+  momahHot: {t:T("اشتراطات مرافق الضيافة السياحية، وزارة البلديات والإسكان 1446هـ (2025، معتمدة): الأدوار والارتدادات والمواقف حسب نظام البناء المحلي، ودراسة أثر مروري لكل الفنادق"), u:'https://momah.gov.sa/sites/default/files/2025-04/ashtratat%20mrafq%20aldyaft%20alsyahy%20m%60tmd.pdf', s:'ok'},
   jedLP: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): مواد 6 و9 و21 و22 و23"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'ok'},
   mdnAm: {t:T("أمانة المدينة المنورة: تقسيم المناطق السكنية لـ 4 فئات (يناير 2024)"), u:'https://www.amana-md.gov.sa', s:'ok'},
   est: {t:T("تقدير مؤقت، مفيش مصدر رسمي متاح"), u:'', s:'est'}
@@ -246,8 +246,9 @@ function build(o, I){
     ...(S.use !== 'villa' ? [{t:T("تصنيف المبنى"), ok:true, v: elev > 23 ? T("فوق 23 م: مبنى مرتفع وليه اشتراطات إضافية") : T("لحد 23 م: مبنى سكني عادي")}] : []),
     ...(S.use === 'hotel' ? [
       {t:T("غرف لذوي الإعاقة (1%)"), ok:true, v: T`${Math.max(1, Math.ceil(rooms * 0.01))} غرفة على الأقل`},
+      {t:T("الأنشطة الإضافية (مطاعم، محلات، صالات)"), ok:true, v: T("لحد 50% من المساحة المرخصة")},
       {t:T("مصعد خدمة"), ok:true, v: I.nF > 2 ? T("مطلوب لأن المبنى أكتر من دورين") : T("مش مطلوب")},
-      {t:T("دراسة مرورية"), ok:true, v: S.star >= 4 ? T("مطلوبة من 4 نجوم") : r.traffic && rooms >= r.traffic ? T`مطلوبة من ${r.traffic} غرفة` : T("مش مطلوبة")}] : []),
+      {t:T("دراسة مرورية"), ok:true, v: T("مطلوبة لكل الفنادق (اشتراطات الضيافة 1446)")}] : []),
     ...(r.minPlot ? [{t:T("أقل مساحة أرض"), ok: I.plot >= r.minPlot, v: T`${n0(I.plot)} من ${r.minPlot} م²`}] : []),
     ...(r.minFront ? [{t:T("أقل واجهة"), ok: +S.W >= r.minFront, v: T`${S.W} من ${r.minFront} م`}] : []),
     {t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}

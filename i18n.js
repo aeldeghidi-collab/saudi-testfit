@@ -2,6 +2,10 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"اشتراطات مرافق الضيافة السياحية، وزارة البلديات والإسكان 1446هـ (2025، معتمدة): الأدوار والارتدادات والمواقف حسب نظام البناء المحلي، ودراسة أثر مروري لكل الفنادق": ["اشتراطات مرافق الضيافة السياحية، وزارة البلديات والإسكان 1446هـ (2025، معتمدة): الأدوار والارتدادات والمواقف وفق نظام البناء المحلي، ودراسة أثر مروري لجميع الفنادق", "Tourism hospitality facilities requirements, Ministry of Municipalities and Housing 1446H (2025, approved): floors, setbacks and parking per local building code; traffic impact study for all hotels"],
+"مطلوبة لكل الفنادق (اشتراطات الضيافة 1446)": ["مطلوبة لجميع الفنادق (اشتراطات الضيافة 1446هـ)", "Required for all hotels (hospitality rules 1446H)"],
+"الأنشطة الإضافية (مطاعم، محلات، صالات)": ["الأنشطة الإضافية (مطاعم، محلات، صالات)", "Added activities (restaurants, shops, halls)"],
+"لحد 50% من المساحة المرخصة": ["حتى 50% من المساحة المرخصة", "Up to 50% of licensed area"],
 "وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): مواد 6 و9 و21 و22 و23": ["وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): المواد 6 و9 و21 و22 و23", "Jeddah Local Plan building regulations 1447H (2025): articles 6, 9, 21, 22, 23"],
 "أمانة المدينة المنورة: تقسيم المناطق السكنية لـ 4 فئات (يناير 2024)": ["أمانة منطقة المدينة المنورة: تقسيم المناطق السكنية إلى 4 فئات (يناير 2024)", "Madinah Amanah: residential areas split into 4 categories (Jan 2024)"],
 "من وثيقة المخطط المحلي 1447. التجاري والمكتبي والفندقي محسوبين على الشوارع التجارية الرئيسية. الشوارع التجارية المحلية ومناطق الفلل ليها نظام أقل.": ["من وثيقة المخطط المحلي 1447هـ. الاستخدام التجاري والمكتبي والفندقي محسوب على الشوارع التجارية الرئيسية، وللشوارع التجارية المحلية ومناطق الفلل نظام أقل.", "From the 1447H Local Plan. Commercial, office and hotel uses assume main commercial streets; local commercial streets and villa areas have lower limits."],
