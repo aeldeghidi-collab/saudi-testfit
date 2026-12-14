@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+[hidden]{display:none!important}
 :root{color-scheme:light dark;--bg:light-dark(#f3f4ef,#0b171e);--panel:light-dark(#ffffff,#122630);--soft:light-dark(#f7f8f4,#0f212a);--ink:light-dark(#13242e,#e8eef0);--mute:light-dark(#5b6b73,#9fb1b8);--line:light-dark(#e2e5dc,#22404c);--navy:#13242e;--brown:#a8551b;--acc:#d6127e;--ok:#1f7a4d;--sh:0 1px 2px rgba(19,36,46,.06),0 4px 16px rgba(19,36,46,.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -177,9 +178,12 @@ a{color:var(--acc)}
     </div></details>
     <details class="sec" open><summary><span class="n">3</span>البرنامج</summary><div>
       <label>عدد الأدوار الأساسي<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label>
+      <label id="starRow">تصنيف الفندق<select id="star"><option value="1">نجمة واحدة</option><option value="2">نجمتين</option><option value="3">3 نجوم</option><option value="4">4 نجوم</option><option value="5">5 نجوم</option></select><span class="hint">بيحدد مساحة الغرفة والجناح ونسبة المواقف حسب معايير وزارة السياحة.</span></label>
+      <div id="mixRow">
       <p class="hint">توزيع الشقق: النسبة % والمساحة الصافية م²</p>
       <div class="three"><label>غرفة %<input id="m1" type="number" inputmode="numeric"></label><label>غرفتين %<input id="m2" type="number" inputmode="numeric"></label><label>3 غرف %<input id="m3" type="number" inputmode="numeric"></label></div>
       <div class="three"><label>م²<input id="s1" type="number" inputmode="decimal"></label><label>م²<input id="s2" type="number" inputmode="decimal"></label><label>م²<input id="s3" type="number" inputmode="decimal"></label></div>
+      </div>
     </div></details>
     <details class="sec"><summary><span class="n">4</span>التعلية مقابل المساحة</summary><div class="hl">
       <label class="check"><input id="trade" type="checkbox">علّي المبنى وقلّل مساحة الدور</label>

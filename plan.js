@@ -3,10 +3,11 @@
 (function(){
 const SPEC = {
   res:   {corrD:15, corr:1.8, corrS:1.5, minW:5.5, wet:2.6, coreL:7},
-  hotel: {corrD:13, corr:1.8, corrS:1.6, minW:3.6, wet:2.4, coreL:8, room:28, suite:48},
+  hotel: {corrD:13, corr:1.8, corrS:1.6, minW:3.2, wet:2.4, coreL:8, room:30, suite:48},
   off:   {corrD:16, corr:2.0, corrS:1.8, minW:6, wet:0, coreL:8, unit:120},
   ret:   {corrD:99, corr:0, corrS:0, minW:4.5, wet:0, coreL:7, unit:60}
 };
+const HK = {k:0};   // عداد الغرف على مستوى المبنى كله: جناح كل 9 غرف
 const LBL = {u1:T("شقة غرفة"), u2:T("شقة غرفتين"), u3:T("شقة 3 غرف"), room:T("غرفة فندقية"), suite:T("جناح"), shop:T("محل"), office:T("مكتب"), lobby:T("لوبي"), core:T("سلم + أسانسير"), corr:T("ممر"), annex:T("ملحق"), villa:T("فيلا"), rest:T("مطعم"), recep:T("استقبال"), store:T("خدمات")};
 const SHORT = {u1:T("1 غرفة"), u2:T("2 غرفة"), u3:T("3 غرف"), room:T("غرفة"), suite:T("جناح"), shop:T("محل"), office:T("مكتب"), lobby:T("لوبي"), core:T("نواة"), annex:T("ملحق"), rest:T("مطعم"), recep:T("استقبال"), villa:T("فيلا")};
 const EN = {u1:'1BR', u2:'2BR', u3:'3BR', room:'ROOM', suite:'SUITE', shop:'SHOP', office:'OFFICE', lobby:'LOBBY', core:'CORE', corr:'CORR', annex:'ANNEX', villa:'VILLA', rest:'REST', recep:'RECEPTION', store:'SERVICE'};
@@ -29,7 +30,7 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
   const sp = SPEC[kind === 'anx' ? 'res' : kind] || SPEC.res, L = u1 - u0;
   if (L < 2 || ds < 2.5) return;
   const next = () => {
-    if (kind === 'hotel') { ctx.k++; return ctx.k % 9 === 0 ? {t:'suite', a:sp.suite} : {t:'room', a:sp.room}; }
+    if (kind === 'hotel') { HK.k++; return HK.k % 9 === 0 ? {t:'suite', a:sp.suite} : {t:'room', a:sp.room}; }
     if (kind === 'off') return {t:'office', a:sp.unit};
     if (kind === 'ret') return {t:'shop', a:sp.unit};
     const m = ctx.seq[ctx.k++ % ctx.seq.length]; return {t:m.t, a:m.a, beds:m.beds};
@@ -172,5 +173,5 @@ function dxf(floors, I){
   return L.join('\n');
 }
 
-window.Plan = {layout, svg, dxf, FILL, LBL};
+window.Plan = {setHotel: c => { SPEC.hotel.room = c.room; SPEC.hotel.suite = c.suite; }, resetHotel: () => { HK.k = 0; }, layout, svg, dxf, FILL, LBL};
 })();
