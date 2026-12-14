@@ -15,6 +15,8 @@ const SRC = {
   jed1446: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لجدة 1446 (ماقدرناش نفتحها، لازم تتراجع)"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'est'},
   mt2022: {t:T("معايير تصنيف الفنادق، وزارة السياحة 2022 (بنود 14–16 للمواقف و107–115 للمساحات). ربط كل مساحة بعدد النجوم استنتاج من ترتيب البنود."), u:'https://cdn.mt.gov.sa/mtportal/mt-fe-production/content/policies-regulations/documents/classification-criteria/hotels-classification-criteria-ar-v01.pdf', s:'ok'},
   momahHot: {t:T("اشتراطات الفنادق، وزارة البلديات والإسكان 1443هـ (الارتداد والارتفاع ونسبة البناء حسب نظام البناء المحلي، ودراسة مرورية من 4 نجوم)"), u:'https://istitlaa.scbc.gov.sa/ar/municipality/momra/hotelrequirements/Documents/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D8%B7%D8%A7%D8%AA%20%D8%A7%D9%84%D9%81%D9%86%D8%A7%D8%AF%D9%82.pdf', s:'ok'},
+  jedLP: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): مواد 6 و9 و21 و22 و23"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'ok'},
+  mdnAm: {t:T("أمانة المدينة المنورة: تقسيم المناطق السكنية لـ 4 فئات (يناير 2024)"), u:'https://www.amana-md.gov.sa', s:'ok'},
   est: {t:T("تقدير مؤقت، مفيش مصدر رسمي متاح"), u:'', s:'est'}
 };
 /* القيم الوطنية (momah) هي الحد الأدنى في كل المدن.
@@ -46,20 +48,33 @@ const BASE = {
 /* تصنيف الفنادق (وزارة السياحة 2022): مساحة الغرفة المزدوجة والجناح شاملة الحمام والممر الداخلي، ونسبة المواقف من عدد الوحدات */
 const STAR = {1:{room:16, suite:32, park:0.3}, 2:{room:18, suite:32, park:0.3}, 3:{room:22, suite:38, park:0.5}, 4:{room:30, suite:48, park:0.8}, 5:{room:45, suite:85, park:0.8}};
 const clone = o => JSON.parse(JSON.stringify(o));
-function city(name, note, patch){ const u = clone(BASE); for (const k in patch) { const p = patch[k]; if (p.src) { Object.assign(u[k].src, p.src); delete p.src; } Object.assign(u[k], p); } return {name, note, uses:u}; }
+function city(name, note, patch, zones){ const u = clone(BASE); for (const k in patch) { const p = patch[k]; if (p.src) { Object.assign(u[k].src, p.src); delete p.src; } Object.assign(u[k], p); } return {name, note, uses:u, zones}; }
+/* جدة، الشوارع التجارية الرئيسية (جدول 4): [أقل عرض شارع، الأدوار، أقل مساحة أرض، أقصى أدوار بمعامل البناء] */
+const JED_MAIN = [[0,5,0,6],[0,5,2000,9],[0,5,3000,10],[32,6,3000,12],[52,7,3000,99]];
 const CITIES = {
   riyadh: city(T("الرياض"), T("أمانة الرياض بتحدد الأدوار من \"نظام البناء\" في كروكي كل قطعة. أكواد T2.1 لـ T5.2 خاصة بوادي حنيفة بس. الأرقام هنا حدود عامة."), {
     apt:{floors:[[0,3]], src:{floors:'ryd3036'}}   // 3.5 دور = أرضي + 2 + ملحق، على شوارع 30–36 م
   }),
-  jeddah: city(T("جدة"), T("وثيقة المخطط المحلي 1446 هي المرجع، وماقدرناش نوصل لنصها. الأدوار هنا من مصدر 2010."), {
-    villa:{src:{floors:'momah'}},
-    apt:{floors:[[0,4]], src:{floors:'jed2010'}},
-    mixed:{src:{floors:'jed1446', minStreet:'jed1446'}},
-    office:{src:{floors:'jed1446', minStreet:'jed1446'}}
+  jeddah: city(T("جدة"), T("من وثيقة المخطط المحلي 1447. التجاري والمكتبي والفندقي محسوبين على الشوارع التجارية الرئيسية. الشوارع التجارية المحلية ومناطق الفلل ليها نظام أقل."), {
+    villa:{front:{r:0,min:4,min30:4}, side:1.5, side6:1.5, sideSt:{r:0,min:3}, src:{front:'jedLP', side:'jedLP', floors:'jedLP', cov:'jedLP'}},
+    apt:{floors:[[0,4]], covG:0.65, cov:0.75, front:{r:0,min:4,min30:4}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{unit:1, gfa:150},
+         src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}},
+    mixed:{floors:JED_MAIN, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{unit:1, gfa:150, retail:25},
+           src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}},
+    office:{floors:JED_MAIN, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{office:25, retail:25},
+            src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}},
+    hotel:{floors:JED_MAIN, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{room:'star', room40:true}, traffic:100,
+           src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP'}}
   }),
-  madinah: city(T("المدينة المنورة"), T("الأرقام لنطاق داخل الدائري الثاني. المناطق التانية ليها أدوار أقل، وحول الحرم ليه نظام خاص."), {
-    apt:{floors:[[0,5]], bonus:{area:800, front:20, street:20, floors:9, cov:0.50}, src:{floors:'mdn2024', bonus:'mdn2024'}},
-    mixed:{minStreet:30, src:{minStreet:'mdn2015'}}
+  madinah: city(T("المدينة المنورة"), T("اختار نطاق القطعة. المنطقة المركزية حول الحرم ليها نظام خاص ومش مغطاة هنا. الفنادق ليها اشتراطات منفصلة."), {
+    villa:{covG:0.60, cov:0.60, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, src:{cov:'mdnAm', front:'mdnAm', side:'mdnAm'}},
+    apt:{covG:0.60, cov:0.60, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, src:{cov:'mdnAm', front:'mdnAm', side:'mdnAm', floors:'mdnAm'}},
+    mixed:{minStreet:30, covG:0.60, cov:0.60, minPlot:200, minFront:10, src:{minStreet:'mdn2015', cov:'mdnAm'}}
+  }, {
+    high:{name:T("داخل الدائري الثاني (كثافة عالية)"), apt:{floors:[[0,5]], bonus:{area:800, front:20, street:20, floors:9, cov:0.50}, src:{bonus:'mdn2024'}}},
+    north:{name:T("شمال مخطط الإسكان العام"), apt:{floors:[[0,3]]}},
+    low:{name:T("كثافة منخفضة (لحد نطاق 1450هـ)"), apt:{floors:[[0,3]], bonus:{area:800, front:20, street:30, floors:5, cov:0.60}, src:{bonus:'mdnAm'}}},
+    sub:{name:T("الضواحي السكنية"), apt:{floors:[[0,3],[30,4]]}}
   })
 };
 const USE = {
@@ -72,18 +87,22 @@ const USE = {
 
 /* ============ الحالة ============ */
 const $ = id => document.getElementById(id);
-const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
+const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'high', lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
 let S = clone(DEF);
 try { const s = JSON.parse(localStorage.getItem('tf-state')||'null'); if (s) S = Object.assign(S, s); } catch(e){}
 let options = [], sel = 0, lastInfo = null;
 
 function rules(){
-  const r = clone(CITIES[S.city].uses[S.use]);
+  const c = CITIES[S.city], r = clone(c.uses[S.use]);
+  const z = c.zones && (c.zones[S.zone] || Object.values(c.zones)[0]), zp = z && z[S.use];
+  if (zp) { const p = clone(zp); if (p.src) { Object.assign(r.src, p.src); delete p.src; } Object.assign(r, p); }
   const o = (S.ov2[S.city]||{})[S.use]; if (o) { Object.assign(r, o); r.edited = true; }
   return r;
 }
 function bonusOk(r){ const b = r.bonus; return !!b && S.W*S.D >= b.area && +S.W >= b.front && +S.street >= b.street; }
-function maxFloors(r){ let f = 0; for (const [w,n] of r.floors) if (S.street >= w) f = n; if (bonusOk(r)) f = Math.max(f, r.bonus.floors); return f; }
+const plotA = () => S.W * S.D;
+function tier(r){ let t = null; for (const e of r.floors) if (S.street >= e[0] && plotA() >= (e[2] || 0)) t = e; return t; }
+function maxFloors(r){ const t = tier(r); let f = t ? t[1] : 0; if (bonusOk(r)) f = Math.max(f, r.bonus.floors); return f; }
 function frontSb(r, w){ return w >= 30 ? Math.max(r.front.min30, r.front.min) : Math.max(r.front.min, w * r.front.r); }
 function stSb(r, w){ return Math.max(r.sideSt.min, w * r.sideSt.r); }
 
@@ -94,7 +113,7 @@ function ring(x,z,w,d,cw,cd){ const t=(d-cd)/2, s=(w-cw)/2; return [[x,z,w,t],[x
 function generate(){
   const r = rules(), W = +S.W, D = +S.D, plot = W*D, util = Math.min(1, Math.max(0.3, S.util/100));
   const mf = maxFloors(r), baseN = S.floors > 0 ? +S.floors : (mf || r.floors[0][1]);
-  const bonus = bonusOk(r) && baseN > (r.floors.filter(([w]) => S.street >= w).pop()||[0,0])[1];
+  const bonus = bonusOk(r) && baseN > (tier(r)||[0,0])[1];
   if (bonus) r.cov = r.covG = Math.min(r.cov, r.bonus.cov);   // الأدوار الزيادة بشرط نسبة بناء أقل
   // التعلية مقابل المساحة: نفس الـ GFA بتاع الأدوار المسموحة، بس على أدوار أكتر ومساحة دور أقل
   const trade = !!S.trade && S.use !== 'villa';
@@ -103,14 +122,15 @@ function generate(){
   const Hmax = wideSt * r.hRatio;
   const nMaxH = Math.max(1, 1 + Math.floor((Hmax - gH - (r.annex ? +S.fh : 0)) / typH));
   const nF = trade ? baseN + Math.max(0, +S.extra) : baseN;
-  const side = nF > 5 ? r.side6 : r.side;
+  const side = nF > 8 && r.side9 ? r.side9 : nF > 5 ? r.side6 : r.side;
   const fs = frontSb(r, +S.street), sl = S.corner ? Math.max(side, stSb(r, +S.street2)) : side;
   const x0 = sl, z0 = fs, bw = W - sl - side, bd = D - fs - r.rear;
   const capG = r.covG * plot * util, capStd = r.cov * plot * util;
   const budget = capG + Math.max(0, baseN - 1) * capStd;
   const cap = trade && nF > 1 ? Math.min(capStd, (budget - capG) / (nF - 1)) : capStd;
-  const allowedN = trade ? Math.max(mf, nMaxH) : mf;
-  const info = {r, plot, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, bonus, trade, Hmax, nMaxH, typH, gH, blocked: +S.street < r.minStreet};
+  const tMax = (tier(r)||[])[3];   // أقصى أدوار بمعامل البناء لو النظام محدده (جدة)
+  const allowedN = trade ? Math.max(mf, tMax ? Math.min(tMax, 60) : nMaxH) : mf;
+  const info = {r, plot, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: +S.street < r.minStreet};
   if (bw < 6 || bd < 6) return {info, opts:[]};
   const G = shapes(info, capG), U = shapes(info, cap), out = [];
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
@@ -203,7 +223,9 @@ function build(o, I){
   const lifts = S.use === 'hotel' ? Math.max(1, Math.ceil(rooms / 70)) + (I.nF > 2 ? 1 : 0) : I.nF >= 4 ? Math.max(1, Math.ceil(units / 40)) + (elev > 23 ? 1 : 0) : 0;
   const p = r.park;
   const shops = cnt.shop;
-  const need = Math.ceil(Math.ceil(p.unit ? units*p.unit : 0) + (p.retail ? by.ret/p.retail : 0) + (p.shop ? shops*p.shop : 0) + (p.office ? by.off/p.office : 0) + (p.room ? rooms*(p.room === 'star' ? (STAR[S.star]||STAR[4]).park : p.room) : 0));
+  const star = STAR[S.star] || STAR[4];
+  const roomPark = !p.room ? 0 : Math.max(p.room === 'star' ? rooms*star.park : rooms*p.room, p.room40 ? Math.min(rooms, 40) + Math.max(0, rooms - 40)/2 : 0);
+  const need = Math.ceil(Math.ceil(p.unit ? Math.max(units*p.unit, p.gfa ? by.res/p.gfa : 0) : 0) + (p.retail ? by.ret/p.retail : 0) + (p.shop ? shops*p.shop : 0) + (p.office ? by.off/p.office : 0) + roomPark);
   const surf = I.fs >= 5.5 ? Math.floor(I.bw / 2.5) : 0;
   const perB = Math.floor(I.plot * 0.85 / 30);
   const nB = S.use === 'villa' && need <= Math.max(2, surf) ? 0 : Math.ceil(Math.max(0, need - surf) / Math.max(1, perB));
@@ -215,7 +237,7 @@ function build(o, I){
   const checks = [
     ...(r.minStreet ? [{t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
     {t: I.trade ? T("عدد الأدوار بالتعلية") : T("عدد الأدوار"), ok: I.nF <= I.allowedN, v: T`${I.nF} من ${I.allowedN} مسموح`},
-    ...(I.trade ? [{t:T("الارتفاع مقابل عرض الشارع"), ok: elev <= I.Hmax + 0.01, v: T`${elev.toFixed(1)} من ${I.Hmax.toFixed(1)} م (${r.hRatio}× الشارع)`},
+    ...(I.trade ? [I.tMax ? {t:T("أقصى أدوار بمعامل البناء"), ok: I.nF <= I.tMax, v: T`${I.nF} من ${I.tMax >= 99 ? T("بدون حد") : I.tMax}`} : {t:T("الارتفاع مقابل عرض الشارع"), ok: elev <= I.Hmax + 0.01, v: T`${elev.toFixed(1)} من ${I.Hmax.toFixed(1)} م (${r.hRatio}× الشارع)`},
                    {t:T("الـ GFA مايزيدش عن الأصلي"), ok: gfa - (floors.find(f => f.use === 'anx')||{a:0}).a <= I.budget + 1, v: T`${n0(gfa)} م² من ${n0(I.budget)} م² + الملحق`},
                    {t:T("مساحة الدور المتكرر معقولة"), ok: typMax >= 120, v: T`${n0(typMax)} م²`}] : []),
     {t:T("نسبة بناء الأرضي"), ok: foot <= r.covG * I.plot + 0.5, v: T`${pct(foot/I.plot)} من ${pct(r.covG)}`},
@@ -225,7 +247,9 @@ function build(o, I){
     ...(S.use === 'hotel' ? [
       {t:T("غرف لذوي الإعاقة (1%)"), ok:true, v: T`${Math.max(1, Math.ceil(rooms * 0.01))} غرفة على الأقل`},
       {t:T("مصعد خدمة"), ok:true, v: I.nF > 2 ? T("مطلوب لأن المبنى أكتر من دورين") : T("مش مطلوب")},
-      {t:T("دراسة مرورية"), ok:true, v: S.star >= 4 ? T("مطلوبة من 4 نجوم") : T("مش مطلوبة")}] : []),
+      {t:T("دراسة مرورية"), ok:true, v: S.star >= 4 ? T("مطلوبة من 4 نجوم") : r.traffic && rooms >= r.traffic ? T`مطلوبة من ${r.traffic} غرفة` : T("مش مطلوبة")}] : []),
+    ...(r.minPlot ? [{t:T("أقل مساحة أرض"), ok: I.plot >= r.minPlot, v: T`${n0(I.plot)} من ${r.minPlot} م²`}] : []),
+    ...(r.minFront ? [{t:T("أقل واجهة"), ok: +S.W >= r.minFront, v: T`${S.W} من ${r.minFront} م`}] : []),
     {t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
   ];
   return Object.assign({}, o, {floors, foot, gfa, by, nsa, units, rooms, cnt, mix, lifts, core, shops, need, surf, perB, nB, bArea, cost, landC, rev, profit, height: elev, far: gfa/I.plot, typMax, checks, ok: checks.every(c => c.ok)});
@@ -238,14 +262,23 @@ const sar = v => (Math.abs(v) >= 1e6 ? (v/1e6).toFixed(1) + T(" مليون") : n
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ============ الواجهة ============ */
+function fillZones(){
+  const z = CITIES[S.city].zones; $('zoneRow').hidden = !z;
+  $('zone').innerHTML = z ? Object.entries(z).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join('') : '';
+  if (z && !z[S.zone]) S.zone = Object.keys(z)[0];
+  if (z) $('zone').value = S.zone;
+}
 function fillInputs(){
   $('city').innerHTML = Object.entries(CITIES).map(([k,c]) => `<option value="${k}">${c.name}</option>`).join('');
+  fillZones();
   $('use').innerHTML = Object.entries(BASE).map(([k,u]) => `<option value="${k}">${u.label}</option>`).join('');
   for (const k of ['city','use','lat','lng','district', ...['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff','pHot','star']]) $(k).value = S[k];
   $('corner').checked = S.corner; $('trade').checked = S.trade;
 }
 function readInputs(){
-  for (const k of ['city','use','lat','lng','district']) S[k] = $(k).value;
+  const pc = S.city;
+  for (const k of ['city','use','lat','lng','district','zone']) S[k] = $(k).value;
+  if (pc !== S.city) fillZones();
   for (const k of ['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff','pHot','star']) S[k] = Math.max(0, parseFloat($(k).value) || 0);
   S.corner = $('corner').checked; S.trade = $('trade').checked;
   try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
@@ -267,7 +300,7 @@ function render(){
   $('ruleTxt').innerHTML = [
     [T("أدوار مسموحة"), I.mf + (r.annex ? T(" + ملحق") : '') + (I.bonus ? T(" (بشروط)") : ''), 'floors'], [T("نسبة البناء"), T`${pct(r.covG)} أرضي / ${pct(r.cov)} متكرر`, 'cov'],
     [T("ارتداد أمامي"), I.fs.toFixed(1) + T(" م"), 'front'], [T("جار / خلفي"), T`${I.side} / ${r.rear} م`, 'side'],
-    ...(I.trade ? [[T("أقصى ارتفاع بالتعلية"), I.Hmax.toFixed(1) + T(" م"), 'hRatio']] : [[T("مساحة الأرض"), n0(I.plot) + T(" م²"), '']]), [T("أقصى footprint أرضي"), n0(I.capG) + T(" م²"), 'cov'],
+    ...(I.trade ? [I.tMax ? [T("أقصى أدوار بمعامل البناء"), I.tMax >= 99 ? T("بدون حد") : String(I.tMax), 'floors'] : [T("أقصى ارتفاع بالتعلية"), I.Hmax.toFixed(1) + T(" م"), 'hRatio']] : [[T("مساحة الأرض"), n0(I.plot) + T(" م²"), '']]), [T("أقصى footprint أرضي"), n0(I.capG) + T(" م²"), 'cov'],
     ...(S.use === 'hotel' ? [[T("الغرفة / الجناح"), T`${(STAR[S.star]||STAR[4]).room} / ${(STAR[S.star]||STAR[4]).suite} م²`, 'room'], [T("مواقف لكل غرفة"), String((STAR[S.star]||STAR[4]).park), 'park']] : [])
   ].map(([a,b,k]) => `<div><span>${a} ${k ? tag(k) : ''}</span><b>${b}</b></div>`).join('');
   const used = [...new Set(Object.values(r.src))];
@@ -359,7 +392,7 @@ function saveRules(reset){
   if (reset) delete o[S.use];
   else {
     const g = k => parseFloat($('r_' + k).value);
-    const fl = $('r_floors').value.split(',').map(s => s.split(':').map(Number)).filter(a => a.length === 2 && a.every(isFinite)).sort((a,b) => a[0]-b[0]);
+    const fl = $('r_floors').value.split(',').map(s => s.split(':').map(Number)).filter(a => a.length >= 2 && a.every(isFinite)).sort((a,b) => a[0]-b[0]);
     const r = rules();
     o[S.use] = {covG:g('covG'), cov:g('cov'), side:g('side'), side6:g('side6'), rear:g('rear'), front:{r:g('fr'), min:g('fmin'), min30:g('f30')}, annex:g('annex'), maxH:g('maxH'), hRatio:g('hRatio'), minStreet:g('minStreet'), eff:g('eff'), floors: fl.length ? fl : r.floors};
   }

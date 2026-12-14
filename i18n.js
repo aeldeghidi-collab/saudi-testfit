@@ -2,6 +2,21 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): مواد 6 و9 و21 و22 و23": ["وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): المواد 6 و9 و21 و22 و23", "Jeddah Local Plan building regulations 1447H (2025): articles 6, 9, 21, 22, 23"],
+"أمانة المدينة المنورة: تقسيم المناطق السكنية لـ 4 فئات (يناير 2024)": ["أمانة منطقة المدينة المنورة: تقسيم المناطق السكنية إلى 4 فئات (يناير 2024)", "Madinah Amanah: residential areas split into 4 categories (Jan 2024)"],
+"من وثيقة المخطط المحلي 1447. التجاري والمكتبي والفندقي محسوبين على الشوارع التجارية الرئيسية. الشوارع التجارية المحلية ومناطق الفلل ليها نظام أقل.": ["من وثيقة المخطط المحلي 1447هـ. الاستخدام التجاري والمكتبي والفندقي محسوب على الشوارع التجارية الرئيسية، وللشوارع التجارية المحلية ومناطق الفلل نظام أقل.", "From the 1447H Local Plan. Commercial, office and hotel uses assume main commercial streets; local commercial streets and villa areas have lower limits."],
+"اختار نطاق القطعة. المنطقة المركزية حول الحرم ليها نظام خاص ومش مغطاة هنا. الفنادق ليها اشتراطات منفصلة.": ["اختر نطاق القطعة. للمنطقة المركزية حول الحرم نظام خاص غير مشمول هنا، وللفنادق اشتراطات منفصلة.", "Pick the plot's zone. The central area around the Haram has its own system, not covered here. Hotels have separate rules."],
+"داخل الدائري الثاني (كثافة عالية)": ["داخل الطريق الدائري الثاني (كثافة عالية)", "Inside 2nd ring road (high density)"],
+"شمال مخطط الإسكان العام": ["شمال مخطط الإسكان العام", "North of public housing plan"],
+"كثافة منخفضة (لحد نطاق 1450هـ)": ["كثافة منخفضة (حتى نطاق 1450هـ)", "Low density (within 1450H boundary)"],
+"الضواحي السكنية": ["الضواحي السكنية", "Residential suburbs"],
+"نطاق القطعة": ["نطاق القطعة", "Plot zone"],
+"مطلوبة من {} غرفة": ["مطلوبة من {} غرفة فأكثر", "Required from {} rooms"],
+"أقل مساحة أرض": ["الحد الأدنى لمساحة الأرض", "Minimum plot area"],
+"{} من {} م²": ["{} من {} م²", "{} of {} m²"],
+"أقل واجهة": ["الحد الأدنى للواجهة", "Minimum frontage"],
+"أقصى أدوار بمعامل البناء": ["أقصى عدد للطوابق بمعامل البناء", "Max floors with FAR"],
+"بدون حد": ["بلا حد أقصى", "No limit"],
 "أمانة الرياض بتحدد الأدوار من \"نظام البناء\" في كروكي كل قطعة. أكواد T2.1 لـ T5.2 خاصة بوادي حنيفة بس. الأرقام هنا حدود عامة.": ["تحدد أمانة الرياض عدد الأدوار من \"نظام البناء\" في كروكي كل قطعة. رموز ت2.1 إلى ت5.2 خاصة بوادي حنيفة فقط. الأرقام هنا حدود عامة.", "Riyadh Amanah sets floors from the \"building system\" on each plot sketch. Codes T2.1 to T5.2 apply to Wadi Hanifa only. Numbers here are general limits."],
 "معايير تصنيف الفنادق، وزارة السياحة 2022 (بنود 14–16 للمواقف و107–115 للمساحات). ربط كل مساحة بعدد النجوم استنتاج من ترتيب البنود.": ["معايير تصنيف الفنادق، وزارة السياحة 2022 (البنود 14–16 للمواقف و107–115 للمساحات). ربط كل مساحة بعدد النجوم مستنتج من ترتيب البنود.", "Hotel classification criteria, Ministry of Tourism 2022 (items 14–16 parking, 107–115 areas). Mapping each area to a star rating is inferred from item order."],
 "اشتراطات الفنادق، وزارة البلديات والإسكان 1443هـ (الارتداد والارتفاع ونسبة البناء حسب نظام البناء المحلي، ودراسة مرورية من 4 نجوم)": ["اشتراطات الفنادق، وزارة البلديات والإسكان 1443هـ (الارتدادات والارتفاع ونسبة البناء وفق نظام البناء المحلي، ودراسة مرورية للفئة 4 نجوم فأعلى)", "Hotel requirements, Ministry of Municipalities and Housing 1443H (setbacks, height and coverage per local building code; traffic study from 4 stars)"],
