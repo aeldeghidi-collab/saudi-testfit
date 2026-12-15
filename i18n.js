@@ -2,6 +2,12 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"على طريق تجاري رئيسي (الـ 21 طريق المسماة)": ["على طريق تجاري رئيسي (الطرق الـ 21 المسماة)", "On a main commercial road (the 21 named roads)"],
+"ارتداد الجار للأدوار الإضافية": [null, "Neighbor setback for bonus floors"],
+"ارتفاع الدور المتكرر": [null, "Typical floor height"],
+"من وثيقة هيئة تطوير المدينة 1445. اختار نطاق القطعة. الملحق العلوي ممنوع. المنطقة المركزية حول الحرم ليها نظام خاص ومش مغطاة هنا.": ["من وثيقة هيئة تطوير المدينة 1445. اختر نطاق القطعة. الملحق العلوي ممنوع. المنطقة المركزية حول الحرم لها نظام خاص غير مشمول هنا.", "From the Madinah Development Authority code 1445. Pick the plot's zone. Roof annexes are not allowed. The central area around the Haram has its own rules and is not covered."],
+"اشتراطات وضوابط البناء في المدينة المنورة، هيئة تطوير منطقة المدينة المنورة، ربيع الأول 1445هـ (2023)": [null, "Building Requirements and Regulations in Madinah, Madinah Region Development Authority, Rabi I 1445H (2023)"],
+"مستنتج: اشتراطات الضيافة 1446 بتحيل للنظام المحلي، فطبقنا على الفندق أرقام التجاري في وثيقة المدينة 1445. الوثيقة نفسها بتقول إن مرافق الضيافة ليها اشتراطات منفصلة.": ["استنتاج: اشتراطات الضيافة 1446 تحيل إلى النظام المحلي، فطُبقت على الفندق أرقام التجاري في وثيقة المدينة 1445. والوثيقة نفسها تنص على أن مرافق الضيافة لها اشتراطات منفصلة.", "Inferred: hospitality rules 1446 defer to the local code, so hotels use the commercial numbers from the Madinah 1445 code. That code says hospitality facilities have separate rules."],
 "عرض الشارع (تقدير)": ["عرض الشارع (تقدير)", "Street width (estimate)"],
 "مفيش حد أدنى رسمي متاح. {} م رقم تقديري للمراجعة مع الأمانة": ["لا يوجد حد أدنى رسمي متاح. {} م رقم تقديري يُراجع مع الأمانة", "No official minimum found. {} m is an estimate to confirm with the Amanah"],
 "تنبيه: الشارع أقل من {} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.": ["تنبيه: الشارع أقل من {} م. هذا الرقم تقديري وليس شرطًا رسميًا، فيُرجى مراجعة الأمانة.", "Note: street is under {} m. This is an estimate, not an official rule; confirm with the Amanah."],

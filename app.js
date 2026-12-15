@@ -18,6 +18,8 @@ const SRC = {
   rydTraffic: {t:T("الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير الرياض (جدول 1)"), u:'https://www.rcrc.gov.sa/publications/procedural-manual-for-traffic-requirements-of-the-new-urban-facilities-ar/', s:'old'},
   jedLP: {t:T("وثيقة أنظمة وضوابط البناء للمخطط المحلي لمحافظة جدة 1447هـ (2025): مواد 6 و9 و21 و22 و23"), u:'https://www.jeddah.gov.sa/Business/LocalPlanning/Document/index.php', s:'ok'},
   mdnAm: {t:T("أمانة المدينة المنورة: تقسيم المناطق السكنية لـ 4 فئات (يناير 2024)"), u:'https://www.amana-md.gov.sa', s:'ok'},
+  mda1445: {t:T("اشتراطات وضوابط البناء في المدينة المنورة، هيئة تطوير منطقة المدينة المنورة، ربيع الأول 1445هـ (2023)"), u:'https://www.mda.gov.sa', s:'ok'},
+  mdaHot: {t:T("مستنتج: اشتراطات الضيافة 1446 بتحيل للنظام المحلي، فطبقنا على الفندق أرقام التجاري في وثيقة المدينة 1445. الوثيقة نفسها بتقول إن مرافق الضيافة ليها اشتراطات منفصلة."), u:'https://www.mda.gov.sa', s:'est'},
   est: {t:T("تقدير مؤقت، مفيش مصدر رسمي متاح"), u:'', s:'est'}
 };
 /* القيم الوطنية (momah) هي الحد الأدنى في كل المدن.
@@ -52,6 +54,8 @@ const clone = o => JSON.parse(JSON.stringify(o));
 function city(name, note, patch, zones){ const u = clone(BASE); for (const k in patch) { const p = patch[k]; if (p.src) { Object.assign(u[k].src, p.src); delete p.src; } Object.assign(u[k], p); } return {name, note, uses:u, zones}; }
 /* جدة، الشوارع التجارية الرئيسية (جدول 4): [أقل عرض شارع، الأدوار، أقل مساحة أرض، أقصى أدوار بمعامل البناء] */
 const JED_MAIN = [[0,5,0,6],[0,5,2000,9],[0,5,3000,10],[32,6,3000,12],[52,7,3000,99]];
+/* المدينة، الطرق التجارية الرئيسية: 7 أدوار، و9 بشروط، و11 بشروط أكبر (ص 15–16) */
+const MDA_MAIN = [{area:800, front:20, street:0, floors:9, cov:0.50, side:3}, {area:1200, front:30, street:0, floors:11, cov:0.50, side:3}];
 const CITIES = {
   riyadh: city(T("الرياض"), T("أمانة الرياض بتحدد الأدوار من \"نظام البناء\" في كروكي كل قطعة. أكواد T2.1 لـ T5.2 خاصة بوادي حنيفة بس. الأرقام هنا حدود عامة."), {
     apt:{floors:[[0,3]], trafficU:100, src:{floors:'ryd3036', traffic:'rydTraffic'}},   // 3.5 دور = أرضي + 2 + ملحق، على شوارع 30–36 م
@@ -69,15 +73,30 @@ const CITIES = {
     hotel:{floors:JED_MAIN, minStreet:0, covG:0.60, cov:0.60, front:{r:0,min:5,min30:5}, side:2, side6:3, side9:4, sideSt:{r:0,min:3}, park:{room:'star', room40:true}, traffic:100,
            src:{floors:'jedLP', cov:'jedLP', front:'jedLP', side:'jedLP', park:'jedLP', minStreet:'jedLP'}}
   }),
-  madinah: city(T("المدينة المنورة"), T("اختار نطاق القطعة. المنطقة المركزية حول الحرم ليها نظام خاص ومش مغطاة هنا. الفنادق ليها اشتراطات منفصلة."), {
-    villa:{covG:0.60, cov:0.60, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, src:{cov:'mdnAm', front:'mdnAm', side:'mdnAm'}},
-    apt:{covG:0.60, cov:0.60, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, src:{cov:'mdnAm', front:'mdnAm', side:'mdnAm', floors:'mdnAm'}},
-    mixed:{minStreet:30, covG:0.60, cov:0.60, minPlot:200, minFront:10, src:{minStreet:'mdn2015', cov:'mdnAm'}}
+  madinah: city(T("المدينة المنورة"), T("من وثيقة هيئة تطوير المدينة 1445. اختار نطاق القطعة. الملحق العلوي ممنوع. المنطقة المركزية حول الحرم ليها نظام خاص ومش مغطاة هنا."), {
+    villa:{covG:0.60, cov:0.60, annex:0, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, fhMax:3.3, src:{cov:'mda1445', front:'mda1445', side:'mda1445', annex:'mda1445'}},
+    apt:{covG:0.60, cov:0.60, annex:0, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, fhMax:3.3, park:{unit:1}, src:{cov:'mda1445', front:'mda1445', side:'mda1445', floors:'mda1445', annex:'mda1445', park:'mda1445'}},
+    mixed:{minStreet:30, covG:0.60, cov:0.60, annex:0, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, fhMax:3.3, park:{unit:1, retail:45, shop:1}, src:{minStreet:'mda1445', cov:'mda1445', front:'mda1445', floors:'mda1445', annex:'mda1445'}},
+    office:{minStreet:30, covG:0.60, cov:0.60, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, src:{minStreet:'mda1445', cov:'mda1445', front:'mda1445', floors:'mda1445'}},
+    hotel:{minStreet:30, covG:0.60, cov:0.60, front:{r:0.2,min:3,min30:6}, minPlot:200, minFront:10, src:{minStreet:'mdaHot', cov:'mdaHot', front:'mdaHot', floors:'mdaHot'}}
   }, {
-    high:{name:T("داخل الدائري الثاني (كثافة عالية)"), apt:{floors:[[0,5]], bonus:{area:800, front:20, street:20, floors:9, cov:0.50}, src:{bonus:'mdn2024'}}},
-    north:{name:T("شمال مخطط الإسكان العام"), apt:{floors:[[0,3]]}},
-    low:{name:T("كثافة منخفضة (لحد نطاق 1450هـ)"), apt:{floors:[[0,3]], bonus:{area:800, front:20, street:30, floors:5, cov:0.60}, src:{bonus:'mdnAm'}}},
-    sub:{name:T("الضواحي السكنية"), apt:{floors:[[0,3],[30,4]]}}
+    /* التجاري: مسموح على شوارع 24 م وأكتر جوه طريق الملك عبدالله (الدائري التاني)، و30 م برّه.
+       على الشوارع التجارية 40 م وأكتر: ارتفاع المنطقة السكنية + دور. */
+    high:{name:T("داخل الدائري الثاني (كثافة عالية)"),
+      apt:{floors:[[0,5]], bonus:{area:800, front:20, street:20, floors:9, cov:0.50, side:3}, src:{bonus:'mda1445'}},
+      mixed:{minStreet:24, floors:[[24,5],[40,6]]}, office:{minStreet:24, floors:[[24,5],[40,6]]}, hotel:{minStreet:24, floors:[[24,5],[40,6]]}},
+    north:{name:T("شمال مخطط الإسكان العام"), apt:{floors:[[0,3]]},
+      mixed:{floors:[[30,3],[40,4]]}, office:{floors:[[30,3],[40,4]]}, hotel:{floors:[[30,3],[40,4]]}},
+    low:{name:T("كثافة منخفضة (لحد نطاق 1450هـ)"),
+      apt:{floors:[[0,3]], bonus:{area:800, front:20, street:30, floors:5, cov:0.50, side:3}, src:{bonus:'mda1445'}},
+      mixed:{floors:[[30,3],[40,4]]}, office:{floors:[[30,3],[40,4]]}, hotel:{floors:[[30,3],[40,4]]}},
+    sub:{name:T("الضواحي السكنية"), apt:{floors:[[0,3],[30,4]]},
+      mixed:{floors:[[30,4],[40,5]]}, office:{floors:[[30,4],[40,5]]}, hotel:{floors:[[30,4],[40,5]]}},
+    main:{name:T("على طريق تجاري رئيسي (الـ 21 طريق المسماة)"),
+      apt:{floors:[[0,7]], bonus:MDA_MAIN, src:{bonus:'mda1445'}},
+      mixed:{minStreet:0, floors:[[0,7]], bonus:MDA_MAIN, src:{bonus:'mda1445'}},
+      office:{minStreet:0, floors:[[0,7]], bonus:MDA_MAIN, src:{bonus:'mda1445'}},
+      hotel:{minStreet:0, floors:[[0,7]], bonus:MDA_MAIN, src:{bonus:'mdaHot'}}}
   })
 };
 const USE = {
@@ -103,11 +122,13 @@ function rules(){
   return r;
 }
 // أقل عرض شارع من غير مستند رسمي = تقدير: بيظهر كتنبيه بس، ومابيمنعش الاستخدام
-const minEst = r => !r.edited && (r.src.minStreet || 'est') === 'est';
-function bonusOk(r){ const b = r.bonus; return !!b && S.W*S.D >= b.area && +S.W >= b.front && +S.street >= b.street; }
+const minEst = r => !r.edited && (SRC[r.src.minStreet || 'est'] || SRC.est).s === 'est';
+// الأدوار الإضافية بشروط: ممكن تبقى أكتر من درجة (المدينة 9 ثم 11)، بناخد أعلى درجة الشروط بتاعتها متحققة
+function bonusOf(r){ let best = null; for (const b of [].concat(r.bonus || [])) if (S.W*S.D >= b.area && +S.W >= b.front && +S.street >= b.street && (!best || b.floors > best.floors)) best = b; return best; }
+const bonusOk = r => !!bonusOf(r);
 const plotA = () => S.W * S.D;
 function tier(r){ let t = null; for (const e of r.floors) if (S.street >= e[0] && plotA() >= (e[2] || 0)) t = e; if (!t && minEst(r)) t = r.floors[0]; return t; }   // لو الحد الأدنى للشارع تقدير، أقل فئة بتتطبق
-function maxFloors(r){ const t = tier(r); let f = t ? t[1] : 0; if (bonusOk(r)) f = Math.max(f, r.bonus.floors); return f; }
+function maxFloors(r){ const t = tier(r); let f = t ? t[1] : 0; const B = bonusOf(r); if (B) f = Math.max(f, B.floors); return f; }
 function frontSb(r, w){ return w >= 30 ? Math.max(r.front.min30, r.front.min) : Math.max(r.front.min, w * r.front.r); }
 function stSb(r, w){ return Math.max(r.sideSt.min, w * r.sideSt.r); }
 
@@ -119,7 +140,7 @@ function generate(){
   const r = rules(), W = +S.W, D = +S.D, plot = W*D, util = Math.min(1, Math.max(0.3, S.util/100));
   const mf = maxFloors(r), baseN = S.floors > 0 ? +S.floors : (mf || r.floors[0][1]);
   const bonus = bonusOk(r) && baseN > (tier(r)||[0,0])[1];
-  if (bonus) r.cov = r.covG = Math.min(r.cov, r.bonus.cov);   // الأدوار الزيادة بشرط نسبة بناء أقل
+  if (bonus) { const B = bonusOf(r); r.cov = r.covG = Math.min(r.cov, B.cov); if (B.side) { r.side = Math.max(r.side, B.side); r.side6 = Math.max(r.side6, B.side); } }   // الأدوار الزيادة بشرط نسبة بناء أقل وارتداد جار أكبر
   // التعلية مقابل المساحة: نفس الـ GFA بتاع الأدوار المسموحة، بس على أدوار أكتر ومساحة دور أقل
   const trade = !!S.trade && S.use !== 'villa';
   const typH = S.use === 'office' ? USE.off.h : S.use === 'hotel' ? USE.hot.h : +S.fh, gH = (S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') ? USE.ret.h : +S.fh;
@@ -256,6 +277,8 @@ function build(o, I){
       {t:T("دراسة مرورية"), ok:true, v: T("مطلوبة لكل الفنادق (اشتراطات الضيافة 1446)")}] : []),
     ...(r.trafficU ? [{t:T("دراسة مرورية"), ok:true, v: units >= r.trafficU ? T`مطلوبة (${units} وحدة من ${r.trafficU})` : T`مش مطلوبة (أقل من ${r.trafficU} وحدة)`}] : []),
     ...(r.trafficA ? [{t:T("دراسة مرورية"), ok:true, v: gfa >= r.trafficA ? T`مطلوبة (${n0(gfa)} م² من ${n0(r.trafficA)})` : T`مش مطلوبة (أقل من ${n0(r.trafficA)} م²)`}] : []),
+    ...(I.bonus && bonusOf(r).side ? [{t:T("ارتداد الجار للأدوار الإضافية"), ok: I.side >= bonusOf(r).side, v: T`${I.side} من ${bonusOf(r).side} م`}] : []),
+    ...(r.fhMax ? [{t:T("ارتفاع الدور المتكرر"), ok: I.typH <= r.fhMax + 0.001, v: T`${(+I.typH).toFixed(2)} من ${r.fhMax} م`}] : []),
     ...(r.minPlot ? [{t:T("أقل مساحة أرض"), ok: I.plot >= r.minPlot, v: T`${n0(I.plot)} من ${r.minPlot} م²`}] : []),
     ...(r.minFront ? [{t:T("أقل واجهة"), ok: +S.W >= r.minFront, v: T`${S.W} من ${r.minFront} م`}] : []),
     {t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
