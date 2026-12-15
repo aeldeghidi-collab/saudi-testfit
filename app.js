@@ -294,7 +294,7 @@ function thumb(o, I){
   const W = +S.W, D = +S.D, top = o.floors.filter(f => f.use !== 'anx').slice(-1)[0];
   const r = (rs, c, op) => rs.map(([x,z,w,d]) => `<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="${c}" fill-opacity="${op}"/>`).join('');
   return `<svg viewBox="-1 -1 ${W+2} ${D+2}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${W}" height="${D}" class="pl"/>
-    <rect x="${I.x0}" y="${I.z0}" width="${I.bw}" height="${I.bd}" class="sb"/>${r((o.floors[0]||{rects:[]}).rects,'#a8551b',.35)}${top ? r(top.rects,'#13242e',.75) : ''}</svg>`;
+    <rect x="${I.x0}" y="${I.z0}" width="${I.bw}" height="${I.bd}" class="sb"/>${r((o.floors[0]||{rects:[]}).rects,'#2fb3b5',.45)}${top ? r(top.rects,'#0b2830',.8) : ''}</svg>`;
 }
 
 function render(){
@@ -347,7 +347,7 @@ function results(o, I){
   ];
   const fin = [[T("تكلفة الإنشاء"), sar(o.cost)], [T("تكلفة الأرض"), sar(o.landC)], [T("الإيراد المتوقع"), sar(o.rev)], [T("صافي الربح"), sar(o.profit)], [T("هامش الربح"), o.rev ? pct(o.profit / o.rev) : '—'], [T("تكلفة م² بيعي"), sar((o.cost + o.landC) / Math.max(1, o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot))]];
   const maxA = Math.max(...o.floors.map(f => f.a), 1);
-  const colors = ['#e9c896', '#a8551b', '#13242e'];
+  const colors = ['#9fe0d6', '#2fb3b5', '#0b2830'];
   const mixHtml = S.use === 'villa' || S.use === 'office' || S.use === 'hotel' ? '' : T`<h4>توزيع الشقق (${n0(o.units)} شقة)</h4>
     <div class="mixb">${o.mix.cnt.map((c,i) => `<i style="width:${o.units ? c/o.units*100 : 0}%;background:${colors[i]}"></i>`).join('')}</div>
     <div class="kpi">${MIX.map(([m,sz,l],i) => T`<div><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${colors[i]}"></i> ${l} — ${n0(+S[sz])} م²</span><b>${o.mix.cnt[i]}</b></div>`).join('')}</div>`;
@@ -498,7 +498,7 @@ function draw(o, I){
   grp.position.set(-W/2, 0, -D/2); scene.add(grp);
   // الموقع: أرضية القطعة وحد الارتداد
   slab(W, .1, D, 0xe9e4d8, 0, 0, 0);
-  dashed([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0xd6127e, .13);
+  dashed([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0x1b8f96, .13);
   const sw = street(-60, -st, W + 120, st, true);
   for (let x = 2; x < W; x += 8) tree(x, -sw/2, .9);
   if (S.corner) { const s2 = +S.street2; street(-s2, -st, D + st + 40, s2, false); for (let z = 3; z < D; z += 8) tree(-1.2, z, .9); }
@@ -594,7 +594,7 @@ function initMap(){
   osmL = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(map);
   satL = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Imagery &copy; Esri'});
   mk = L.marker(c).addTo(map);
-  if (S.poly) polyL = L.polygon(S.poly, {color:'#d6127e', weight:2}).addTo(map);
+  if (S.poly) polyL = L.polygon(S.poly, {color:'#1b8f96', weight:2}).addTo(map);
   map.on('click', e => drawing ? addPt(e.latlng) : setLoc(e.latlng));
 }
 function setLoc(ll){
@@ -604,7 +604,7 @@ function setLoc(ll){
 function addPt(ll){
   pts.push([ll.lat, ll.lng]);
   if (polyL) map.removeLayer(polyL);
-  polyL = (pts.length < 3 ? L.polyline(pts, {color:'#d6127e', weight:3}) : L.polygon(pts, {color:'#d6127e', weight:2})).addTo(map);
+  polyL = (pts.length < 3 ? L.polyline(pts, {color:'#1b8f96', weight:3}) : L.polygon(pts, {color:'#1b8f96', weight:2})).addTo(map);
   $('mHint').textContent = T`ركن ${pts.length} من 4`;
   if (pts.length === 4) {
     const d = (a, b) => map.distance(L.latLng(pts[a]), L.latLng(pts[b]));

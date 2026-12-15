@@ -1,14 +1,14 @@
 {
-  "name": "Saudi Test-fit",
-  "short_name": "Test-fit",
+  "name": "ياقوت — دراسة الأرض",
+  "short_name": "دراسة الأرض",
   "description": "دراسة test-fit وتصميم مبدئي لقطع الأراضي حسب اشتراطات الرياض وجدة والمدينة",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbfbf2",
-  "theme_color": "#13242e",
+  "background_color": "#071a20",
+  "theme_color": "#0b2830",
   "icons": [
     {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
     {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}

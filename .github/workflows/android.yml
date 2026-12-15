@@ -26,7 +26,7 @@ jobs:
       - run: npm run www
       - run: npx cap add android
       - name: App icons and splash
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#13242e' --iconBackgroundColorDark '#13242e' --splashBackgroundColor '#13242e' --splashBackgroundColorDark '#13242e'
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#0b2830' --iconBackgroundColorDark '#0b2830' --splashBackgroundColor '#0b2830' --splashBackgroundColorDark '#0b2830'
       - name: Location permission (زرار "موقعي")
         run: |
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />#' android/app/src/main/AndroidManifest.xml

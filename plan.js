@@ -117,7 +117,7 @@ function svg(spaces, I, title, opt = {}){
   // الشارع
   s += T`<rect x="${-m}" y="${-m-4}" width="${W+2*m}" height="${m+4}" fill="#e4e6e8"/><text x="${W/2}" y="-2" font-size="1.4" text-anchor="middle" fill="#6b7177">شارع ${esc(I.street)} م</text>`;
   s += `<rect x="0" y="0" width="${W}" height="${D}" fill="none" stroke="#13242e" stroke-width="0.12" stroke-dasharray="0.8 0.3"/>`;
-  s += `<rect x="${r(I.x0)}" y="${r(I.z0)}" width="${r(I.bw)}" height="${r(I.bd)}" fill="none" stroke="#d6127e" stroke-width="0.08" stroke-dasharray="0.5 0.3"/>`;
+  s += `<rect x="${r(I.x0)}" y="${r(I.z0)}" width="${r(I.bw)}" height="${r(I.bd)}" fill="none" stroke="#1b8f96" stroke-width="0.08" stroke-dasharray="0.5 0.3"/>`;
   for (const p of spaces) {
     const [x,z,w,d] = p.rect;
     s += `<rect x="${r(x)}" y="${r(z)}" width="${r(w)}" height="${r(d)}" fill="${FILL[p.type]||'#eee'}" stroke="#13242e" stroke-width="${p.type === 'corr' ? 0.05 : 0.14}"/>`;

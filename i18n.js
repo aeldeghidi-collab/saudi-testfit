@@ -2,6 +2,7 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"ياقوت الرواد للتطوير": ["ياقوت الرواد للتطوير", "Yaqoot Pioneers Development"],
 "الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير الرياض (جدول 1)": ["الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير مدينة الرياض (الجدول 1)", "Procedural manual for traffic requirements of new urban facilities, High Commission for the Development of Riyadh (table 1)"],
 "مطلوبة ({} وحدة من {})": ["مطلوبة ({} وحدة من {})", "Required ({} of {} units)"],
 "مش مطلوبة (أقل من {} وحدة)": ["غير مطلوبة (أقل من {} وحدة)", "Not required (under {} units)"],
@@ -1155,7 +1156,7 @@ function dom(){
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
   for (const n of nodes) { const k = n.nodeValue.trim(); if (!k) continue; const t = pick(k); if (t != null && t !== k) n.nodeValue = n.nodeValue.replace(k, t); }
-  for (const el of document.querySelectorAll('[placeholder],[aria-label]')) for (const a of ['placeholder','aria-label']) { const v = el.getAttribute(a); const t = v && pick(v.trim()); if (t && t !== v) el.setAttribute(a, t); }
+  for (const el of document.querySelectorAll('[placeholder],[aria-label],img[alt]')) for (const a of ['placeholder','aria-label','alt']) { const v = el.getAttribute(a); const t = v && pick(v.trim()); if (t && t !== v) el.setAttribute(a, t); }
   const tt = pick(document.title); if (tt) document.title = tt;
   const b = document.getElementById('langT');
   if (b) b.onclick = () => { const n = lang === 'en' ? 'ar' : 'en'; try { localStorage.setItem('tf-lang', n); } catch(e) {} location.hash = n; location.reload(); };

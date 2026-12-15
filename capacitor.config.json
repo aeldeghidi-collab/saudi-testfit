@@ -1,6 +1,6 @@
 {
   "appId": "sa.testfit.app",
-  "appName": "Saudi Test-fit",
+  "appName": "ياقوت - دراسة الأرض",
   "webDir": "www",
   "android": { "allowMixedContent": false }
 }
