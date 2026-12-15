@@ -2,6 +2,13 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"ارتدادات الأدوار العليا (T5.3)": ["ارتدادات الأدوار العليا (المسار الرياضي)", "Upper-floor setbacks (T5.3)"],
+"الدليل التطبيقي للكود العمراني للمسار الرياضي T5.3-TOD (مؤسسة المسار الرياضي 2022): حول محطات المترو على المسار الرياضي بس": ["الدليل التطبيقي للكود العمراني للمسار الرياضي، نطاق التطوير حول محطات النقل (مؤسسة المسار الرياضي 2022): يطبق حول محطات المترو على المسار الرياضي فقط", "Sports Boulevard urban code application guide T5.3-TOD (Sports Boulevard Foundation, 2022): applies only around metro stations on the Sports Boulevard"],
+"عام (حسب كروكي القطعة)": ["عام (حسب مخطط القطعة)", "General (per plot sketch)"],
+"أقل عدد أدوار (T5.3)": ["الحد الأدنى لعدد الأدوار (المسار الرياضي)", "Minimum floors (T5.3)"],
+"المسار الرياضي، حوالين محطة مترو (T5.3)": ["المسار الرياضي، حول محطة مترو", "Sports Boulevard, near a metro station (T5.3)"],
+"{} من 4 على الأقل": ["{} من 4 على الأقل", "{} of at least 4"],
+"من الدور التالت للسادس: أمامي 5.5–7.5 م وخلفي 7.5 م. السابع والتامن: 7.5 م من كل ناحية وخلفي 11.5 م. المجسم مش بيرسم التدرج ده.": ["من الدور الثالث إلى السادس: أمامي 5.5–7.5 م وخلفي 7.5 م. السابع والثامن: 7.5 م من كل جهة وخلفي 11.5 م. المجسم لا يرسم هذا التدرج.", "Floors 3–6: front 5.5–7.5 m, rear 7.5 m. Floors 7–8: 7.5 m on all sides, rear 11.5 m. The 3D model does not draw this stepping."],
 "على طريق تجاري رئيسي (الـ 21 طريق المسماة)": ["على طريق تجاري رئيسي (الطرق الـ 21 المسماة)", "On a main commercial road (the 21 named roads)"],
 "ارتداد الجار للأدوار الإضافية": [null, "Neighbor setback for bonus floors"],
 "ارتفاع الدور المتكرر": [null, "Typical floor height"],
