@@ -20,6 +20,7 @@ const SRC = {
   mdnAm: {t:T("أمانة المدينة المنورة: تقسيم المناطق السكنية لـ 4 فئات (يناير 2024)"), u:'https://www.amana-md.gov.sa', s:'ok'},
   mda1445: {t:T("اشتراطات وضوابط البناء في المدينة المنورة، هيئة تطوير منطقة المدينة المنورة، ربيع الأول 1445هـ (2023)"), u:'https://www.mda.gov.sa', s:'ok'},
   mdaHot: {t:T("مستنتج: اشتراطات الضيافة 1446 بتحيل للنظام المحلي، فطبقنا على الفندق أرقام التجاري في وثيقة المدينة 1445. الوثيقة نفسها بتقول إن مرافق الضيافة ليها اشتراطات منفصلة."), u:'https://www.mda.gov.sa', s:'est'},
+  rydGeo: {t:T("البوابة المكانية لأمانة الرياض: نظام البناء للقطعة (مكتوب عليه أولي، والرسمي من خدمة طلب نظام البناء)"), u:'https://maps.alriyadh.gov.sa/geoportal/geomap', s:'ok'},
   rydTOD: {t:T("الدليل التطبيقي للكود العمراني للمسار الرياضي T5.3-TOD (مؤسسة المسار الرياضي 2022): حول محطات المترو على المسار الرياضي بس"), u:'https://www.sportsboulevard.sa', s:'ok'},
   est: {t:T("تقدير مؤقت، مفيش مصدر رسمي متاح"), u:'', s:'est'}
 };
@@ -58,15 +59,27 @@ const JED_MAIN = [[0,5,0,6],[0,5,2000,9],[0,5,3000,10],[32,6,3000,12],[52,7,3000
 /* المدينة، الطرق التجارية الرئيسية: 7 أدوار، و9 بشروط، و11 بشروط أكبر (ص 15–16) */
 const MDA_MAIN = [{area:800, front:20, street:0, floors:9, cov:0.50, side:3}, {area:1200, front:30, street:0, floors:11, cov:0.50, side:3}];
 /* الرياض، المسار الرياضي T5.3-TOD: 4 لـ 8 أدوار، أرض 30×30 م على الأقل، تغطية لحد 75%، أرضي 5.4 م ومتكرر 4 م */
+/* الرياض: كود نظام البناء بيحدد الاستخدامات والأدوار ومعامل البناء، مش عرض الشارع */
+function RYD_CODE(name, uses, x){
+  const z = {name, code:true};
+  for (const u of Object.keys(BASE)) {
+    const src = {floors:'rydGeo', cov:'rydGeo', far:'rydGeo', annex:'rydGeo', minStreet:'rydGeo'}; if (x.front) Object.assign(src, {front:'rydGeo', side:'rydGeo'});
+    z[u] = uses.includes(u) ? Object.assign({minStreet:0}, clone(x), {src}) : {notAllowed:true, minStreet:0, src:{minStreet:'rydGeo'}};
+  }
+  return z;
+}
 const RYD_TOD = x => Object.assign({minStreet:0, floors:[[0,8]], covG:0.75, cov:0.75, annex:0, minPlot:900, minFront:30, front:{r:0,min:4,min30:4}, side:3, side6:3, rear:4, sideSt:{r:0,min:3}, tod:true,
   src:{floors:'rydTOD', cov:'rydTOD', front:'rydTOD', side:'rydTOD', park:'rydTOD', annex:'rydTOD', minStreet:'rydTOD'}}, x);
 const CITIES = {
-  riyadh: city(T("الرياض"), T("أمانة الرياض بتحدد الأدوار من \"نظام البناء\" في كروكي كل قطعة. أكواد T2.1 لـ T5.2 خاصة بوادي حنيفة بس. الأرقام هنا حدود عامة."), {
+  riyadh: city(T("الرياض"), T("في الرياض كود نظام البناء هو اللي بيحدد الاستخدام والأدوار ونسبة البناء، مش عرض الشارع. اعرف الكود من البوابة المكانية للأمانة أو من الكروكي واختاره هنا."), {
     apt:{floors:[[0,3]], trafficU:100, src:{floors:'ryd3036', traffic:'rydTraffic'}},   // 3.5 دور = أرضي + 2 + ملحق، على شوارع 30–36 م
     mixed:{trafficU:100, src:{traffic:'rydTraffic'}},
     office:{trafficA:2250, src:{traffic:'rydTraffic'}}
   }, {
-    gen:{name:T("عام (حسب كروكي القطعة)")},
+    /* أكواد نظام البناء من البوابة المكانية. كود جديد = سطر جديد هنا بنفس الشكل */
+    s111:RYD_CODE(T("س 111: سكني فلل، أرضي + أول"), ['villa'], {floors:[[0,2]], covG:0.70, cov:0.70, far:1.2, annex:0.50}),
+    m111:RYD_CODE(T("م 111: سكني أو تجاري أو مكاتب، أرضي + أول"), ['villa','apt','mixed','office'], {floors:[[0,2]], covG:0.60, cov:0.60, far:1.2, annex:0.50, front:{r:0.2,min:2,min30:6}, side:2, side6:2, rear:2}),
+    gen:{name:T("كود تاني (حدود عامة تقديرية)")},
     /* T5.3-TOD: لحد 400 م من محطة مترو على المسار الرياضي. الارتدادات فوق الدور التاني متدرجة ومش متمثلة في المجسم */
     tod:{name:T("المسار الرياضي، حوالين محطة مترو (T5.3)"),
       apt:RYD_TOD({park:{unit:0.5}}), mixed:RYD_TOD({park:{unit:0.5, retail:100}}), office:RYD_TOD({park:{office:43, retail:100}}), hotel:RYD_TOD({park:{room:0.5}})}
@@ -108,6 +121,7 @@ const CITIES = {
       hotel:{minStreet:0, floors:[[0,7]], bonus:MDA_MAIN, src:{bonus:'mdaHot'}}}
   })
 };
+CITIES.riyadh.zoneLabel = T("كود نظام البناء");
 const USE = {
   res:{name:T("سكني"), color:0xe9c896, css:'#e9c896', h:3.3},
   ret:{name:T("تجاري"), color:0xd6127e, css:'#d6127e', h:5.0},
@@ -118,7 +132,7 @@ const USE = {
 
 /* ============ الحالة ============ */
 const $ = id => document.getElementById(id);
-const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'high', lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
+const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'m111', lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
 let S = clone(DEF);
 try { const s = JSON.parse(localStorage.getItem('tf-state')||'null'); if (s) S = Object.assign(S, s); } catch(e){}
 let options = [], sel = 0, lastInfo = null;
@@ -160,13 +174,15 @@ function generate(){
   const side = nF > 8 && r.side9 ? r.side9 : nF > 5 ? r.side6 : r.side;
   const fs = frontSb(r, +S.street), sl = S.corner ? Math.max(side, stSb(r, +S.street2)) : side;
   const x0 = sl, z0 = fs, bw = W - sl - side, bd = D - fs - r.rear;
-  const capG = r.covG * plot * util, capStd = r.cov * plot * util;
+  const capG = r.covG * plot * util;
+  let capStd = r.cov * plot * util;
+  if (r.far && baseN > 1) capStd = Math.max(0, Math.min(capStd, (r.far * plot - capG) / (baseN - 1)));   // معامل البناء بيقلل الأدوار العليا (الملحق مش محسوب)
   const budget = capG + Math.max(0, baseN - 1) * capStd;
   const cap = trade && nF > 1 ? Math.min(capStd, (budget - capG) / (nF - 1)) : capStd;
   const tMax = (tier(r)||[])[3];   // أقصى أدوار بمعامل البناء لو النظام محدده (جدة)
   const allowedN = trade ? Math.max(mf, tMax ? Math.min(tMax, 60) : nMaxH) : mf;
-  const info = {r, plot, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: +S.street < r.minStreet && !minEst(r), narrowEst: +S.street < r.minStreet && minEst(r)};
-  if (bw < 6 || bd < 6) return {info, opts:[]};
+  const info = {r, plot, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: (+S.street < r.minStreet && !minEst(r)) || !!r.notAllowed, narrowEst: +S.street < r.minStreet && minEst(r)};
+  if (bw < 6 || bd < 6 || r.notAllowed) return {info, opts:[]};
   const G = shapes(info, capG), U = shapes(info, cap), out = [];
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
   if (trade || S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') {   // منصة + برج
@@ -270,7 +286,10 @@ function build(o, I){
   const rev = nsa.res*S.pRes + nsa.ret*S.pRet + nsa.off*S.pOff + nsa.hot*S.pHot;
   const profit = rev - cost - landC;
   const typMax = Math.max(0, ...floors.filter(f => f.i > 0 && f.use !== 'anx').map(f => f.a));
+  const gNoA = gfa - (floors.find(f => f.use === 'anx')||{a:0}).a;
   const checks = [
+    ...(r.notAllowed ? [{t:T("الاستخدام مسموح في الكود"), ok:false, v:T("لأ")}] : []),
+    ...(r.far ? [{t:T("معامل البناء"), ok: gNoA <= r.far * I.plot + 1, v: T`${(gNoA / I.plot).toFixed(2)} من ${r.far} (الملحق مش محسوب)`}] : []),
     ...(r.minStreet ? [minEst(r) ? {t:T("عرض الشارع (تقدير)"), ok:true, v: T`مفيش حد أدنى رسمي متاح. ${r.minStreet} م رقم تقديري للمراجعة مع الأمانة`} : {t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
     {t: I.trade ? T("عدد الأدوار بالتعلية") : T("عدد الأدوار"), ok: I.nF <= I.allowedN, v: T`${I.nF} من ${I.allowedN} مسموح`},
     ...(I.trade ? [I.tMax ? {t:T("أقصى أدوار بمعامل البناء"), ok: I.nF <= I.tMax, v: T`${I.nF} من ${I.tMax >= 99 ? T("بدون حد") : I.tMax}`} : {t:T("الارتفاع مقابل عرض الشارع"), ok: elev <= I.Hmax + 0.01, v: T`${elev.toFixed(1)} من ${I.Hmax.toFixed(1)} م (${r.hRatio}× الشارع)`},
@@ -307,6 +326,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 /* ============ الواجهة ============ */
 function fillZones(){
   const z = CITIES[S.city].zones; $('zoneRow').hidden = !z;
+  $('zoneLbl').textContent = CITIES[S.city].zoneLabel || T("نطاق القطعة");
   $('zone').innerHTML = z ? Object.entries(z).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join('') : '';
   if (z && !z[S.zone]) S.zone = Object.keys(z)[0];
   if (z) $('zone').value = S.zone;
@@ -348,7 +368,7 @@ function render(){
   ].map(([a,b,k]) => `<div><span>${a} ${k ? tag(k) : ''}</span><b>${b}</b></div>`).join('');
   const used = [...new Set(Object.values(r.src))];
   $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? T(" <b>انت معدّل الاشتراطات دي يدوي.</b>") : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
-  $('warn').textContent = I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : I.narrowEst ? T`تنبيه: الشارع أقل من ${r.minStreet} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.` : '';
+  $('warn').textContent = r.notAllowed ? T`كود نظام البناء ده مابيسمحش بـ ${r.label}. غيّر الاستخدام أو الكود.` : I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : I.narrowEst ? T`تنبيه: الشارع أقل من ${r.minStreet} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.` : '';
   $('starRow').hidden = S.use !== 'hotel'; $('mixRow').hidden = S.use === 'hotel' || S.use === 'villa' || S.use === 'office';
   $('floorsHint').textContent = T`فاضي = الحد الأقصى (${I.mf})`;
   $('extraLbl').textContent = T`${S.extra} (${I.baseN + +S.extra} أدوار)`;

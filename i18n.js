@@ -2,6 +2,16 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"{} من {} (الملحق مش محسوب)": ["{} من {} (الملحق غير محسوب)", "{} of {} (annex not counted)"],
+"لأ": ["لا", "No"],
+"كود نظام البناء ده مابيسمحش بـ {}. غيّر الاستخدام أو الكود.": ["كود نظام البناء هذا لا يسمح بـ {}. غيّر الاستخدام أو الكود.", "This building code does not allow {}. Change the use or the code."],
+"البوابة المكانية لأمانة الرياض: نظام البناء للقطعة (مكتوب عليه أولي، والرسمي من خدمة طلب نظام البناء)": ["البوابة المكانية لأمانة الرياض: نظام البناء للقطعة (موصوف بأنه أولي، والرسمي من خدمة طلب نظام البناء)", "Riyadh Amanah geoportal: plot building code (marked preliminary; the official one comes from the Building System Request service)"],
+"س 111: سكني فلل، أرضي + أول": ["س 111: سكني فلل، أرضي + أول", "S 111: residential villas, ground + first"],
+"م 111: سكني أو تجاري أو مكاتب، أرضي + أول": ["م 111: سكني أو تجاري أو مكاتب، أرضي + أول", "M 111: residential, commercial or offices, ground + first"],
+"كود تاني (حدود عامة تقديرية)": ["كود آخر (حدود عامة تقديرية)", "Other code (general estimated limits)"],
+"كود نظام البناء": [null, "Building code"],
+"الاستخدام مسموح في الكود": ["الاستخدام مسموح به في الكود", "Use allowed by the code"],
+"في الرياض كود نظام البناء هو اللي بيحدد الاستخدام والأدوار ونسبة البناء، مش عرض الشارع. اعرف الكود من البوابة المكانية للأمانة أو من الكروكي واختاره هنا.": ["في الرياض يحدد كود نظام البناء الاستخدام والأدوار ونسبة البناء، وليس عرض الشارع. اعرف الكود من البوابة المكانية للأمانة أو من المخطط واختره هنا.", "In Riyadh the building code, not street width, sets the use, floors and coverage. Find the code in the Amanah geoportal or the plot sketch and pick it here."],
 "ارتدادات الأدوار العليا (T5.3)": ["ارتدادات الأدوار العليا (المسار الرياضي)", "Upper-floor setbacks (T5.3)"],
 "الدليل التطبيقي للكود العمراني للمسار الرياضي T5.3-TOD (مؤسسة المسار الرياضي 2022): حول محطات المترو على المسار الرياضي بس": ["الدليل التطبيقي للكود العمراني للمسار الرياضي، نطاق التطوير حول محطات النقل (مؤسسة المسار الرياضي 2022): يطبق حول محطات المترو على المسار الرياضي فقط", "Sports Boulevard urban code application guide T5.3-TOD (Sports Boulevard Foundation, 2022): applies only around metro stations on the Sports Boulevard"],
 "عام (حسب كروكي القطعة)": ["عام (حسب مخطط القطعة)", "General (per plot sketch)"],
