@@ -2,5 +2,5 @@
   "appId": "sa.testfit.app",
   "appName": "ياقوت - دراسة الأرض",
   "webDir": "www",
-  "android": { "allowMixedContent": false }
+  "android": { "allowMixedContent": false, "adjustMarginsForEdgeToEdge": "force" }
 }
