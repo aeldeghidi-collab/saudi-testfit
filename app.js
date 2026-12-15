@@ -597,9 +597,15 @@ function initMap(){
   if (S.poly) polyL = L.polygon(S.poly, {color:'#1b8f96', weight:2}).addTo(map);
   map.on('click', e => drawing ? addPt(e.latlng) : setLoc(e.latlng));
 }
+const CITY_C = {riyadh:[24.7136,46.6753], jeddah:[21.5433,39.1728], madinah:[24.4672,39.6111]};
 function setLoc(ll){
   S.lat = ll.lat.toFixed(6); S.lng = ll.lng.toFixed(6); $('lat').value = S.lat; $('lng').value = S.lng;
-  mk.setLatLng(ll); readInputs(); render();
+  mk.setLatLng(ll); readInputs();
+  // المدينة بتتحدد لوحدها من الموقع لو القطعة جوه نطاق 120 كم من مركزها
+  let best = null, bd = 120000;
+  for (const k in CITY_C) { const d = map.distance(ll, L.latLng(CITY_C[k])); if (d < bd) { bd = d; best = k; } }
+  if (best && best !== S.city) { S.city = best; $('city').value = best; fillZones(); readInputs(); $('mHint').textContent = T`الاشتراطات اتغيرت لـ ${CITIES[best].name} حسب الموقع.`; }
+  render();
 }
 function addPt(ll){
   pts.push([ll.lat, ll.lng]);
@@ -622,13 +628,33 @@ function syncMap(){ if (!map) return; const ll = [parseFloat(S.lat), parseFloat(
 fillInputs();
 for (const el of document.querySelectorAll('#inputs input, #inputs select')) el.addEventListener('input', () => { readInputs(); render(); if (el.id === 'lat' || el.id === 'lng') syncMap(); });
 $('cut').oninput = () => render();
+const narrow = () => matchMedia('(max-width:900px)').matches;
 function tab(t){
+  if (t === 'side' && !narrow()) t = 'v3d';
   document.body.classList.toggle('side', t === 'side');
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.tab === t);
   for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.id === 'p-' + t);
   if (t === 'v3d' && ren) setTimeout(size, 0);
+  if (t === 'side' && map) setTimeout(() => map.invalidateSize(), 60);
 }
-for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => tab(b.dataset.tab);
+/* التنقل: شاشة البداية والتبويبات بتتسجل في الـ history، فزرار الرجوع (وزرار الموبايل) يرجّع خطوة */
+let cur = 'home';
+function go(v, push = true){
+  if (v === cur) return;
+  cur = v;
+  document.body.classList.toggle('home-on', v === 'home');
+  $('back').hidden = v === 'home';
+  if (v !== 'home') tab(v);
+  if (v === 'side' || (v !== 'home' && !narrow())) { if (map) setTimeout(() => map.invalidateSize(), 60); }
+  if (v === 'side') { $('secSite').open = true; $('inputs').scrollTop = 0; window.scrollTo(0, 0); }
+  if (push) history.pushState({v}, '');
+}
+addEventListener('popstate', e => go((e.state && e.state.v) || 'home', false));
+$('back').onclick = () => { if (history.state && history.state.v && history.state.v !== 'home') history.back(); else go('home'); };
+$('homeBtn').onclick = () => go('home');
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => go(b.dataset.go);
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => go(b.dataset.tab);
+$('goDesign').onclick = () => go('v3d');
 $('planFloor').onchange = renderPlan; $('planRooms').onchange = renderPlan;
 $('dlSvg').onclick = () => { const o = options[sel]; if (o) download(`testfit-${o.name}-${$('planFloor').value}.svg`, $('planBox').innerHTML, 'image/svg+xml'); };
 $('dlDxf').onclick = () => { const o = options[sel]; if (!o) return; const I = Object.assign({}, lastInfo, {W:S.W, D:S.D}); download(`testfit-${S.city}-${S.use}.dxf`, Plan.dxf(o.floors.map(f => ({name: fname(f) === T("الدور الأرضي") ? 'GROUND' : f.use === 'anx' ? 'ANNEX' : 'FLOOR ' + f.i, spaces: f.spaces})), I), 'application/dxf'); };
@@ -647,6 +673,8 @@ if (map) {
   $('mSat').onclick = () => { sat = !sat; map.removeLayer(sat ? osmL : satL); (sat ? satL : osmL).addTo(map); $('mSat').textContent = sat ? T("خريطة عادية") : T("قمر صناعي"); };
   $('mGps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 18); setLoc(ll); }, () => { $('mHint').textContent = T("مش قادر أوصل لموقعك. اسمح بالـ location من المتصفح."); }) : 0;
 } else { $('map').hidden = true; for (const id of ['mDraw','mSat','mGps']) $(id).hidden = true; }
+history.replaceState({v:'home'}, ''); document.body.classList.add('home-on');
+if (window.ResizeObserver && map) new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 try { init3d(); } catch(e) { view.innerHTML = T("<p class=\"empty\">الجهاز ده مش بيدعم WebGL للعرض الـ 3D.</p>"); }
 render();
 }

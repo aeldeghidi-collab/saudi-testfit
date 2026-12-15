@@ -134,16 +134,40 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
 dialog::backdrop{background:rgba(13,28,36,.5)}
 .dbtn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 a{color:var(--acc)}
+
+.back{display:flex;align-items:center;gap:4px;padding:0 10px 0 12px}
+.back svg{flex:none}
+html[dir=ltr] .back svg{transform:scaleX(-1)}
+#homeBtn{cursor:pointer}
+.home{position:fixed;inset:64px 0 0;z-index:1200;overflow:auto;display:none;background:radial-gradient(90% 60% at 50% 0%,#164852 0%,transparent 70%),linear-gradient(180deg,var(--navy),var(--deep));color:#fff}
+body.home-on .home{display:block}
+body.home-on .chips{visibility:hidden}
+.hwrap{max-width:560px;margin:0 auto;padding:36px 20px 40px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.hlogo{width:min(420px,88%);height:auto;filter:drop-shadow(0 8px 30px rgba(47,179,181,.25))}
+.home h1{margin:6px 0 0;font-size:28px;color:var(--gold2)}
+.hsub{margin:0;color:#b9d3d4;font-size:15px;max-width:440px}
+.hstart{width:100%;min-height:58px;font-size:18px;border-radius:14px;margin-top:8px}
+.htiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.htiles button{min-height:92px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;background:rgba(47,179,181,.1);border:1px solid rgba(47,179,181,.35);color:#fff}
+.htiles button:hover{border-color:var(--gold)}
+.htiles svg{width:30px;height:30px;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.goBar{display:none}
 @media(max-width:900px){
+  .home{inset:56px 0 0}
   .shell{display:block;height:auto}
   .top{height:56px}.chips{display:none}
   .shell{height:auto}
   .logo .brand{display:none}.logo .gem{display:block}.logo .app{border:0;padding:0}
   .top button{padding:0 10px;font-size:13px;white-space:nowrap}
   .logo .app{font-size:15px}
+  body:not(.home-on) .logo .app{display:none}
+  .top{gap:8px;padding:0 10px}
   aside{display:none;border:0;height:auto;padding-bottom:90px}
   body.side aside{display:block}
-  body.side main{display:none}
+  body.side main{height:auto}
+  body.side main .opts,body.side main .panes{display:none}
+  .goBar{display:block;position:sticky;bottom:70px;padding:10px 0 0;background:linear-gradient(transparent,var(--panel) 40%)}
+  .goBar button{width:100%;min-height:50px;font-size:16px;border-radius:12px}
   main{height:calc(100vh - 56px - 62px)}
   .tabs{position:fixed;bottom:0;inset-inline:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);padding:6px;justify-content:space-around;gap:2px}
   .tabs button{border-radius:9px;flex:1;padding:0 4px;font-size:13px;min-height:48px}
@@ -157,31 +181,46 @@ a{color:var(--acc)}
 </head>
 <body>
 <header class="top">
-  <div class="logo"><img class="brand" src="icons/logo.png" alt="ياقوت الرواد للتطوير"><img class="gem" src="icons/gem.png" alt="ياقوت الرواد للتطوير"><span class="app">دراسة الأرض</span></div><button id="langT" class="lang" aria-label="Language">English</button>
+  <button id="back" class="back" type="button" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>رجوع</span></button>
+  <div class="logo" id="homeBtn" role="button" tabindex="0"><img class="brand" src="icons/logo.png" alt="ياقوت الرواد للتطوير"><img class="gem" src="icons/gem.png" alt="ياقوت الرواد للتطوير"><span class="app">دراسة الأرض</span></div><button id="langT" class="lang" aria-label="Language">English</button>
   <div class="chips" id="chips"></div>
   <button id="copy" class="pri">انسخ الملخص</button>
   <button id="resetAll">جديد</button>
 </header>
+<section id="home" class="home">
+  <div class="hwrap">
+    <img class="hlogo" src="icons/logo.png" alt="ياقوت الرواد للتطوير">
+    <h1>دراسة الأرض</h1>
+    <p class="hsub">حدّد الأرض على الخريطة، وخد خيارات تصميم مطابقة للاشتراطات بالمجسم والمخطط والأرقام.</p>
+    <button type="button" class="hstart pri" data-go="side"><span>ابدأ دراسة: حدّد الأرض</span></button>
+    <div class="htiles">
+      <button type="button" data-go="v3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>المجسم</button>
+      <button type="button" data-go="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 12h7 M11 4v16 M15 12h5"/></svg>المخطط</button>
+      <button type="button" data-go="nums"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10 M12 20V4 M19 20v-7"/></svg>الأرقام</button>
+      <button type="button" data-go="cmp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h7v12H4z M13 9h7v9h-7z"/></svg>مقارنة</button>
+    </div>
+  </div>
+</section>
 <div class="shell">
   <aside id="inputs">
-    <details class="sec" open><summary><span class="n">1</span>المدينة والاستخدام</summary><div>
+    <details class="sec" open id="secSite"><summary><span class="n">1</span>الموقع وحدود الأرض</summary><div>
+      <div id="map"></div>
+      <div class="mapbar"><button type="button" id="mDraw" class="pri">ارسم حدود الأرض</button><button type="button" id="mGps">موقعي</button><button type="button" id="mSat">قمر صناعي</button></div>
+      <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط 4 أركان، أول ضلع هو الواجهة.</p>
+      <div class="two"><label>الواجهة (م)<input id="W" type="number" inputmode="decimal" min="5"></label><label>العمق (م)<input id="D" type="number" inputmode="decimal" min="5"></label></div>
+      <div class="two"><label>عرض الشارع (م)<input id="street" type="number" inputmode="decimal"></label><label>شارع جانبي (م)<input id="street2" type="number" inputmode="decimal"></label></div>
+      <label class="check"><input id="corner" type="checkbox">قطعة زاوية على شارعين</label>
+      <label>الحي / المخطط / القطعة<input id="district" placeholder="مثال: حي النرجس، مخطط 3000، قطعة 12"></label>
+      <div class="two"><label>خط العرض<input id="lat" inputmode="decimal"></label><label>خط الطول<input id="lng" inputmode="decimal"></label></div>
+      <p class="hint"><span>خرائط جوجل:</span> <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
+    </div></details>
+    <details class="sec" open><summary><span class="n">2</span>المدينة والاستخدام</summary><div>
       <div class="two"><label>الاشتراطات<select id="city"></select></label><label>الاستخدام<select id="use"></select></label></div>
       <label id="zoneRow">نطاق القطعة<select id="zone"></select></label>
       <div class="rules" id="ruleTxt"></div>
       <p class="warn" id="warn"></p>
       <button id="editRules" type="button">عدّل الاشتراطات</button>
       <details class="srcs"><summary>مصادر الاشتراطات</summary><div id="srcs"></div></details>
-    </div></details>
-    <details class="sec" open><summary><span class="n">2</span>قطعة الأرض والموقع</summary><div>
-      <div class="two"><label>الواجهة (م)<input id="W" type="number" inputmode="decimal" min="5"></label><label>العمق (م)<input id="D" type="number" inputmode="decimal" min="5"></label></div>
-      <div class="two"><label>عرض الشارع (م)<input id="street" type="number" inputmode="decimal"></label><label>شارع جانبي (م)<input id="street2" type="number" inputmode="decimal"></label></div>
-      <label class="check"><input id="corner" type="checkbox">قطعة زاوية على شارعين</label>
-      <label>الحي / المخطط / القطعة<input id="district" placeholder="مثال: حي النرجس، مخطط 3000، قطعة 12"></label>
-      <div id="map"></div>
-      <div class="mapbar"><button type="button" id="mDraw">ارسم حدود الأرض</button><button type="button" id="mSat">قمر صناعي</button><button type="button" id="mGps">موقعي</button></div>
-      <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط 4 أركان، أول ضلع هو الواجهة.</p>
-      <div class="two"><label>خط العرض<input id="lat" inputmode="decimal"></label><label>خط الطول<input id="lng" inputmode="decimal"></label></div>
-      <p class="hint"><span>خرائط جوجل:</span> <a id="maps" href="#" target="_blank" rel="noopener"></a></p>
     </div></details>
     <details class="sec" open><summary><span class="n">3</span>البرنامج</summary><div>
       <label>عدد الأدوار الأساسي<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label>
@@ -210,6 +249,7 @@ a{color:var(--acc)}
       <div class="two"><label>بيع التجاري<input id="pRet" type="number" inputmode="decimal"></label><label>بيع المكاتب<input id="pOff" type="number" inputmode="decimal"></label></div>
       <label>قيمة م² الفندقي<input id="pHot" type="number" inputmode="decimal"></label>
     </div></details>
+    <div class="goBar"><button type="button" id="goDesign" class="pri">شوف التصميم</button></div>
   </aside>
   <main>
     <nav class="tabs" id="tabs">

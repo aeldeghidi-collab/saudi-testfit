@@ -2,6 +2,12 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"رجوع": ["رجوع", "Back"],
+"الموقع وحدود الأرض": ["الموقع وحدود الأرض", "Location and plot boundary"],
+"شوف التصميم": ["اعرض التصميم", "See the design"],
+"حدّد الأرض على الخريطة، وخد خيارات تصميم مطابقة للاشتراطات بالمجسم والمخطط والأرقام.": ["حدّد الأرض على الخريطة، واحصل على خيارات تصميم مطابقة للاشتراطات بالمجسم والمخطط والأرقام.", "Mark the plot on the map and get code-compliant design options with 3D, plans and numbers."],
+"ابدأ دراسة: حدّد الأرض": ["ابدأ الدراسة: حدّد الأرض", "Start: mark the plot"],
+"الاشتراطات اتغيرت لـ {} حسب الموقع.": ["تم تغيير الاشتراطات إلى {} حسب الموقع.", "Regulations switched to {} based on location."],
 "ياقوت الرواد للتطوير": ["ياقوت الرواد للتطوير", "Yaqoot Pioneers Development"],
 "الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير الرياض (جدول 1)": ["الدليل الإجرائي للمتطلبات المرورية للمنشآت الحضرية الجديدة، الهيئة العليا لتطوير مدينة الرياض (الجدول 1)", "Procedural manual for traffic requirements of new urban facilities, High Commission for the Development of Riyadh (table 1)"],
 "مطلوبة ({} وحدة من {})": ["مطلوبة ({} وحدة من {})", "Required ({} of {} units)"],
