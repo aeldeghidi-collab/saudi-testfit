@@ -2,6 +2,9 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"عرض الشارع (تقدير)": ["عرض الشارع (تقدير)", "Street width (estimate)"],
+"مفيش حد أدنى رسمي متاح. {} م رقم تقديري للمراجعة مع الأمانة": ["لا يوجد حد أدنى رسمي متاح. {} م رقم تقديري يُراجع مع الأمانة", "No official minimum found. {} m is an estimate to confirm with the Amanah"],
+"تنبيه: الشارع أقل من {} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.": ["تنبيه: الشارع أقل من {} م. هذا الرقم تقديري وليس شرطًا رسميًا، فيُرجى مراجعة الأمانة.", "Note: street is under {} m. This is an estimate, not an official rule; confirm with the Amanah."],
 "رجوع": ["رجوع", "Back"],
 "الموقع وحدود الأرض": ["الموقع وحدود الأرض", "Location and plot boundary"],
 "شوف التصميم": ["اعرض التصميم", "See the design"],

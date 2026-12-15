@@ -102,9 +102,11 @@ function rules(){
   const o = (S.ov2[S.city]||{})[S.use]; if (o) { Object.assign(r, o); r.edited = true; }
   return r;
 }
+// أقل عرض شارع من غير مستند رسمي = تقدير: بيظهر كتنبيه بس، ومابيمنعش الاستخدام
+const minEst = r => !r.edited && (r.src.minStreet || 'est') === 'est';
 function bonusOk(r){ const b = r.bonus; return !!b && S.W*S.D >= b.area && +S.W >= b.front && +S.street >= b.street; }
 const plotA = () => S.W * S.D;
-function tier(r){ let t = null; for (const e of r.floors) if (S.street >= e[0] && plotA() >= (e[2] || 0)) t = e; return t; }
+function tier(r){ let t = null; for (const e of r.floors) if (S.street >= e[0] && plotA() >= (e[2] || 0)) t = e; if (!t && minEst(r)) t = r.floors[0]; return t; }   // لو الحد الأدنى للشارع تقدير، أقل فئة بتتطبق
 function maxFloors(r){ const t = tier(r); let f = t ? t[1] : 0; if (bonusOk(r)) f = Math.max(f, r.bonus.floors); return f; }
 function frontSb(r, w){ return w >= 30 ? Math.max(r.front.min30, r.front.min) : Math.max(r.front.min, w * r.front.r); }
 function stSb(r, w){ return Math.max(r.sideSt.min, w * r.sideSt.r); }
@@ -133,7 +135,7 @@ function generate(){
   const cap = trade && nF > 1 ? Math.min(capStd, (budget - capG) / (nF - 1)) : capStd;
   const tMax = (tier(r)||[])[3];   // أقصى أدوار بمعامل البناء لو النظام محدده (جدة)
   const allowedN = trade ? Math.max(mf, tMax ? Math.min(tMax, 60) : nMaxH) : mf;
-  const info = {r, plot, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: +S.street < r.minStreet};
+  const info = {r, plot, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: +S.street < r.minStreet && !minEst(r), narrowEst: +S.street < r.minStreet && minEst(r)};
   if (bw < 6 || bd < 6) return {info, opts:[]};
   const G = shapes(info, capG), U = shapes(info, cap), out = [];
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
@@ -238,7 +240,7 @@ function build(o, I){
   const profit = rev - cost - landC;
   const typMax = Math.max(0, ...floors.filter(f => f.i > 0 && f.use !== 'anx').map(f => f.a));
   const checks = [
-    ...(r.minStreet ? [{t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
+    ...(r.minStreet ? [minEst(r) ? {t:T("عرض الشارع (تقدير)"), ok:true, v: T`مفيش حد أدنى رسمي متاح. ${r.minStreet} م رقم تقديري للمراجعة مع الأمانة`} : {t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
     {t: I.trade ? T("عدد الأدوار بالتعلية") : T("عدد الأدوار"), ok: I.nF <= I.allowedN, v: T`${I.nF} من ${I.allowedN} مسموح`},
     ...(I.trade ? [I.tMax ? {t:T("أقصى أدوار بمعامل البناء"), ok: I.nF <= I.tMax, v: T`${I.nF} من ${I.tMax >= 99 ? T("بدون حد") : I.tMax}`} : {t:T("الارتفاع مقابل عرض الشارع"), ok: elev <= I.Hmax + 0.01, v: T`${elev.toFixed(1)} من ${I.Hmax.toFixed(1)} م (${r.hRatio}× الشارع)`},
                    {t:T("الـ GFA مايزيدش عن الأصلي"), ok: gfa - (floors.find(f => f.use === 'anx')||{a:0}).a <= I.budget + 1, v: T`${n0(gfa)} م² من ${n0(I.budget)} م² + الملحق`},
@@ -311,7 +313,7 @@ function render(){
   ].map(([a,b,k]) => `<div><span>${a} ${k ? tag(k) : ''}</span><b>${b}</b></div>`).join('');
   const used = [...new Set(Object.values(r.src))];
   $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? T(" <b>انت معدّل الاشتراطات دي يدوي.</b>") : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
-  $('warn').textContent = I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : '';
+  $('warn').textContent = I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : I.narrowEst ? T`تنبيه: الشارع أقل من ${r.minStreet} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.` : '';
   $('starRow').hidden = S.use !== 'hotel'; $('mixRow').hidden = S.use === 'hotel' || S.use === 'villa' || S.use === 'office';
   $('floorsHint').textContent = T`فاضي = الحد الأقصى (${I.mf})`;
   $('extraLbl').textContent = T`${S.extra} (${I.baseN + +S.extra} أدوار)`;
