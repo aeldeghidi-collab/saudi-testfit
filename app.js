@@ -21,6 +21,7 @@ const SRC = {
   mda1445: {t:T("اشتراطات وضوابط البناء في المدينة المنورة، هيئة تطوير منطقة المدينة المنورة، ربيع الأول 1445هـ (2023)"), u:'https://www.mda.gov.sa', s:'ok'},
   mdaHot: {t:T("مستنتج: اشتراطات الضيافة 1446 بتحيل للنظام المحلي، فطبقنا على الفندق أرقام التجاري في وثيقة المدينة 1445. الوثيقة نفسها بتقول إن مرافق الضيافة ليها اشتراطات منفصلة."), u:'https://www.mda.gov.sa', s:'est'},
   rydGeo: {t:T("البوابة المكانية لأمانة الرياض: نظام البناء للقطعة (مكتوب عليه أولي، والرسمي من خدمة طلب نظام البناء)"), u:'https://maps.alriyadh.gov.sa/geoportal/geomap', s:'ok'},
+  rydNews: {t:T("مقال المرسال (أغسطس 2023) بينقل عن أمانة الرياض. مش متأكد من البوابة، راجع نظام البناء الرسمي للقطعة"), u:'https://www.almrsal.com/post/1325496', s:'news'},
   rydTOD: {t:T("الدليل التطبيقي للكود العمراني للمسار الرياضي T5.3-TOD (مؤسسة المسار الرياضي 2022): حول محطات المترو على المسار الرياضي بس"), u:'https://www.sportsboulevard.sa', s:'ok'},
   est: {t:T("تقدير مؤقت، مفيش مصدر رسمي متاح"), u:'', s:'est'}
 };
@@ -60,11 +61,11 @@ const JED_MAIN = [[0,5,0,6],[0,5,2000,9],[0,5,3000,10],[32,6,3000,12],[52,7,3000
 const MDA_MAIN = [{area:800, front:20, street:0, floors:9, cov:0.50, side:3}, {area:1200, front:30, street:0, floors:11, cov:0.50, side:3}];
 /* الرياض، المسار الرياضي T5.3-TOD: 4 لـ 8 أدوار، أرض 30×30 م على الأقل، تغطية لحد 75%، أرضي 5.4 م ومتكرر 4 م */
 /* الرياض: كود نظام البناء بيحدد الاستخدامات والأدوار ومعامل البناء، مش عرض الشارع */
-function RYD_CODE(name, uses, x){
+function RYD_CODE(name, uses, x, sk = 'rydGeo'){
   const z = {name, code:true};
   for (const u of Object.keys(BASE)) {
-    const src = {floors:'rydGeo', cov:'rydGeo', far:'rydGeo', annex:'rydGeo', minStreet:'rydGeo'}; if (x.front) Object.assign(src, {front:'rydGeo', side:'rydGeo'});
-    z[u] = uses.includes(u) ? Object.assign({minStreet:0}, clone(x), {src}) : {notAllowed:true, minStreet:0, src:{minStreet:'rydGeo'}};
+    const src = {floors:sk, cov:sk, far:sk, annex:sk, minStreet:sk}; if (x.front) Object.assign(src, {front:sk, side:sk});
+    z[u] = uses.includes(u) ? Object.assign({minStreet:0}, clone(x), {src}) : {notAllowed:true, minStreet:0, src:{minStreet:sk}};
   }
   return z;
 }
@@ -79,6 +80,8 @@ const CITIES = {
     /* أكواد نظام البناء من البوابة المكانية. كود جديد = سطر جديد هنا بنفس الشكل */
     s111:RYD_CODE(T("س 111: سكني فلل، أرضي + أول"), ['villa'], {floors:[[0,2]], covG:0.70, cov:0.70, far:1.2, annex:0.50}),
     m111:RYD_CODE(T("م 111: سكني أو تجاري أو مكاتب، أرضي + أول"), ['villa','apt','mixed','office'], {floors:[[0,2]], covG:0.60, cov:0.60, far:1.2, annex:0.50, front:{r:0.2,min:2,min30:6}, side:2, side6:2, rear:2}),
+    /* م 112 من مقال، مش من البوابة: لازم يتأكد. س 221 (شقق ورا العمق التجاري) مالوش أرقام منشورة، فمش مضاف */
+    m112:RYD_CODE(T("م 112: سكني أو تجاري أو مكاتب، أرضي + دورين (غير مؤكد)"), ['villa','apt','mixed','office'], {floors:[[0,3]], covG:0.60, cov:0.60, far:1.8, annex:0.50, front:{r:0.2,min:3,min30:6}, side:2, side6:2, rear:2, sideSt:{r:0.2,min:2}}, 'rydNews'),
     gen:{name:T("كود تاني (حدود عامة تقديرية)")},
     /* T5.3-TOD: لحد 400 م من محطة مترو على المسار الرياضي. الارتدادات فوق الدور التاني متدرجة ومش متمثلة في المجسم */
     tod:{name:T("المسار الرياضي، حوالين محطة مترو (T5.3)"),

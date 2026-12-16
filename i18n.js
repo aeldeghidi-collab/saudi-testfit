@@ -2,6 +2,8 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"م 112: سكني أو تجاري أو مكاتب، أرضي + دورين (غير مؤكد)": ["م 112: سكني أو تجاري أو مكاتب، أرضي + دوران (غير مؤكد)", "M 112: residential, commercial or offices, ground + 2 (unverified)"],
+"مقال المرسال (أغسطس 2023) بينقل عن أمانة الرياض. مش متأكد من البوابة، راجع نظام البناء الرسمي للقطعة": ["مقال المرسال (أغسطس 2023) نقلًا عن أمانة الرياض. غير مؤكد من البوابة، راجع نظام البناء الرسمي للقطعة", "Almrsal article (Aug 2023) citing Riyadh Amanah. Not confirmed on the geoportal; check the plot's official building code"],
 "{} من {} (الملحق مش محسوب)": ["{} من {} (الملحق غير محسوب)", "{} of {} (annex not counted)"],
 "لأ": ["لا", "No"],
 "كود نظام البناء ده مابيسمحش بـ {}. غيّر الاستخدام أو الكود.": ["كود نظام البناء هذا لا يسمح بـ {}. غيّر الاستخدام أو الكود.", "This building code does not allow {}. Change the use or the code."],
