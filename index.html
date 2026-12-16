@@ -101,7 +101,7 @@ main{display:flex;flex-direction:column;overflow:hidden}
 .ptools select{width:auto;min-width:150px;margin:0}
 .ptools .sp{flex:1}
 #planBox{padding:16px}
-#planBox svg{width:100%;height:auto;max-height:calc(100vh - 260px);background:#fff;border-radius:12px;box-shadow:var(--sh);display:block}
+#planBox svg{width:100%;height:auto;max-height:calc(100vh - 200px);background:#fff;border-radius:12px;box-shadow:var(--sh);display:block}
 .pstats{display:flex;gap:8px;flex-wrap:wrap;margin:0 16px 10px}
 .pstats span{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
 .pstats i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
@@ -268,12 +268,12 @@ body.home-on .chips{visibility:hidden}
         <div class="cut glass"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
       </div></div>
       <div class="pane" id="p-plan">
-        <div class="ptools"><select id="planFloor" aria-label="الدور"></select><label class="check" style="margin:0"><input id="planRooms" type="checkbox" checked>أسماء الغرف</label><span class="sp"></span><button id="dlSvg">صورة المخطط</button><button id="dlDxf" class="pri">DXF للأوتوكاد</button></div>
+        <div class="ptools"><select id="planFloor" aria-label="الدور"></select><label class="check" style="margin:0"><input id="planRooms" type="checkbox" checked>أسماء الغرف</label><span class="sp"></span><button id="dlPdf">المخطط PDF</button><button id="dlDxf">DXF للأوتوكاد</button><button id="dlRep" class="pri">التقرير PDF</button></div>
         <div class="pstats" id="pstats"></div>
         <div id="planBox"></div>
         <p class="note" style="padding:0 16px 20px">مخطط مبدئي (schematic): الحيطان والأبعاد للتصور والدراسة، مش مخطط تنفيذي.</p>
       </div>
-      <div class="pane" id="p-nums"><div class="wrap" id="res"></div></div>
+      <div class="pane" id="p-nums"><div class="ptools"><span class="sp"></span><button id="dlRep2" class="pri">التقرير الكامل PDF</button></div><div class="wrap" id="res"></div></div>
       <div class="pane" id="p-cmp"><div class="wrap"><h2>مقارنة الخيارات</h2><div class="scroll" id="cmp"></div>
         <p class="note">العلامات جنب كل اشتراط: ✓ من مستند رسمي، "قديم" رسمي بس ممكن يكون اتعدّل، "خبر" من مصدر غير رسمي، "؟" تقدير. كروكي القطعة من بلدي هو المرجع النهائي.</p></div></div>
     </div>
@@ -286,6 +286,7 @@ body.home-on .chips{visibility:hidden}
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="i18n.js"></script>
 <script src="plan.js"></script>
+<script src="report.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>

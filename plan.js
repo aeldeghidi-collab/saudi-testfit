@@ -104,74 +104,8 @@ function layout(f, core, kind, mix, isGround){
   return out;
 }
 
-/* ============ رسم المخطط SVG ============ */
+/* ============ ألوان الفراغات (المخطط والتقرير) ============ */
 const FILL = {u1:'#f3e3c3', u2:'#e9cf9f', u3:'#ddb978', room:'#e7dcf2', suite:'#d5c2ea', shop:'#f6c6dc', office:'#cfe6f0', lobby:'#fff4d6', core:'#3a4a54', corr:'#f2f2ec', annex:'#f6efe0', rest:'#fde2cf', recep:'#fff0c9', store:'#e6e6e6', villa:'#f3e3c3'};
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const f1 = v => (Math.round(v*10)/10).toString();
 
-function svg(spaces, I, title, opt = {}){
-  const W = +I.W, D = +I.D, m = 6;
-  const r = (x) => x.toFixed(2);
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-m} ${-m-4} ${W + 2*m} ${D + 2*m + 8}" font-family="IBM Plex Sans Arabic, Arial" class="plan">`;
-  s += `<rect x="${-m}" y="${-m-4}" width="${W+2*m}" height="${D+2*m+8}" fill="#fff"/>`;
-  // الشارع
-  s += T`<rect x="${-m}" y="${-m-4}" width="${W+2*m}" height="${m+4}" fill="#e4e6e8"/><text x="${W/2}" y="-2" font-size="1.4" text-anchor="middle" fill="#6b7177">شارع ${esc(I.street)} م</text>`;
-  s += `<rect x="0" y="0" width="${W}" height="${D}" fill="none" stroke="#13242e" stroke-width="0.12" stroke-dasharray="0.8 0.3"/>`;
-  s += `<rect x="${r(I.x0)}" y="${r(I.z0)}" width="${r(I.bw)}" height="${r(I.bd)}" fill="none" stroke="#1b8f96" stroke-width="0.08" stroke-dasharray="0.5 0.3"/>`;
-  for (const p of spaces) {
-    const [x,z,w,d] = p.rect;
-    s += `<rect x="${r(x)}" y="${r(z)}" width="${r(w)}" height="${r(d)}" fill="${FILL[p.type]||'#eee'}" stroke="#13242e" stroke-width="${p.type === 'corr' ? 0.05 : 0.14}"/>`;
-    for (const q of p.sub) { const [a,b,c,e] = q.rect; s += `<rect x="${r(a)}" y="${r(b)}" width="${r(c)}" height="${r(e)}" fill="none" stroke="#13242e" stroke-width="0.05"/>`;
-      if (opt.rooms && c > 1.8 && e > 1.5) s += `<text x="${r(a+c/2)}" y="${r(b+e/2)}" font-size="${Math.min(0.55, c/5)}" text-anchor="middle" dominant-baseline="middle" fill="#5b6b73">${esc(q.label)}</text>`; }
-    const lab = (w < 7 && SHORT[p.type]) ? SHORT[p.type] : p.label;
-    const fs = Math.min(0.9, w / (lab.length * 0.62 + 1), d / 2.5), cx = x + w/2, cz = z + d/2;
-    if (p.type !== 'corr' && fs > 0.25) {
-      const light = p.type === 'core';
-      const yOff = p.sub.length ? -d*0.18 : 0;
-      s += `<text x="${r(cx)}" y="${r(cz + yOff)}" font-size="${r(fs)}" text-anchor="middle" font-weight="700" fill="${light ? '#fff' : '#13242e'}">${esc(lab)}</text>`;
-      s += T`<text x="${r(cx)}" y="${r(cz + yOff + fs*1.2)}" font-size="${r(fs*0.8)}" text-anchor="middle" fill="${light ? '#cfd8dc' : '#5b6b73'}">${f1(p.area)} م²</text>`;
-    }
-  }
-  // أبعاد الأرض
-  const dim = (x1, y1, x2, y2, t, vert) => {
-    let o = `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" stroke="#a8551b" stroke-width="0.06"/>`;
-    o += vert ? `<line x1="${r(x1-0.4)}" y1="${r(y1)}" x2="${r(x1+0.4)}" y2="${r(y1)}" stroke="#a8551b" stroke-width="0.06"/><line x1="${r(x2-0.4)}" y1="${r(y2)}" x2="${r(x2+0.4)}" y2="${r(y2)}" stroke="#a8551b" stroke-width="0.06"/>`
-              : `<line x1="${r(x1)}" y1="${r(y1-0.4)}" x2="${r(x1)}" y2="${r(y1+0.4)}" stroke="#a8551b" stroke-width="0.06"/><line x1="${r(x2)}" y1="${r(y2-0.4)}" x2="${r(x2)}" y2="${r(y2+0.4)}" stroke="#a8551b" stroke-width="0.06"/>`;
-    const tx = (x1+x2)/2, ty = (y1+y2)/2;
-    o += `<text x="${r(tx)}" y="${r(ty)}" font-size="0.9" fill="#a8551b" text-anchor="middle" ${vert ? `transform="rotate(-90 ${r(tx)} ${r(ty)})" dy="-0.3"` : 'dy="-0.3"'}>${t}</text>`;
-    return o;
-  };
-  s += dim(0, D + 2, W, D + 2, f1(W) + T(" م"), false) + dim(W + 2, 0, W + 2, D, f1(D) + T(" م"), true);
-  // سهم الشمال (افتراضي لفوق) ومقياس الرسم
-  s += `<g transform="translate(${r(-m+2)} ${r(D+m-1)})"><polygon points="0,-2 0.7,0 -0.7,0" fill="#13242e"/><text x="0" y="1.2" font-size="0.9" text-anchor="middle">${T("ش")}</text></g>`;
-  s += T`<g transform="translate(${r(W-10)} ${r(D+m)})">${[0,1,2,3,4].map(i => `<rect x="${i*2}" y="-0.5" width="2" height="0.5" fill="${i%2?'#fff':'#13242e'}" stroke="#13242e" stroke-width="0.05"/>`).join('')}<text x="0" y="-0.8" font-size="0.7">0</text><text x="10" y="-0.8" font-size="0.7" text-anchor="end">10 م</text></g>`;
-  s += `<text x="${r(W/2)}" y="${r(D+m+2.5)}" font-size="1.1" text-anchor="middle" font-weight="700" fill="#13242e">${esc(title)}</text>`;
-  return s + '</svg>';
-}
-
-/* ============ تصدير DXF (R12) للأوتوكاد ============ */
-function dxf(floors, I){
-  const L = [];
-  const add = (...a) => L.push(...a);
-  const line = (lay, x1, y1, x2, y2) => add('0','LINE','8',lay,'10',x1.toFixed(3),'20',(-y1).toFixed(3),'30','0','11',x2.toFixed(3),'21',(-y2).toFixed(3),'31','0');
-  const rect = (lay, [x,z,w,d], dx) => { x += dx; line(lay,x,z,x+w,z); line(lay,x+w,z,x+w,z+d); line(lay,x+w,z+d,x,z+d); line(lay,x,z+d,x,z); };
-  const text = (lay, x, y, h, t) => add('0','TEXT','8',lay,'10',x.toFixed(3),'20',(-y).toFixed(3),'30','0','40',h.toFixed(2),'1',t,'72','1','11',x.toFixed(3),'21',(-y).toFixed(3),'31','0');
-  add('0','SECTION','2','ENTITIES');
-  floors.forEach((fl, k) => {
-    const dx = k * (+I.W + 15);   // كل دور جنب التاني
-    rect('PLOT', [0, 0, +I.W, +I.D], dx);
-    rect('SETBACK', [I.x0, I.z0, I.bw, I.bd], dx);
-    text('TEXT', dx + I.W/2, I.D + 4, 1.2, fl.name);
-    for (const p of fl.spaces) {
-      rect(p.type === 'core' ? 'CORE' : p.type === 'corr' ? 'CORRIDOR' : 'WALL', p.rect, dx);
-      for (const q of p.sub) rect('ROOM', q.rect, dx);
-      const [x,z,w,d] = p.rect;
-      if (p.type !== 'corr' && w > 2) text('TEXT', dx + x + w/2, z + d/2, Math.min(0.6, w/6), `${p.en} ${p.area.toFixed(1)}m2`);
-    }
-  });
-  add('0','ENDSEC','0','EOF');
-  return L.join('\n');
-}
-
-window.Plan = {setHotel: c => { SPEC.hotel.room = c.room; SPEC.hotel.suite = c.suite; }, resetHotel: () => { HK.k = 0; }, layout, svg, dxf, FILL, LBL};
+window.Plan = {setHotel: c => { SPEC.hotel.room = c.room; SPEC.hotel.suite = c.suite; }, resetHotel: () => { HK.k = 0; }, layout, FILL, LBL};
 })();

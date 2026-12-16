@@ -639,14 +639,120 @@ function renderPlan(){
   selEl.innerHTML = o.floors.map((f,k) => `<option value="${k}">${fname(f)}</option>`).join('');
   selEl.value = cur;
   const f = o.floors[cur];
-  box.innerHTML = Plan.svg(f.spaces, I, T`${o.name} — ${fname(f)} — ${n0(f.a)} م²`, {rooms: $('planRooms').checked});
+  box.innerHTML = Out.toSVG(Out.sheet(f.spaces, I, sheetMeta(o, f, cur)), LOGO_URL);
   const c = {}; for (const sp of f.spaces) if (!['corr'].includes(sp.type)) { c[sp.type] = c[sp.type] || {n:0, a:0, l:sp.label}; c[sp.type].n++; c[sp.type].a += sp.area; }
   $('pstats').innerHTML = Object.entries(c).map(([t,v]) => T`<span><i style="background:${Plan.FILL[t]}"></i>${esc(v.l)}: ${v.n} — ${n0(v.a)} م²</span>`).join('');
 }
-function download(name, text, type){
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+/* ============ المخرجات: لوحات المخطط، PDF، DXF، التقرير ============ */
+let LOGO_URL = null;
+Out.logoURL().then(u => { LOGO_URL = u; if (options.length) renderPlan(); });
+const today = () => new Date().toISOString().slice(0, 10);
+function sheetMeta(o, f, k){
+  const c = {}; for (const sp of f.spaces) if (sp.type !== 'corr') c[sp.type] = sp.label;
+  const zn = CITIES[S.city].zones && (CITIES[S.city].zones[S.zone] || {}).name;
+  return {rtl: LANG !== 'en', rooms: $('planRooms').checked, project: T`${CITIES[S.city].name} — ${S.district || T("قطعة")} — ${S.W}×${S.D} م`,
+    site: `${(+S.lat).toFixed(5)}, ${(+S.lng).toFixed(5)} — ${T("شارع")} ${S.street} ${T("م")}`, use: BASE[S.use].label + (zn ? ' — ' + zn : ''),
+    title: `${fname(f)} — ${o.name}`, area: n0(f.a) + T(" م²") + (f.units ? T` — ${f.units} وحدة` : ''), no: String(101 + k), date: today(), legend: Object.entries(c)};
 }
+const planI = () => Object.assign({}, lastInfo, {W:S.W, D:S.D, street:S.street});
+// الأدوار المختلفة بس (الأدوار المتكررة بنفس التقسيم بتطلع لوحة واحدة)
+function uniqFloors(o){
+  const sig = f => f.use + '|' + f.spaces.map(p => p.type + p.rect.map(v => v.toFixed(1)).join(',')).join(';');
+  const out = []; let last = null;
+  o.floors.forEach((f, k) => { const g = sig(f); if (g !== last) out.push({f, k, n:1}); else out[out.length - 1].n++; last = g; });
+  return out;
+}
+const fileBase = () => `yaqoot-${S.city}-${S.use}-${S.W}x${S.D}`;
+async function busy(btn, job){
+  const t = btn.textContent; btn.disabled = true; btn.textContent = T("جاري التجهيز…");
+  try { await job(); } catch(e) { console.error(e); alert(T("حصلت مشكلة في التصدير: ") + e.message); }
+  finally { btn.disabled = false; btn.textContent = t; }
+}
+async function plansPdf(){
+  const o = options[sel]; if (!o) return;
+  await document.fonts.ready; const logo = await Out.logoImg(), I = planI();
+  const pages = uniqFloors(o).map(({f, k, n}) => { const m = sheetMeta(o, f, k); if (n > 1) m.title += T` (×${n} أدوار)`; return {c: Out.sheetCanvas(Out.sheet(f.spaces, I, m), logo), w:Out.A3.w, h:Out.A3.h, land:true}; });
+  await Out.save(fileBase() + '-plans.pdf', await Out.pdfFrom(pages));
+}
+function plansDxf(){
+  const o = options[sel]; if (!o) return;
+  const I = planI();
+  const sheets = o.floors.map((f, k) => { const sh = Out.sheet(f.spaces, I, sheetMeta(o, f, k)); return {items: sh.model, W:+S.W, street:S.street, name: f.use === 'anx' ? 'ROOF ANNEX' : f.i === 0 ? 'GROUND FLOOR' : 'FLOOR ' + f.i}; });
+  return Out.save(fileBase() + '.dxf', new Blob([Out.dxf(sheets)], {type:'application/dxf'}));
+}
+// صورة للمجسم بحجم ثابت، من غير ما نغيّر اللي على الشاشة
+function snap3d(o, steep){
+  if (!ren || !o) return null;
+  const pos = cam.position.clone(), tg = ctl.target.clone(), cv = $('cut').value, pr = ren.getPixelRatio();
+  ren.setPixelRatio(1); ren.setSize(1500, 950, false); cam.aspect = 1500 / 950; cam.updateProjectionMatrix();
+  $('cut').value = 99; draw(o, lastInfo); fit(); if (steep) { const sz = Math.max(+S.W, +S.D, 20, o.height * 0.9) / Math.min(1, cam.aspect * 0.9); cam.position.set(-sz * 0.5, sz * 1.5, -sz * 0.9); ctl.target.set(0, o.height * 0.25, 0); ctl.update(); } ren.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = 1500; c.height = 950; c.getContext('2d').drawImage(ren.domElement, 0, 0, 1500, 950);
+  ren.setPixelRatio(pr); $('cut').value = cv; draw(options[sel], lastInfo); size(); cam.position.copy(pos); ctl.target.copy(tg); ctl.update();
+  if (!view.clientWidth) { ren.setSize(1500, 950, false); cam.aspect = 1500 / 950; cam.updateProjectionMatrix(); }
+  return c;
+}
+const TAGN = {ok:T("رسمي"), old:T("قديم"), news:T("خبر"), est:T("تقدير")};
+async function reportPdf(){
+  const o = options[sel]; if (!o) return;
+  await document.fonts.ready;
+  const I = lastInfo, r = I.r, logo = await Out.logoImg(), rtl = LANG !== 'en', R = new Out.Report(rtl);
+  let pn = 0; const head = T("تقرير دراسة الأرض");
+  const newPage = () => { R.page(); R.header(head, logo, ++pn); };
+  R.onBreak = newPage;
+  const nsa = o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot;
+  const zn = CITIES[S.city].zones && (CITIES[S.city].zones[S.zone] || {}).name;
+  // 1) الغلاف
+  newPage();
+  R.text(T("تقرير دراسة الأرض"), R.xs(), 42, 9, {w:700, c:COL_NAVY});
+  R.text(T`${CITIES[S.city].name} — ${BASE[S.use].label}${zn ? ' — ' + zn : ''}`, R.xs(), 52, 4.6, {c:'#33434b'});
+  R.text(T`${S.district || T("قطعة")} — ${S.W}×${S.D} م (${n0(I.plot)} م²) — شارع ${S.street} م — ${today()}`, R.xs(), 59, 3.4, {c:'#6b7a80'});
+  R.y = 66;
+  const s0 = snap3d(o); if (s0) R.image(s0, 105, T`المجسم — ${o.name}`);
+  R.kpis([[T("مساحة الأرض"), n0(I.plot) + T(" م²")], [T("إجمالي البناء"), n0(o.gfa) + T(" م²")], [T("المساحة الصافية"), n0(nsa) + T(" م²")], [T("الأدوار"), I.nF + (o.floors.some(f => f.use === 'anx') ? T(" + ملحق") : '')],
+    [S.use === 'hotel' ? T("الغرف") : S.use === 'office' ? T("المكاتب") : T("الوحدات"), n0(S.use === 'office' ? o.cnt.office : o.units)], [T("معامل البناء"), o.far.toFixed(2)], [T("المواقف"), n0(o.need)], [T("صافي الربح"), sar(o.profit)]]);
+  R.para(T("الأرقام دي دراسة مبدئية (test-fit) مبنية على الاشتراطات المتاحة. المرجع النهائي هو نظام البناء الرسمي للقطعة من الأمانة."), 2.9, '#6b7a80');
+  // 2) المدخلات والاشتراطات
+  newPage();
+  R.h2(T("مدخلات الأرض"));
+  R.table(null, [[T("المدينة"), CITIES[S.city].name], ...(zn ? [[CITIES[S.city].zoneLabel || T("نطاق القطعة"), zn]] : []), [T("الاستخدام"), BASE[S.use].label], [T("الحي"), S.district || '—'],
+    [T("الأبعاد"), T`${S.W} × ${S.D} م`], [T("المساحة"), n0(I.plot) + T(" م²")], [T("عرض الشارع"), S.street + T(" م") + (S.corner ? T(" + شارع جانبي ") + S.street2 + T(" م") : '')], [T("الإحداثيات"), `${S.lat}, ${S.lng}`],
+    ...(S.use === 'hotel' ? [[T("تصنيف الفندق"), S.star + T(" نجوم")]] : [])], [{w:.35, al:'s'}, {w:.65, al:'s'}], {bold0:true});
+  R.h2(T("الاشتراطات المطبقة"));
+  const key = k => (k === 'cov' && I.bonus) ? 'bonus' : k, src = k => SRC[r.src[key(k)] || 'est'] || SRC.est;
+  const rr = [[T("الأدوار المسموحة"), I.mf + (r.annex ? T(" + ملحق") : '') + (I.bonus ? T(" (بشروط)") : ''), 'floors'], [T("نسبة البناء"), T`${pct(r.covG)} أرضي / ${pct(r.cov)} متكرر`, 'cov'],
+    ...(r.far ? [[T("معامل البناء"), String(r.far), 'far']] : []), [T("الارتداد الأمامي"), I.fs.toFixed(1) + T(" م"), 'front'], [T("الجار / الخلفي"), T`${I.side} / ${r.rear} م`, 'side'],
+    [T("الملحق العلوي"), r.annex ? pct(r.annex) : T("ممنوع / مفيش"), 'annex'], [T("أقل عرض شارع"), r.minStreet ? r.minStreet + T(" م") : '—', 'minStreet'], [T("المواقف"), parkTxt(r), 'park']];
+  R.table([T("البند"), T("القيمة"), T("التوثيق"), T("المصدر")], rr.map(([a, b, k]) => [a, b, r.edited ? T("معدّل يدوي") : TAGN[src(k).s], src(k).t]), [{w:.2}, {w:.2}, {w:.11, al:'c'}, {w:.49}], {sz:2.6});
+  R.h2(T("المصادر"));
+  for (const k of [...new Set(Object.values(r.src))]) { const x = SRC[k]; if (x) R.para(`[${TAGN[x.s]}] ${x.t}${x.u ? ' — ' + x.u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : ''}`, 2.7); }
+  R.para(CITIES[S.city].note, 2.8, '#6b7a80');
+  // 3) الحسابات
+  newPage();
+  R.h2(T`الحسابات — ${o.name}`);
+  R.para(o.desc, 3);
+  R.table([T("المؤشر"), T("القيمة")], [[T("إجمالي البناء فوق الأرض"), n0(o.gfa) + T(" م²")], [T("المساحة الصافية"), n0(nsa) + T(" م²")], [T("مساحة الدور الأرضي"), n0(o.foot) + T(" م²") + ' (' + pct(o.foot / I.plot) + ')'], [T("مساحة الدور المتكرر"), n0(o.typMax) + T(" م²")],
+    [T("الارتفاع"), o.height.toFixed(1) + T(" م")], [T("معامل البناء"), o.far.toFixed(2)], [T("الوحدات"), n0(o.units)], ...(o.cnt.shop ? [[T("المحلات"), n0(o.cnt.shop)]] : []),
+    [T("المواقف المطلوبة"), n0(o.need)], [T("البدرومات"), o.nB ? T`${o.nB} (${n0(o.bArea)} م²)` : '0'], [T("الأسانسيرات (تقدير)"), String(o.lifts || '—')]], [{w:.55}, {w:.45, al:'e'}], {bold0:true});
+  R.h2(T("المطابقة للاشتراطات"));
+  R.table([T("الشرط"), T("النتيجة"), ''], o.checks.map(c => [c.t, c.v, c.ok ? '✓' : '✕']), [{w:.38}, {w:.54}, {w:.08, al:'c'}], {sz:2.6});
+  R.h2(T("المساحات بالدور"));
+  R.table([T("الدور"), T("الاستخدام"), T("إجمالي البناء"), T("الصافي"), T("الوحدات"), T("المنسوب")], o.floors.slice().reverse().map(f => [fname(f), USE[f.use].name, n0(f.a), n0(f.nsa), f.units || '—', '+' + f.elev.toFixed(1)]), [{w:.22}, {w:.18}, {w:.17, al:'c'}, {w:.15, al:'c'}, {w:.13, al:'c'}, {w:.15, al:'c'}], {sz:2.7});
+  // 4) المقارنة
+  newPage();
+  R.h2(T("الدراسة المالية المبدئية"));
+  R.table(null, [[T("تكلفة الإنشاء"), sar(o.cost)], [T("تكلفة الأرض"), sar(o.landC)], [T("الإيراد المتوقع"), sar(o.rev)], [T("صافي الربح"), sar(o.profit)], [T("هامش الربح"), o.rev ? pct(o.profit / o.rev) : '—']], [{w:.55}, {w:.45, al:'e'}], {bold0:true});
+  R.h2(T("مقارنة الخيارات"));
+  const rows = [[T("الأدوار"), x => x.floors.length], [T("الارتفاع م"), x => x.height.toFixed(1)], [T("إجمالي البناء م²"), x => n0(x.gfa)], [T("الوحدات"), x => n0(x.units)], [T("معامل البناء"), x => x.far.toFixed(2)], [T("المواقف"), x => n0(x.need)], [T("بدرومات"), x => x.nB], [T("صافي الربح"), x => sar(x.profit)], [T("مطابق"), x => x.ok ? '✓' : '✕']];
+  const cw = .7 / options.length;
+  R.table([T("المؤشر"), ...options.map(x => x.name)], rows.map(([a, f]) => [a, ...options.map(f)]), [{w:.3}, ...options.map(() => ({w:cw, al:'c'}))], {sz:2.5, bold0:true});
+  R.y += 2; R.grid(options.map(x => [snap3d(x, true), x.name + (x === o ? T(" (المختار)") : '')]).filter(v => v[0]), 52);
+  // 5) المخططات على A3
+  const I2 = planI();
+  for (const {f, k, n} of uniqFloors(o)) { const m = sheetMeta(o, f, k); if (n > 1) m.title += T` (×${n} أدوار)`; R.pages.push({c: Out.sheetCanvas(Out.sheet(f.spaces, I2, m), logo), w:Out.A3.w, h:Out.A3.h, land:true}); }
+  await Out.save(fileBase() + '-report.pdf', await Out.pdfFrom(R.pages));
+}
+const COL_NAVY = '#0b2830';
+function parkTxt(r){ const p = r.park || {}, a = []; if (p.unit) a.push(T`${p.unit} لكل وحدة`); if (p.small) a.push(T`(1 لو الأرض ≤ ${p.small} م²)`); if (p.retail) a.push(T`1 لكل ${p.retail} م² تجاري`); if (p.office) a.push(T`1 لكل ${p.office} م² مكاتب`); if (p.room === 'star') a.push(T("حسب تصنيف الفندق")); else if (p.room) a.push(T`${p.room} لكل غرفة`); return a.join('، ') || '—'; }
 
 /* ============ الخريطة ============ */
 let map, mk, polyL, drawing = false, pts = [], sat = false, osmL, satL;
@@ -719,8 +825,10 @@ for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => go(b.d
 for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => go(b.dataset.tab);
 $('goDesign').onclick = () => go('v3d');
 $('planFloor').onchange = renderPlan; $('planRooms').onchange = renderPlan;
-$('dlSvg').onclick = () => { const o = options[sel]; if (o) download(`testfit-${o.name}-${$('planFloor').value}.svg`, $('planBox').innerHTML, 'image/svg+xml'); };
-$('dlDxf').onclick = () => { const o = options[sel]; if (!o) return; const I = Object.assign({}, lastInfo, {W:S.W, D:S.D}); download(`testfit-${S.city}-${S.use}.dxf`, Plan.dxf(o.floors.map(f => ({name: fname(f) === T("الدور الأرضي") ? 'GROUND' : f.use === 'anx' ? 'ANNEX' : 'FLOOR ' + f.i, spaces: f.spaces})), I), 'application/dxf'); };
+$('dlPdf').onclick = e => busy(e.currentTarget, plansPdf);
+$('dlRep').onclick = e => busy(e.currentTarget, reportPdf);
+$('dlRep2').onclick = e => busy(e.currentTarget, reportPdf);
+$('dlDxf').onclick = e => busy(e.currentTarget, plansDxf);
 $('ctxT').onclick = () => { showCtx = !showCtx; $('ctxT').classList.toggle('on', showCtx); render(); };
 $('ctxT').classList.add('on');
 for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => fit(b.dataset.view);
