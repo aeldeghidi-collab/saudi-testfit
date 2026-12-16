@@ -169,9 +169,9 @@ function generate(){
   if (nb > 1 && !S._in) return multiGen(nb);
   const info = infoNow(), {r, bw, bd, capG, cap, trade, x0, z0} = info;
   if ((bw < 6 || bd < 6) && !(info.poly && irreg()) || r.notAllowed) return {info, opts:[]};
+  if (info.poly && irreg()) return {info, opts: polyShapes(info).map(o => build(o, info))};   // أرض غير منتظمة: كل الخيارات بتتبع شكلها
   const G = shapes(info, capG), U = shapes(info, cap), out = [];
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
-  if (info.poly && irreg()) out.unshift(...polyShapes(info));
   if (trade || S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') {   // منصة + برج
     const d = Math.min(bd, capG / bw), k = Math.sqrt(Math.min(cap, bw*d) / (bw*d)), tw = bw*k, td = d*k;
     out.push({name:T("منصة + برج"), desc: trade ? T("أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.") : T("دور أرضي كامل وفوقه برج أصغر بارتداد."), ground:[[x0,z0,bw,d]], upper:[[x0+(bw-tw)/2, z0+(d-td)/2, tw, td]]});
@@ -181,7 +181,7 @@ function generate(){
 // حدود الأرض والاشتراطات لاستخدام واحد (S.use الحالي)
 function infoNow(){
   const r = rules(), W = +S.W, D = +S.D, plot = plotArea(), util = Math.min(1, Math.max(0.3, S.util/100));
-  const mf = maxFloors(r), baseN = S.floors > 0 ? +S.floors : (mf || r.floors[0][1]);
+  const mf = maxFloors(r), mfx = mf || r.floors[0][1], baseN = S.floors > 0 ? Math.min(+S.floors, mfx) : mfx;   // مايزيدش عن المسموح
   const bonus = bonusOk(r) && baseN > (tier(r)||[0,0])[1];
   if (bonus) { const B = bonusOf(r); r.cov = r.covG = Math.min(r.cov, B.cov); if (B.side) { r.side = Math.max(r.side, B.side); r.side6 = Math.max(r.side6, B.side); } }   // الأدوار الزيادة بشرط نسبة بناء أقل وارتداد جار أكبر
   // التعلية مقابل المساحة: نفس الـ GFA بتاع الأدوار المسموحة، بس على أدوار أكتر ومساحة دور أقل
@@ -215,7 +215,14 @@ function withUse(k, fn){
   try { return fn(); } finally { S.use = save.use; S.floors = save.floors; delete S._in; }
 }
 const bUse = k => ((S.bu || [])[k] && BASE[S.bu[k]]) ? S.bu[k] : S.use;
-function shares(nb){ const v = Array.from({length: nb}, (_, k) => Math.max(0, parseFloat((S.bs || [])[k]) || 0)); const t = v.reduce((a, b) => a + b, 0); return t > 0 && v.every(x => x > 0) ? v.map(x => x / t) : v.map(() => 1 / nb); }
+// النصيب = % من المساحة القابلة للبناء. آخر مبنى = 100% − الفواصل − باقي المباني، فالمجموع دايماً 100%
+let gapPct = 0;
+function shares(nb){
+  const G = Math.min(60, gapPct), free = 100 - G, v = Array.from({length: nb - 1}, (_, k) => Math.max(0, parseFloat((S.bs || [])[k]) || 0));
+  if (!v.some(x => x > 0)) return Array.from({length: nb}, () => 1 / nb);
+  const eq = free / nb, w = v.map(x => x > 0 ? x : eq), last = Math.max(free * 0.05, free - w.reduce((a, b) => a + b, 0)), all = w.concat(last), t = all.reduce((a, b) => a + b, 0);
+  return all.map(x => x / t);
+}
 function multiGen(nb){
   const I = withUse(-1, infoNow), Is = Array.from({length: nb}, (_, k) => withUse(k, infoNow)), sh = shares(nb);
   const W = +S.W, D = +S.D, x0 = Math.max(...Is.map(J => J.x0)), z0 = Math.max(...Is.map(J => J.z0));
@@ -225,8 +232,12 @@ function multiGen(nb){
   const gap = +S.gap > 0 ? +S.gap : Math.max(2 * side, 6); I.gap = gap;
   const bad = Is.map((J, k) => J.r.notAllowed ? k : -1).filter(k => k >= 0);
   if (bad.length) { I.useFail = bad.map(k => T`المبنى ${k + 1}: ${BASE[bUse(k)].label}`).join('، '); return {info: I, opts: []}; }
-  const alongX = S.splitDir !== 'z', len = alongX ? I.bw : I.bd, free = len - (nb - 1) * gap;
-  if (free < 6 * nb || sh.some(f => f * free < 6)) { I.splitFail = true; return {info: I, opts: []}; }
+  const alongX = S.splitDir !== 'z';
+  if (I.poly && irreg()) return multiPoly(I, Is, sh, gap, alongX);
+  const len = alongX ? I.bw : I.bd, free = len - (nb - 1) * gap;
+  I.split = {tot: len, areas: sh.map(f => f * free), gapA: (nb - 1) * gap};
+  if (free < 6 * nb) { I.splitFail = true; return {info: I, opts: []}; }
+  if (sh.some(f => f * free < 6)) { I.splitFail = I.shareFail = true; return {info: I, opts: []}; }
   let off = 0;
   const subs = Is.map((J, k) => { const part = free * sh[k], o = Object.assign({}, J, alongX ? {x0: x0 + off, bw: part, z0, bd: I.bd} : {z0: z0 + off, bd: part, x0, bw: I.bw}, {capG: J.capG * sh[k], cap: J.cap * sh[k], capStd: J.capStd * sh[k], budget: J.budget * sh[k]}); off += part + gap; return o; });
   const SH = subs.map((J, k) => withUse(k, () => ({G: shapes(J, J.capG), U: shapes(J, J.cap)})));
@@ -235,6 +246,35 @@ function multiGen(nb){
     if (!SH.every(x => x.U[name])) continue;
     const bs = subs.map((J, k) => withUse(k, () => build({name, desc: SH[k].U[name].desc, upper: SH[k].U[name].rects, ground: (SH[k].G[name] || SH[k].U[name]).rects}, J)));
     out.push(mergeB(bs, I, T`${nb} مباني — ${name}`, SH[0].U[name].desc, Is));
+  }
+  return {info: I, opts: out};
+}
+/* أرض غير منتظمة + أكتر من مبنى: بنقسم المساحة القابلة للبناء (بعد الارتدادات) بالمساحة حسب نصيب كل مبنى،
+   والفاصل بين المباني بيتشال من حوالين خط التقسيم. المباني + الفواصل = 100% من المساحة القابلة للبناء. */
+function polySplit(I, sh, gap, ax){
+  const ok = buildable(I), P = I.poly, st = 0.5, T0 = Math.min(...P.map(p => ax ? p[0] : p[1])), T1 = Math.max(...P.map(p => ax ? p[0] : p[1])), U0 = Math.min(...P.map(p => ax ? p[1] : p[0])), U1 = Math.max(...P.map(p => ax ? p[1] : p[0]));
+  const cols = [];
+  for (let t = T0; t < T1; t += st) { let c = 0; for (let u = U0; u < U1; u += st) if (ax ? ok(t + st / 2, u + st / 2) : ok(u + st / 2, t + st / 2)) c++; cols.push(c * st * st); }
+  const tot = cols.reduce((a, b) => a + b, 0); if (tot < 1) return null;
+  const at = A => { let c = 0; for (let i = 0; i < cols.length; i++) { if (c + cols[i] >= A) return T0 + (i + (A - c) / Math.max(1e-9, cols[i])) * st; c += cols[i]; } return T1; };
+  const areaIn = (a, b) => cols.reduce((s2, c, i) => { const x0 = T0 + i * st, x1 = x0 + st, o2 = Math.max(0, Math.min(b, x1) - Math.max(a, x0)); return s2 + c * o2 / st; }, 0);
+  let acc = 0; const cuts = sh.slice(0, -1).map(f => at(tot * (acc += f)));
+  const wins = sh.map((_, k) => ({ax, a: k ? cuts[k - 1] + gap / 2 : -1e9, b: k < sh.length - 1 ? cuts[k] - gap / 2 : 1e9}));
+  const areas = wins.map(w => areaIn(w.a, w.b)), gapA = tot - areas.reduce((a, b) => a + b, 0);
+  return {wins, tot, areas, gapA};
+}
+function multiPoly(I, Is, sh, gap, alongX){
+  const sb = {fs: Math.max(...Is.map(J => J.fs)), side: Math.max(...Is.map(J => J.side)), sl: Math.max(...Is.map(J => J.sl)), rear: Math.max(...Is.map(J => J.r.rear))};
+  I.sb = sb;
+  const sp = polySplit(I, sh, gap, alongX);
+  if (!sp || sp.areas.some(a => a < 80)) { I.splitFail = true; I.shareFail = !!sp && sp.areas.filter(a => a >= 80).length > 0; return {info: I, opts: []}; }
+  I.split = sp;
+  const subs = Is.map((J, k) => Object.assign({}, J, {sb, win: sp.wins[k], poly: I.poly, capG: J.capG * sh[k], cap: J.cap * sh[k], capStd: J.capStd * sh[k], budget: J.budget * sh[k]}));
+  const SH = subs.map((J, k) => withUse(k, () => polyShapes(J))), out = [];
+  for (const o0 of SH[0]) {
+    const os = SH.map(L => L.find(x => x.name === o0.name)); if (os.some(x => !x)) continue;
+    const bs = subs.map((J, k) => withUse(k, () => build(os[k], J)));
+    out.push(mergeB(bs, I, T`${Is.length} مباني — ${o0.name}`, o0.desc, Is));
   }
   return {info: I, opts: out};
 }
@@ -297,11 +337,25 @@ function islands(rs){
 /* أرض غير منتظمة: المساحة القابلة للبناء = نقط جوه الأرض وبعيدة عن كل ضلع بقدر ارتداده
    (ضلع الشارع = الارتداد الأمامي، الضلع اللي ورا = الخلفي، والباقي = الجار) */
 function buildable(I){
-  const P = I.poly, n = P.length;
+  const P = I.poly, n = P.length, B = I.sb || {fs: I.fs, side: I.side, sl: I.sl, rear: I.r.rear}, Wn = I.win;
   const E = P.map((p, i) => { const q = P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = dy / L, ny = -dx / L;
-    const d = i === 0 || ny < -0.9 ? I.fs : ny > 0.7 ? I.r.rear : (S.corner && nx < -0.7 ? I.sl : I.side); return {p, dx, dy, L2: L * L, d}; });
+    const d = i === 0 || ny < -0.9 ? B.fs : ny > 0.7 ? B.rear : (S.corner && nx < -0.7 ? B.sl : B.side); return {p, dx, dy, L2: L * L, d}; });
   const inside = (x, y) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  return (x, y) => { if (!inside(x, y)) return false; for (const e of E) { let t = ((x - e.p[0]) * e.dx + (y - e.p[1]) * e.dy) / e.L2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(x - e.p[0] - t * e.dx, y - e.p[1] - t * e.dy) < e.d - 1e-6) return false; } return true; };
+  return (x, y) => { if (Wn) { const t = Wn.ax ? x : y; if (t < Wn.a || t > Wn.b) return false; } if (!inside(x, y)) return false; for (const e of E) { let t = ((x - e.p[0]) * e.dx + (y - e.p[1]) * e.dy) / e.L2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(x - e.p[0] - t * e.dx, y - e.p[1] - t * e.dy) < e.d - 1e-6) return false; } return true; };
+}
+// حد البناء للرسم: كل ضلع بيتزق لجوه بقدر ارتداده، والأركان = تقاطع الخطوط المزقوقة
+function insetPoly(I){
+  const P = I.poly, n = P.length, B = I.sb || {fs: I.fs, side: I.side, sl: I.sl, rear: I.r.rear};
+  let A = 0; for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; A += p[0] * q[1] - q[0] * p[1]; }
+  const sg = A > 0 ? 1 : -1;
+  const L = P.map((p, i) => { const q = P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, nx = dy / len, ny = -dx / len;
+    const d = i === 0 || ny < -0.9 ? B.fs : ny > 0.7 ? B.rear : (S.corner && nx < -0.7 ? B.sl : B.side), ix = -sg * dy / len, iy = sg * dx / len;
+    return {p: [p[0] + ix * d, p[1] + iy * d], dx, dy}; });
+  const out = [];
+  for (let i = 0; i < n; i++) { const a = L[(i + n - 1) % n], b = L[i], den = a.dx * b.dy - a.dy * b.dx;
+    if (Math.abs(den) < 1e-9) { out.push(b.p); continue; }
+    const t = ((b.p[0] - a.p[0]) * b.dy - (b.p[1] - a.p[1]) * b.dx) / den; out.push([a.p[0] + a.dx * t, a.p[1] + a.dy * t]); }
+  return out.every(q => q.every(isFinite)) ? out : null;
 }
 // شرايح بعمق dep من الشارع لورا، كل شريحة بتاخد أعرض جزء جوه المساحة القابلة للبناء، وبين الشرايح gap
 function polyBands(I, dep, gap){
@@ -310,7 +364,7 @@ function polyBands(I, dep, gap){
     const out = []; let a = null;
     for (let x = X0; x <= X1 + 1e-9; x += st) { const g = rows.every(y => ok(x, y)); if (g && a === null) a = x; if (a !== null && (!g || x + st > X1 + 1e-9)) { const b = g ? x : x - st; if (b - a >= 12) out.push([a, b]); a = null; } }
     return out; };
-  let z = I.fs;
+  let z = (I.sb || I).fs;
   while (z + 6 <= Y1) {
     let got = null;
     for (let h = Math.min(dep, Y1 - z); h >= 6; h -= 1) { const iv = ivs(z, h); if (iv.length) { got = {z, h, iv}; break; } }
@@ -507,13 +561,24 @@ function fillInputs(){
   plotUI(); bldUI();
 }
 const MBK = ['nb','splitDir','gap'];
+// قايمة الأدوار: من 1 لحد أقصى المسموح بس (مفيش كتابة حرة)
+function floorOpts(el, mf, cur, maxLbl){
+  const want = [['0', maxLbl]].concat(Array.from({length: mf}, (_, i) => [String(i + 1), String(i + 1)]));
+  if (el.options.length !== want.length || el.options[0].text !== maxLbl) el.innerHTML = want.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  el.value = +cur > 0 && +cur <= mf ? String(+cur) : '0';
+  return +el.value;
+}
 function bldUI(){
   const nb = +S.nb || 1, box = $('bldRows'); box.hidden = nb <= 1; if (nb <= 1) { box.innerHTML = ''; return; }
   for (const k of ['bu','bs','bf']) if (!Array.isArray(S[k])) S[k] = [];
   const opts = `<option value="">${T("زي الاستخدام الرئيسي")}</option>` + Object.entries(BASE).map(([k, u]) => `<option value="${k}">${u.label}</option>`).join('');
-  box.innerHTML = `<p class="hint">${T("لكل مبنى استخدامه واشتراطاته. النصيب = جزء المبنى من المساحة المسموح بناؤها (فاضي = بالتساوي). الأدوار فاضي = أقصى المسموح لاستخدامه.")}</p>` +
-    Array.from({length: nb}, (_, k) => `<div class="brow"><b>${k + 1}</b><select data-k="${k}" data-f="bu">${opts}</select><input data-k="${k}" data-f="bs" type="number" inputmode="decimal" placeholder="${T("النصيب %")}"><input data-k="${k}" data-f="bf" type="number" inputmode="numeric" placeholder="${T("أدوار")}"></div>`).join('');
-  for (const el of box.querySelectorAll('[data-f]')) { el.value = S[el.dataset.f][+el.dataset.k] || ''; el.oninput = () => { S[el.dataset.f][+el.dataset.k] = el.value; try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){} schedP(); render(); }; }
+  box.innerHTML = `<p class="hint">${T("لكل مبنى استخدامه واشتراطاته. النصيب = % من المساحة القابلة للبناء بعد الارتدادات. آخر مبنى بيتحسب لوحده، فالمباني + الفواصل = 100%. الأدوار من القايمة لحد المسموح لاستخدام كل مبنى.")}</p>` +
+    Array.from({length: nb}, (_, k) => `<div class="brow"><b>${k + 1}</b><select data-k="${k}" data-f="bu">${opts}</select><input data-k="${k}" data-f="bs" type="number" inputmode="decimal" placeholder="${T("النصيب %")}"${k === nb - 1 ? ' readonly' : ''}><select data-k="${k}" data-f="bf"></select></div>` + (k < nb - 1 ? `<div class="brow gaprow"><b></b><span>${T("فاصل")}</span><input class="gp" readonly tabindex="-1"><span></span></div>` : '')).join('') +
+    `<p class="hint" id="splitSum"></p>`;
+  for (const el of box.querySelectorAll('[data-f]')) { el.value = S[el.dataset.f][+el.dataset.k] || ''; el.oninput = el.onchange = () => {
+    const k = +el.dataset.k; S[el.dataset.f][k] = el.value;
+    if (el.dataset.f === 'bs' && k < nb - 1) S.bs[nb - 1] = '';   // آخر مبنى بيتحسب لوحده علشان المجموع يبقى 100%
+    try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){} schedP(); render(); }; }
 }
 const PLOTK = ['tTxt','pm','aA','aF','sN','sE','sS','sW','sSt','sArea','sAng','cTxt','cZone'];
 function readInputs(){
@@ -536,7 +601,7 @@ function thumb(o, I){
 }
 
 function render(){
-  const {info, opts} = generate(); options = opts; lastInfo = info; if (sel >= opts.length) sel = 0;
+  const {info, opts: o0} = generate(), opts = o0.map((o, i) => [o, i]).sort((a, b) => (b[0].ok - a[0].ok) || (a[1] - b[1])).map(x => x[0]); options = opts; lastInfo = info; if (sel >= opts.length) sel = 0;   // المطابق الأول
   const I = info, r = I.r;
   const key = k => (k === 'cov' && I.bonus) ? 'bonus' : k;
   const st = k => SRC[r.src[key(k)] || 'est'].s;
@@ -551,7 +616,22 @@ function render(){
   $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? T(" <b>انت معدّل الاشتراطات دي يدوي.</b>") : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
   $('warn').textContent = r.notAllowed ? T`كود نظام البناء ده مابيسمحش بـ ${r.label}. غيّر الاستخدام أو الكود.` : I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : I.narrowEst ? T`تنبيه: الشارع أقل من ${r.minStreet} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.` : '';
   $('starRow').hidden = S.use !== 'hotel'; $('mixRow').hidden = S.use === 'hotel' || S.use === 'villa' || S.use === 'office';
-  $('floorsHint').textContent = T`فاضي = الحد الأقصى (${I.mf})`;
+  const mfMain = withUse(-1, () => { const r2 = rules(); return maxFloors(r2) || r2.floors[0][1]; });
+  S.floors = floorOpts($('floors'), mfMain, S.floors, T`الأقصى المسموح (${mfMain})`);
+  $('floorsHint').textContent = T`الكود بيسمح لحد ${mfMain} أدوار للاستخدام ده على الشارع ده.`;
+  if (+S.nb > 1) {
+    const nb = +S.nb;
+    document.querySelectorAll('#bldRows select[data-f="bf"]').forEach(el => { const k = +el.dataset.k, mk = withUse(k, () => { const r2 = rules(); return maxFloors(r2) || r2.floors[0][1]; }); S.bf[k] = floorOpts(el, mk, S.bf[k], T`${mk} (الأقصى)`) || ''; });
+    const sp = I.split;
+    if (sp && sp.tot > 0) {
+      const pc = sp.areas.map(a => Math.round(a / sp.tot * 100)), gp = 100 - pc.reduce((a, b) => a + b, 0);
+      gapPct = sp.gapA / sp.tot * 100;
+      document.querySelectorAll('#bldRows input[data-f="bs"]').forEach(el => { const k = +el.dataset.k; if (k === nb - 1) el.value = pc[k]; else el.placeholder = pc[k] + '%'; });
+      const gps = document.querySelectorAll('#bldRows .gp'); gps.forEach((el, i) => el.value = (i === gps.length - 1 ? gp - Math.round(gp / gps.length) * (gps.length - 1) : Math.round(gp / gps.length)) + '%');
+      const parts = []; pc.forEach((v, k) => { parts.push(T`مبنى ${k + 1}: ${v}%`); if (k < nb - 1) parts.push(T`فاصل: ${gps[k] ? gps[k].value : ''}`); });
+      $('splitSum').textContent = parts.join(' + ') + T` = 100% من المساحة القابلة للبناء` + (I.poly && irreg() ? T` (${n0(sp.tot)} م²)` : '') + '.';
+    }
+  }
   $('extraLbl').textContent = T`${S.extra} (${I.baseN + +S.extra} أدوار)`;
   $('utilLbl').textContent = S.util + '%'; $('wingLbl').textContent = S.wing + T(" م"); $('courtLbl').textContent = S.court + '%'; $('fhLbl').textContent = (+S.fh).toFixed(1) + T(" م");
   const vil = S.use === 'villa'; $('trade').disabled = $('extra').disabled = vil;
@@ -562,9 +642,10 @@ function render(){
   $('splitRow').hidden = $('gapRow').hidden = +S.nb <= 1;
   if (+S.nb > 1) $('gapHint').textContent = T`تلقائي = ${f2(gapOf(I))} م (ارتداد الجار ${f2(I.side)} م لكل مبنى من الناحيتين، وأقل حاجة 6 م). الرقم تقديري لأن الاشتراطات المتاحة مابتحددوش.`;
   if (!opts.length && I.useFail) { $('opts').innerHTML = `<p class="empty">${T`الاستخدام ده مش مسموح في كود الأرض: ${I.useFail}. غيّر استخدام المبنى.`}</p>`; $('res').innerHTML=''; draw(null, I); return; }
-  if (!opts.length && I.splitFail) { $('opts').innerHTML = `<p class="empty">${T("الأرض مش مكفية عدد المباني ده بعد الارتدادات والمسافة بينهم. قلّل عدد المباني أو غيّر اتجاه التقسيم.")}</p>`; $('res').innerHTML=''; draw(null, I); return; }
+  if (!opts.length && I.splitFail) { $('opts').innerHTML = `<p class="empty">${I.shareFail ? T("نصيب أحد المباني صغير قوي بعد الفواصل. قلّل نصيب المباني التانية علشان آخر مبنى ياخد مساحة كفاية.") : T("الأرض مش مكفية عدد المباني ده بعد الارتدادات والمسافة بينهم. قلّل عدد المباني أو غيّر اتجاه التقسيم.")}</p>`; $('res').innerHTML=''; draw(null, I); return; }
   if (!opts.length) { $('opts').innerHTML = T("<p class=\"empty\">الأرض صغيرة بعد الارتدادات. كبّر الأبعاد أو قلل الارتدادات.</p>"); $('res').innerHTML=''; draw(null, I); return; }
-  const best = opts.reduce((a,b,i) => b.profit > opts[a].profit ? i : a, 0);
+  // المطابق الأول، و"أعلى ربح" بيتحسب بين المطابق بس
+  const okI = opts.map((o, i) => i).filter(i => opts[i].ok), best = okI.length ? okI.reduce((a, i) => opts[i].profit > opts[a].profit ? i : a, okI[0]) : -1;
   $('opts').innerHTML = opts.map((o,i) => T`<button class="opt${i===sel?' on':''}" data-i="${i}">
       ${thumb(o, I)}<div class="ot"><b>${esc(o.name)}</b>${i===best?T("<em>أعلى ربح</em>"):''}${o.ok?'':T("<em class=\"bad\">مخالف</em>")}</div>
       <div class="om"><span>GFA ${n0(o.gfa)} م²</span><span>${S.use==='villa'?T("فيلا"):S.use==='hotel'?o.units+T(" غرفة"):S.use==='office'?o.cnt.office+T(" مكتب"):o.units+T(" شقة")}</span></div></button>`).join('');
@@ -656,7 +737,7 @@ function saveRules(reset){
 }
 
 /* ============ 3D ============ */
-let scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
+let siteW = 0, siteD = 0, scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
 const view = $('view'), meshes = [], TEX = {};
 const BAY = 3.6;
 function canvasTex(w, h, paint){ const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
@@ -664,7 +745,7 @@ function glass(g, x, y, w, h){ const gr = g.createLinearGradient(x, y, x + w, y 
 // واجهة لكل نوع: bay واحد عرضه 3.6 م ودور واحد
 function facade(kind){
   if (TEX[kind]) return TEX[kind];
-  const wall = {res:'#efe6d6', anx:'#f4eee2', hot:'#e9e4ef', off:'#dfe7ea', ret:'#e8e2da', nb:'#e7e5df'}[kind] || '#eee';
+  const wall = {res:'#e6d5b8', anx:'#efe4cf', hot:'#dcd3e6', off:'#d3e0e5', ret:'#e3d9cb', nb:'#e7e5df'}[kind] || '#eee';
   return TEX[kind] = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = wall; g.fillRect(0, 0, w, h);
     if (kind === 'ret') { glass(g, 10, 60, w - 20, h - 64); g.fillStyle = '#13242e'; g.fillRect(0, 0, w, 50); g.fillStyle = '#d6127e'; g.fillRect(30, 18, w - 60, 14); g.fillStyle = '#c9c2b8'; g.fillRect(w/2 - 3, 60, 6, h - 64); return; }
@@ -680,19 +761,20 @@ function faceMat(kind, rep, color){
   return new THREE.MeshStandardMaterial({map:t, color: color || 0xffffff, roughness:.75, metalness:.05});
 }
 function init3d(){
+  if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;   // الألوان hex تتقري sRGB صح (من غيرها كل حاجة بتطلع باهتة)
   ren = new THREE.WebGLRenderer({antialias:true});
   ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
-  ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
+  ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
   view.appendChild(ren.domElement);
   scene = new THREE.Scene();
   scene.background = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7fb2cf'); gr.addColorStop(.6, '#cfe3ea'); gr.addColorStop(1, '#f1ede2'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   scene.fog = new THREE.Fog(0xe9ece4, 250, 700);
   cam = new THREE.PerspectiveCamera(38, 1, 0.3, 2000);
   ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495;
-  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x9a8f78, 0.75));
-  sun = new THREE.DirectionalLight(0xfff1dc, 1.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x9a8f78, 0.9));
+  sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({color:0xd9dccd, roughness:1}));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({color:0xd3cfbf, roughness:1}));
   g.rotation.x = -Math.PI/2; g.position.y = -0.06; g.receiveShadow = true; scene.add(g);
   const ro = new ResizeObserver(size); ro.observe(view); size();
   (function loop(){ requestAnimationFrame(loop); ctl.update(); ren.render(scene, cam); })();
@@ -704,9 +786,9 @@ function size(){ const w = view.clientWidth, h = view.clientHeight; if (!w || !h
 function mesh(geo, mat, x, y, z, shadow = true){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; grp.add(m); return m; }
 function slab(w, h, d, color, x, y, z, o = {}){ return mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial(Object.assign({color, roughness:.9}, o)), x + w/2, y + h/2, z + d/2, !o.transparent); }
 // كتلة دور بواجهات: +x, -x, top, bottom, +z, -z
-function floorBox(w, h, d, kind, x, y, z){
-  const top = new THREE.MeshStandardMaterial({color:0xd8d2c6, roughness:.95});
-  const mats = [faceMat(kind, d / BAY), faceMat(kind, d / BAY), top, top, faceMat(kind, w / BAY), faceMat(kind, w / BAY)];
+function floorBox(w, h, d, kind, x, y, z, tint){
+  const top = new THREE.MeshStandardMaterial({color:0xc9c0ae, roughness:.95});
+  const mats = [faceMat(kind, d / BAY, tint), faceMat(kind, d / BAY, tint), top, top, faceMat(kind, w / BAY, tint), faceMat(kind, w / BAY, tint)];
   return mesh(new THREE.BoxGeometry(w, h, d), mats, x + w/2, y + h/2, z + d/2);
 }
 function tree(x, z, s = 1){
@@ -723,13 +805,13 @@ function car(x, z, rotY){
 }
 function dashed(pts, color, y = .08){ const g = new THREE.BufferGeometry().setFromPoints(pts.map(([x,z]) => new THREE.Vector3(x, y, z))); const l = new THREE.Line(g, new THREE.LineDashedMaterial({color, dashSize:1, gapSize:.6})); l.computeLineDistances(); grp.add(l); }
 function street(x, z, len, wid, alongX){
-  const asphalt = new THREE.MeshStandardMaterial({color:0x3d4247, roughness:.95}), walk = new THREE.MeshStandardMaterial({color:0xcfcac0, roughness:.9});
+  const asphalt = new THREE.MeshStandardMaterial({color:0x2b3035, roughness:.95}), walk = new THREE.MeshStandardMaterial({color:0xcfcac0, roughness:.9});
   const sw = Math.min(3, wid * 0.15);
   if (alongX) {
-    slab(len, .03, wid - 2*sw, 0x3d4247, x, 0, z + sw); slab(len, .15, sw, 0xcfcac0, x, 0, z); slab(len, .15, sw, 0xcfcac0, x, 0, z + wid - sw);
+    slab(len, .03, wid - 2*sw, 0x2b3035, x, 0, z + sw); slab(len, .15, sw, 0xcfcac0, x, 0, z); slab(len, .15, sw, 0xcfcac0, x, 0, z + wid - sw);
     for (let u = x; u < x + len; u += 6) slab(3, .035, .15, 0xffffff, u, 0, z + wid/2 - .075);
   } else {
-    slab(wid - 2*sw, .03, len, 0x3d4247, x + sw, 0, z); slab(sw, .15, len, 0xcfcac0, x, 0, z); slab(sw, .15, len, 0xcfcac0, x + wid - sw, 0, z);
+    slab(wid - 2*sw, .03, len, 0x2b3035, x + sw, 0, z); slab(sw, .15, len, 0xcfcac0, x, 0, z); slab(sw, .15, len, 0xcfcac0, x + wid - sw, 0, z);
     for (let v = z; v < z + len; v += 6) slab(.15, .035, 3, 0xffffff, x + wid/2 - .075, 0, v);
   }
   return sw;
@@ -743,25 +825,29 @@ function draw(o, I){
   if (!ren) return;
   clear();
   grp = new THREE.Group(); meshes.length = 0;
-  const W = +S.W, D = +S.D, st = +S.street;
-  grp.position.set(-W/2, 0, -D/2); scene.add(grp);
-  // الموقع: أرضية القطعة وحد الارتداد
-  if (I.poly) {
-    const g = new THREE.ShapeGeometry(new THREE.Shape(I.poly.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:0xe9e4d8, roughness:.9, side:THREE.DoubleSide})); m.position.y = .1; m.receiveShadow = true; grp.add(m);
-    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(I.poly.concat([I.poly[0]]).map(([x, z]) => new THREE.Vector3(x, .14, z))), new THREE.LineBasicMaterial({color:0x13242e})); grp.add(ln);
-  } else slab(W, .1, D, 0xe9e4d8, 0, 0, 0);
-  dashed([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0x1b8f96, .13);
-  const sw = street(-60, -st, W + 120, st, true);
-  for (let x = 2; x < W; x += 8) tree(x, -sw/2, .9);
-  if (S.corner) { const s2 = +S.street2; street(-s2, -st, D + st + 40, s2, false); for (let z = 3; z < D; z += 8) tree(-1.2, z, .9); }
-  // مباني الجيران للسياق
+  const st = +S.street, P = I.poly && irreg() ? I.poly : null;
+  // حدود الموقع: للأرض غير المنتظمة بناخد حدود الشكل الحقيقي (مش المستطيل) علشان الشارع والجيران مايدخلوش عليه
+  const X0 = P ? Math.min(...P.map(p => p[0])) : 0, X1 = P ? Math.max(...P.map(p => p[0])) : +S.W, Y1 = P ? Math.max(...P.map(p => p[1])) : +S.D;
+  const W = X1 - X0, D = Y1; siteW = W; siteD = D;
+  grp.position.set(-(X0 + X1) / 2, 0, -D/2); scene.add(grp);
+  // الموقع: أرضية القطعة (لاندسكيب) وحد الارتداد
+  const ground = 0xdfe6cf;
+  if (P) {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: ground, roughness:.95, side:THREE.DoubleSide})); m.position.y = .1; m.receiveShadow = true; grp.add(m);
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.concat([P[0]]).map(([x, z]) => new THREE.Vector3(x, .16, z))), new THREE.LineBasicMaterial({color:0x13242e})); grp.add(ln);
+    const off = insetPoly(I); if (off) dashed(off.concat([off[0]]), 0x1b8f96, .15);
+  } else { slab(W, .1, D, ground, 0, 0, 0); dashed([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0x1b8f96, .13); }
+  const sw = street(X0 - 60, -st, W + 120, st, true);
+  for (let x = X0 + 2; x < X1; x += 8) tree(x, -sw/2, .9);
+  if (S.corner) { const s2 = +S.street2; street(X0 - s2, -st, D + st + 40, s2, false); for (let z = 3; z < D; z += 8) tree(X0 - 1.2, z, .9); }
+  // مباني الجيران للسياق: برا حدود الأرض كلها
   if (showCtx) {
-    const nb = (x, z, w, d, n) => slab(w, n * 3.3, d, 0xe4e1da, x, 0, z, {transparent:true, opacity:.75});
-    const hs = [2, 3, 2, 4, 3];
-    nb(-W*0.9 - 4, 3, W*0.9, D*0.7, hs[0]); nb(W + 4, 3, W*0.9, D*0.7, hs[1]);
-    nb(2, D + 4, W - 4, D*0.6, hs[2]);
-    for (let k = -1; k <= 1; k++) nb(k*(W + 6) + 2, -st - 6 - D*0.6, W - 2, D*0.6, hs[3 + (k & 1)]);
+    const nb = (x, z, w, d, n) => slab(w, n * 3.3, d, 0xe4e1da, x, 0, z, {transparent:true, opacity:.6});
+    const hs = [2, 3, 2, 4, 3], wn = Math.min(W, 40), dn = Math.min(D, 40);
+    nb(X0 - wn - 4, 3, wn, dn * 0.8, hs[0]); nb(X1 + 4, 3, wn, dn * 0.8, hs[1]);
+    nb(X0 + 2, D + 4, Math.max(6, W - 4), dn * 0.6, hs[2]);
+    for (let k = -1; k <= 1; k++) nb(X0 + k*(wn + 6) + 2, -st - 6 - dn*0.6, wn - 2, dn*0.6, hs[3 + (k & 1)]);
   }
   if (o) {
     const total = o.floors.length; $('cut').max = total; if (total !== lastTotal || lastFit !== `${W}x${D}`) { $('cut').value = total; lastTotal = total; }
@@ -769,15 +855,18 @@ function draw(o, I){
     for (let b = 0; b < o.nB; b++) slab(W - .4, 3.1, D - .4, 0x8b979e, .2, -3.3*(b+1), .2, {transparent:true, opacity:.18});
     // مواقف سطحية في الارتداد الأمامي
     if (I.fs >= 5.5) for (let k = 0; k < Math.min(o.surf, o.need); k++) { const x = I.x0 + 1.25 + k * 2.6; if (x > W - 1.5) break; car(x, I.fs / 2, (k % 2) * Math.PI); }
+    // أشجار في الأجزاء المفتوحة جوه الأرض (الأفنية والارتدادات)
+    if (P) { const ok = buildable(Object.assign({}, I, {sb: {fs: 2, side: 1.5, sl: 1.5, rear: 1.5}, win: null})), G = (o.floors[0] || {rects: []}).rects; let nT = 0;
+      for (let z = 4; z < D && nT < 90; z += 7) for (let x = X0 + 3; x < X1 && nT < 90; x += 7) { const xx = x + (z % 2) * 2.5; if (ok(xx, z) && !G.some(([a, b, c, d]) => xx > a - 2 && xx < a + c + 2 && z > b - 2 && z < b + d + 2)) { tree(xx, z, .8); nT++; } } }
     const shown = o.floors.slice(0, cutMax);
     shown.forEach(F => (F.parts || [F]).forEach(f => {
       const kind = f.use === 'anx' ? 'anx' : f.use, h = f.h;
       for (const [x,z,w,d] of f.rects) {
-        const m = floorBox(w, h - .3, d, kind, x, f.elev + .1, z); m.userData = {f}; meshes.push(m);
-        slab(w + .3, .3, d + .3, 0xf3efe6, x - .15, f.elev + h - .2, z - .15);      // البلاطة
+        const m = floorBox(w, h - .3, d, kind, x, f.elev + .1, z, f.i === 0 && kind === 'res' ? 0xcbbd9f : null); m.userData = {f}; meshes.push(m);
+        slab(w + .3, .3, d + .3, 0xe4d9c4, x - .15, f.elev + h - .2, z - .15);      // البلاطة
         // بلكونات للسكني على الواجهة الأمامية
         if ((f.use === 'res') && f.i > 0 && w > 7) for (let u = x + 1; u + 2.8 < x + w - 1; u += BAY * 2) {
-          slab(2.8, .15, 1.2, 0xf3efe6, u, f.elev + .1, z - 1.2);
+          slab(2.8, .15, 1.2, 0xe4d9c4, u, f.elev + .1, z - 1.2);
           slab(2.8, 1.0, .05, 0x9fc3d1, u, f.elev + .25, z - 1.2, {transparent:true, opacity:.45});
         }
         if (f.use === 'ret' || (f.i === 0 && (f.use === 'hot' || f.use === 'off'))) slab(w, .25, 2, 0x13242e, x, f.elev + h - 1.2, z - 2);   // مظلة المحلات
@@ -788,12 +877,12 @@ function draw(o, I){
     if (top && o.blds) {
       // كل مبنى ليه سطح على ارتفاعه
       o.blds.forEach((b, j) => { let t = null; for (const F of shown) for (const p of F.parts) if (p.bld === j) t = p; if (!t) return; const y = t.elev + t.h + .1;
-        for (const [x,z,w,d] of t.rects) { slab(w, 1, .2, 0xf3efe6, x, y, z); slab(w, 1, .2, 0xf3efe6, x, y, z + d - .2); slab(.2, 1, d, 0xf3efe6, x, y, z); slab(.2, 1, d, 0xf3efe6, x + w - .2, y, z); }
-        const c = o.cores[j]; if (c) slab(c[2], 3, c[3], 0xe6dfd2, c[0], y, c[1]); });
+        for (const [x,z,w,d] of t.rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); }
+        const c = o.cores[j]; if (c) slab(c[2], 3, c[3], 0xb9ad97, c[0], y, c[1]); });
     } else if (top) {
       const y = top.elev + top.h + .1;
-      for (const [x,z,w,d] of top.rects) { slab(w, 1, .2, 0xf3efe6, x, y, z); slab(w, 1, .2, 0xf3efe6, x, y, z + d - .2); slab(.2, 1, d, 0xf3efe6, x, y, z); slab(.2, 1, d, 0xf3efe6, x + w - .2, y, z); }
-      for (const [x,z,w,d] of (o.cores || [o.core])) slab(w, 3, d, 0xe6dfd2, x, y, z);
+      for (const [x,z,w,d] of top.rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); }
+      for (const [x,z,w,d] of (o.cores || [o.core])) slab(w, 3, d, 0xb9ad97, x, y, z);
     }
     // الشمس والظل على قد المشروع
     const s = Math.max(W, D) + o.height;
@@ -803,11 +892,12 @@ function draw(o, I){
   const key = `${W}x${D}`; if (key !== lastFit) { lastFit = key; fit(); }
 }
 function fit(kind){
-  const o = options[sel], hgt = o ? o.height : 10, s = Math.max(+S.W, +S.D, 20, hgt * 0.9) / Math.min(1, cam.aspect * 0.9);
+  const o = options[sel], hgt = o ? o.height : 10, s = Math.max(siteW || +S.W, siteD || +S.D, 20, hgt * 0.9) / Math.min(1, cam.aspect * 0.9);
+  if (scene.fog) { scene.fog.near = s * 4; scene.fog.far = s * 12; }   // الضباب على قد المشروع، علشان المجسم مايبانش باهت
   if (kind === 'top') cam.position.set(0, s * 2.4, 0.01);
   else if (kind === 'front') cam.position.set(0, hgt * 0.45, -s * 2.1);
-  else if (kind === 'street') cam.position.set(-s * 0.35, 1.7, -(+S.D)/2 - (+S.street) + 1.5);
-  else cam.position.set(-s * 1.25, s * 0.95, -s * 1.45);
+  else if (kind === 'street') cam.position.set(-s * 0.35, 1.7, -(siteD || +S.D)/2 - (+S.street) + 1.5);
+  else { const k = cam.aspect < 1 ? 0.78 : 1; cam.position.set(-s * 1.05 * k, s * 0.85 * k, -s * 1.2 * k); }
   ctl.target.set(0, kind === 'street' ? hgt * 0.5 : Math.min(hgt * 0.35, 12), 0); ctl.update();
   for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === (kind || '3d'));
 }

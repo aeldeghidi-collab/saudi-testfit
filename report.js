@@ -8,7 +8,7 @@ const A3 = {w:420, h:297}, FR = 10, TB = 86;            // ورقة A3 عرضي�
 const COL = {ink:'#13242e', wall:'#1d2b33', thin:'#55656d', dim:'#a8551b', grid:'#8fa0a8', teal:'#1b8f96', navy:'#0b2830', gold:'#e5c158', street:'#e4e6e8'};
 const WT = {ext:0.25, int:0.15, part:0.10};               // سُمك الحيطان بالمتر
 const SELL = ['u1','u2','u3','room','suite','office','shop','villa','annex','lobby','rest','recep'];
-const SUB_EN = [['حمام','BATH'],['مطبخ','KITCHEN'],['معيشة','LIVING'],['مدخل','ENTRY'],['جلسة','SUITE'],['نوم','BED']];
+const SUB_EN = [['حمام','BATH'],['مطبخ','KITCHEN'],['معيشة','LIVING'],['مدخل','ENTRY'],['جلسة','SUITE'],['نوم','BED'],['سفرة','DINING'],['صالة','HALL'],['ممر','CORR'],['مخزن','STORE'],['غسيل','LAUNDRY']];
 const f1 = v => (Math.round(v * 100) / 100).toString();
 const n0 = v => Math.round(v).toLocaleString('en-US');
 

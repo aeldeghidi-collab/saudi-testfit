@@ -2,6 +2,20 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"نصيب أحد المباني صغير قوي بعد الفواصل. قلّل نصيب المباني التانية علشان آخر مبنى ياخد مساحة كفاية.": ["نصيب أحد المباني صغير جداً بعد الفواصل. قلّل نصيب المباني الأخرى ليحصل المبنى الأخير على مساحة كافية.", "One building's share is too small after the gaps. Lower the other shares so the last building gets enough area."],
+"لكل مبنى استخدامه واشتراطاته. النصيب = % من المساحة القابلة للبناء بعد الارتدادات. آخر مبنى بيتحسب لوحده، فالمباني + الفواصل = 100%. الأدوار من القايمة لحد المسموح لاستخدام كل مبنى.": ["لكل مبنى استخدامه واشتراطاته. النصيب = نسبة من المساحة القابلة للبناء بعد الارتدادات. يُحسب المبنى الأخير تلقائياً، فالمباني مع الفواصل = 100%. الأدوار تُختار من القائمة حتى الحد المسموح لاستخدام كل مبنى.", "Each building has its own use and rules. Share = % of the buildable area after setbacks. The last building is calculated automatically, so buildings + gaps = 100%. Floors are picked from the list, up to the maximum allowed for each building's use."],
+"فاصل": [null, "Gap"],
+"فاصل: {}": [null, "Gap: {}"],
+"مبنى {}: {}%": [null, "Building {}: {}%"],
+" = 100% من المساحة القابلة للبناء": [null, " = 100% of the buildable area"],
+"{} (الأقصى)": ["{} (الحد الأقصى)", "{} (max)"],
+"الأقصى المسموح ({})": ["الحد الأقصى المسموح ({})", "Maximum allowed ({})"],
+"الأقصى المسموح": ["الحد الأقصى المسموح", "Maximum allowed"],
+"الكود بيسمح لحد {} أدوار للاستخدام ده على الشارع ده.": ["يسمح النظام بحد أقصى {} أدوار لهذا الاستخدام على هذا الشارع.", "The code allows up to {} floors for this use on this street."],
+"غسيل": ["غرفة الغسيل", "Laundry"],
+"مخزن": [null, "Storage"],
+"صالة": [null, "Hall"],
+"سفرة": ["غرفة الطعام", "Dining"],
 "يتبع شكل الأرض": [null, "Follows plot shape"],
 "الأرضي بيملا المساحة القابلة للبناء بعد ارتداد كل ضلع، والأدوار العليا شرايح بينها أفنية إضاءة.": ["يملأ الدور الأرضي المساحة القابلة للبناء بعد ارتداد كل ضلع، والأدوار العليا شرائح بينها أفنية إضاءة.", "Ground floor fills the buildable area after each edge's setback; upper floors are strips with light courts between."],
 "أجنحة متوازية": [null, "Parallel wings"],

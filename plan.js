@@ -23,22 +23,6 @@ function mixSeq(mix){
   return seq;
 }
 
-// squarified treemap: بيوزع المساحات جوه مستطيل بأقرب نسب للمربع
-function squarify(items, x, y, w, h){
-  const tot = items.reduce((s, i) => s + i.a, 0) || 1, k = w * h / tot, out = [];
-  let rest = items.map(i => Object.assign({}, i, {s: i.a * k}));
-  while (rest.length) {
-    const side = Math.min(w, h), sum = r => r.reduce((a, b) => a + b.s, 0);
-    const worst = r => { const S2 = sum(r) ** 2, mx = Math.max(...r.map(q => q.s)), mn = Math.min(...r.map(q => q.s)); return Math.max(side * side * mx / S2, S2 / (side * side * mn)); };
-    const row = [rest[0]]; let i = 1;
-    while (i < rest.length && worst(row.concat(rest[i])) <= worst(row)) row.push(rest[i++]);
-    const s = sum(row);
-    if (w >= h) { const cw = s / h; let yy = y; for (const q of row) { const qh = q.s / cw; out.push(Object.assign(q, {r: [x, yy, cw, qh]})); yy += qh; } x += cw; w -= cw; }
-    else { const rh = s / w; let xx = x; for (const q of row) { const qw = q.s / rh; out.push(Object.assign(q, {r: [xx, y, qw, rh]})); xx += qw; } y += rh; h -= rh; }
-    rest = rest.slice(i);
-  }
-  return out;
-}
 // local (u على الطول، v على العمق) ← global
 const toG = (R, hor, u, v, lu, lv) => hor ? [R[0]+u, R[1]+v, lu, lv] : [R[0]+v, R[1]+u, lv, lu];
 
@@ -51,12 +35,21 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
     if (kind === 'ret') return {t:'shop', a:sp.unit};
     const m = ctx.seq[ctx.k++ % ctx.seq.length]; return {t:m.t, a:m.a, beds:m.beds};
   };
-  let u = u0; const placed = [];
-  while (u < u1 - 0.01) {
-    const n = next(); let w = Math.max(sp.minW, n.a / ds);
-    if (u1 - u - w < sp.minW) w = u1 - u;          // آخر وحدة تاخد الباقي
-    placed.push({n, u, w}); u += w;
+  // جزء صغير قوي مايكفيش شقة: بيبقى خدمات (تكييف، كهربا، تخزين) بدل شقة مساحتها غلط
+  if (ctx.mix && !/hotel|off|ret/.test(kind) && L * ds < 0.6 * Math.min(...ctx.mix.map(m => m.a))) { out.push({type:'store', rect: toG(R, hor, u0, v0, L, ds), area: L * ds, label:LBL.store, en:EN.store, sub:[]}); return; }
+  // الوحدات بمساحتها المستهدفة: بنختار العدد اللي يخلي فرق المساحة أقل حاجة، وبنوزع الفرق على الكل بالتساوي
+  const seq = []; let tot = 0;
+  while (tot < L * ds - 0.01 && seq.length < 200) { const n = next(); seq.push(n); tot += Math.max(sp.minW * ds, n.a); }
+  const fitN = k => { const t = seq.slice(0, k).reduce((s2, n) => s2 + Math.max(sp.minW * ds, n.a), 0); return t ? L * ds / t : 9; };
+  let N = seq.length; if (N > 1 && Math.abs(fitN(N - 1) - 1) < Math.abs(fitN(N) - 1)) N--;
+  // لو الفرق لسه أكتر من 10%: نبدّل نوع شقة أو اتنين بنوع تاني من الخليط لحد ما المساحات تقرب من المستهدف
+  if (ctx.mix && ctx.mix.length > 1 && !/hotel|off|ret/.test(kind)) for (let it = 0; it < 3 && Math.abs(fitN(N) - 1) > 0.1; it++) {
+    let best = null;
+    for (let i = 0; i < N; i++) for (const m of ctx.mix) { const old = seq[i]; seq[i] = {t:m.t, a:m.a, beds:m.beds}; const e = Math.abs(fitN(N) - 1); if (!best || e < best[0]) best = [e, i, seq[i]]; seq[i] = old; }
+    if (best && best[0] < Math.abs(fitN(N) - 1)) seq[best[1]] = best[2]; else break;
   }
+  const f = fitN(N), placed = []; let u = u0;
+  for (const n of seq.slice(0, N)) { const w = Math.max(sp.minW * ds, n.a) * f / ds; placed.push({n, u, w}); u += w; }
   for (const {n, u, w} of placed) {
     if (/^u\d$/.test(n.t) && Math.abs(w * ds - n.a) > n.a * 0.25) { const a = w * ds, best = ctx.mix.reduce((b, m) => Math.abs(m.a - a) < Math.abs(b.a - a) ? m : b); n.t = best.t; n.beds = best.beds; }
     const rect = toG(R, hor, u, v0, w, ds), sp2 = {type:n.t, rect, area:w*ds, label:LBL[n.t], en:EN[n.t], sub:[]};
@@ -71,24 +64,43 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
       // الشقة: صف خدمات ناحية الممر (مطبخ + حمامات + مدخل) وصف غرف ناحية الواجهة (معيشة + نوم)،
       // وكل صف بيتقسم بـ squarified treemap علشان نسب الغرف تفضل قريبة من المربع
       const beds = n.beds || 1, A = w * ds, baths = beds >= 2 ? 2 : 1;
-      // صف الخدمات: مقاسات ثابتة معقولة (حمام 1.6 م عرض على الأقل، مطبخ 2.4–4.5 م)، والباقي مدخل
-      const db = Math.max(2.6, Math.min(3.2, ds * 0.35)), df = ds - db;
-      const vB = facadeHigh ? v0 : v0 + df, vF = facadeHigh ? v0 + db : v0;
-      let bw = Array.from({length: baths}, (_, b) => Math.max(1.7, (b ? 4 : 5) / db)), kw = Math.max(2.4, Math.min(4.5, Math.max(7, A * 0.08) / db));
-      if (w - kw - bw.reduce((a, b) => a + b, 0) < 1.2) { if (bw.length > 1) bw.pop(); kw = Math.max(2.1, w - bw.reduce((a, b) => a + b, 0) - 1.2); }
-      let ew = Math.max(0, w - kw - bw.reduce((a, b) => a + b, 0));
-      if (ew < 1.2) { kw += ew; ew = 0; }   // مدخل ضيق قوي بينضم للمطبخ
+      // العمق: صف غرف على الواجهة (df) + ممر داخلي لو الشقة عميقة + صف خدمات ناحية ممر الدور (db)
+      let db, df, dh = 0;
+      if (ds - 3.2 <= 4.8) { db = Math.max(2.6, Math.min(3.2, ds * 0.4)); df = ds - db; }
+      else { db = 3.2; df = 4.6; dh = ds - db - df; }
+      const vB = facadeHigh ? v0 : v0 + ds - db, vH = facadeHigh ? v0 + db : v0 + df, vF = facadeHigh ? v0 + db + dh : v0;
+      // صف الخدمات: مطبخ ~9–10 م²، حمام ~4.5 م² (عرض 1.7 م على الأقل)، والباقي مدخل
+      let bw = Array.from({length: baths}, (_, b) => Math.max(1.7, (b ? 4 : 4.8) / db)), kw = Math.max(2.4, Math.min(4, (beds >= 3 ? 11 : beds === 2 ? 10 : 8) / db));
+      const sumB = () => bw.reduce((x, y) => x + y, 0);
+      if (w - kw - sumB() < 1.4 && bw.length > 1) bw.pop();
+      if (w - kw - sumB() < 1.4) kw = Math.max(2.1, w - sumB() - 1.4);
+      let ew = Math.max(0, w - kw - sumB()), sw = 0;
+      if (ew < 1.2) { kw += ew; ew = 0; }
+      if (ew > 3.6) { sw = ew - 2; ew = 2; }   // صف خدمات طويل: مدخل 2 م والباقي مخزن/غسيل
+
       let uu = u;
       const put = (ww, label) => { if (ww > 0.3) sp2.sub.push({rect: toG(R, hor, uu, vB, ww, db), label}); uu += ww; };
-      put(kw, T("مطبخ")); put(ew, T("مدخل")); for (const x of bw) put(x, T("حمام"));
-      // صف الغرف على الواجهة: treemap علشان النسب تفضل قريبة من المربع
-      const front = [{label:T("معيشة"), a: Math.max(14, A * 0.3)}];
-      for (let b = 0; b < beds; b++) front.push({label:T("نوم ") + (b + 1), a: b ? 11 : 14});
-      const cols = it => { const t = it.reduce((a, b) => a + b.a, 0); let x = u; return it.map(q => { const ww = w * q.a / t, r = Object.assign({}, q, {r: [x, vF, ww, df]}); x += ww; return r; }); };
-      const asp = L => Math.max(...L.map(q => Math.max(q.r[2], q.r[3]) / Math.max(.01, Math.min(q.r[2], q.r[3]))));
-      const cands = [squarify(front, u, vF, w, df), cols(front), squarify(front.slice(1).concat(front[0]), u, vF, w, df), cols(front.slice(1).concat(front[0]))];
-      const best = cands.reduce((a, b) => asp(b) < asp(a) - 0.05 ? b : a);
-      for (const q of best) sp2.sub.push({rect: toG(R, hor, q.r[0], q.r[1], q.r[2], q.r[3]), label: q.label});
+      put(kw, T("مطبخ")); put(ew, T("مدخل")); { const k = Math.max(1, Math.round(sw / 2.8)); for (let i = 0; i < k; i++) put(sw / k, i % 2 ? T("غسيل") : T("مخزن")); } for (const x of bw) put(x, T("حمام"));
+      if (dh > 0.3) sp2.sub.push({rect: toG(R, hor, u, vH, w, dh), label: dh >= 2.4 ? T("صالة") : T("ممر")});
+      const hall = sp2.sub[sp2.sub.length - 1];
+      // صف الواجهة: غرف النوم بمساحتها المستهدفة، والمعيشة بتاخد الباقي (ولو الباقي كبير قوي بنفصل سفرة)
+      const bedA = [[14], [15, 12], [16, 13, 12]][Math.min(3, beds) - 1];
+      let bws = bedA.map(x => x / df), lw = w - bws.reduce((x, y) => x + y, 0);
+      const livMin = Math.max(2.9, (beds >= 2 ? 14 : 12) / df);
+      let livIn = false;
+      let xtra = 0;
+      if (lw < livMin && dh >= 2.4) { livIn = true; if (lw >= 2.4) xtra = lw; else { const k = w / bws.reduce((x, y) => x + y, 0); bws = bws.map(x => x * k); } lw = 0; }   // شقة ضيقة وعميقة: النوم على الواجهة والمعيشة في الصالة
+      else if (lw < livMin) { const k = Math.max(0.6, (w - livMin) / bws.reduce((x, y) => x + y, 0)); bws = bws.map(x => x * k); lw = w - bws.reduce((x, y) => x + y, 0); }
+      const fr = [];
+      if (livIn && dh > 0.3) {   // معيشة في الصالة بنسبة معقولة، والباقي سفرة أو ممر
+        const lv = Math.min(w, dh * 1.7), rest = w - lv, [hx, hz, hw, hd] = hall.rect;
+        hall.label = T("معيشة");
+        if (rest >= 1) { hall.rect = toG(R, hor, u, vH, lv, dh); sp2.sub.push({rect: toG(R, hor, u + lv, vH, rest, dh), label: rest * dh >= 8 && rest >= 2.6 ? T("سفرة") : T("ممر")}); }
+      }
+      if (livIn) {} else if (lw > 2 * df && lw - df * 1.3 >= 2.8) fr.push([T("معيشة"), df * 1.3], [T("سفرة"), lw - df * 1.3]); else fr.push([T("معيشة"), lw]);
+      bws.forEach((x, b2) => fr.push([T("نوم ") + (b2 + 1), x]));
+      if (xtra) fr.push([T("سفرة"), xtra]);
+      let xx = u; for (const [label, ww] of fr) { if (ww > 0.3) sp2.sub.push({rect: toG(R, hor, xx, vF, ww, df), label}); xx += ww; }
     }
     out.push(sp2);
   }
