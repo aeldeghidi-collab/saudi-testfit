@@ -45,11 +45,21 @@ function drawing(spaces, I, opt){
   const top = spaces.map(p => p.rect);
   const fill = p => (Plan.FILL[p.type] || '#eee');
   // الشارع والأرض والارتدادات
-  const stW = Math.min(+I.street || 10, 8);
-  Rc(it, -4, -stW, W + 8, stW, {fill:COL.street, layer:'STREET'});
-  L(it, -4, -stW / 2, W + 4, -stW / 2, {sw:0.18, st:'#fff', dash:[6, 3], layer:'STREET'});
+  const stW = Math.min(+I.street || 10, 8), PG = I.poly && I.poly.length >= 3 ? I.poly : null;
+  const px0 = PG ? Math.min(0, ...PG.map(p => p[0])) : 0, px1 = PG ? Math.max(W, ...PG.map(p => p[0])) : W, pz1 = PG ? Math.max(D, ...PG.map(p => p[1])) : D;
+  Rc(it, px0 - 4, -stW, px1 - px0 + 8, stW, {fill:COL.street, layer:'STREET'});
+  L(it, px0 - 4, -stW / 2, px1 + 4, -stW / 2, {sw:0.18, st:'#fff', dash:[6, 3], layer:'STREET'});
   Tx(it, W / 2, -stW / 2 - 1.2 * k, T`شارع ${I.street} م`, 2.6 * k, {fill:'#5b6b73', en:`STREET ${I.street} m`, layer:'STREET'});
-  Rc(it, 0, 0, W, D, {st:COL.ink, sw:0.35, dash:[8, 2, 1.5, 2], layer:'PLOT'});
+  if (PG) {
+    // حدود الأرض الحقيقية وطول كل ضلع
+    PG.forEach((p, i) => {
+      const q = PG[(i + 1) % PG.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < 0.05) return;
+      L(it, p[0], p[1], q[0], q[1], {st:COL.ink, sw:0.35, dash:[8, 2, 1.5, 2], layer:'PLOT'});
+      const nx = (q[1] - p[1]) / len, nz = -(q[0] - p[0]) / len, sg = i === 0 ? -1 : 1, off = (i === 0 ? 1.2 : 1.6) * k;
+      let ang = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180;
+      Tx(it, (p[0] + q[0]) / 2 + sg * nx * off, (p[1] + q[1]) / 2 + sg * nz * off + 0.7 * k, f1(len) + T(" م"), 2 * k, {fill:COL.ink, rot: Math.abs(ang) < 0.5 ? 0 : ang, en: f1(len) + ' m', layer:'PLOT', w:700});
+    });
+  } else Rc(it, 0, 0, W, D, {st:COL.ink, sw:0.35, dash:[8, 2, 1.5, 2], layer:'PLOT'});
   Rc(it, I.x0, I.z0, I.bw, I.bd, {st:COL.teal, sw:0.18, dash:[3, 2], layer:'SETBACK'});
   // أرضيات الفراغات
   for (const p of spaces) { const [x, z, w, d] = p.rect; Rc(it, x, z, w, d, {fill: p.type === 'core' ? '#e9edef' : fill(p), layer:'A-AREA'}); }
@@ -166,13 +176,20 @@ function drawing(spaces, I, opt){
   const front = spaces.filter(p => Math.abs(p.rect[1] - bz0) < 0.05).map(p => [p.rect[0], p.rect[0] + p.rect[2]]);
   const cuts = [...new Set(front.flat().map(v => +v.toFixed(2)))].sort((a, b) => a - b);
   for (let i = 0; i + 1 < cuts.length; i++) dim(true, chainZ, cuts[i], cuts[i + 1], f1(cuts[i + 1] - cuts[i]));
-  dim(true, D + 3.5 * k, 0, W, f1(W) + T(" م"), -1);
-  dim(false, W + 3.5 * k, 0, D, f1(D) + T(" م"), -1);
-  dim(false, W + 1.4 * k, 0, I.z0, f1(I.z0), -1);
-  dim(true, D + 1.4 * k, 0, bx0, f1(bx0), -1);
-  dim(true, D + 1.4 * k, bx1, W, f1(W - bx1), -1);
-  dim(false, W + 1.4 * k, bz1, D, f1(D - bz1), -1);
-  const ext = {x0: -3.5 * k - 3 * br - 1, z0: -stW - 4 * k, x1: W + 5.5 * k, z1: D + 6 * k + 2 * br + 1};
+  if (PG) {
+    // أرض غير منتظمة: أبعاد المبنى نفسه، والارتداد الأمامي من خط الشارع (أطوال الأضلاع مكتوبة على الحدود)
+    dim(true, bz1 + 3 * k, bx0, bx1, f1(bx1 - bx0) + T(" م"), -1);
+    dim(false, bx1 + 3 * k, bz0, bz1, f1(bz1 - bz0) + T(" م"), -1);
+    dim(false, bx1 + 3 * k, 0, I.z0, f1(I.z0), -1);
+  } else {
+    dim(true, D + 3.5 * k, 0, W, f1(W) + T(" م"), -1);
+    dim(false, W + 3.5 * k, 0, D, f1(D) + T(" م"), -1);
+    dim(false, W + 1.4 * k, 0, I.z0, f1(I.z0), -1);
+    dim(true, D + 1.4 * k, 0, bx0, f1(bx0), -1);
+    dim(true, D + 1.4 * k, bx1, W, f1(W - bx1), -1);
+    dim(false, W + 1.4 * k, bz1, D, f1(D - bz1), -1);
+  }
+  const ext = {x0: Math.min(-3.5 * k - 3 * br - 1, px0 - 4 * k), z0: -stW - 4 * k, x1: Math.max(W + 5.5 * k, px1 + 4 * k), z1: Math.max(D + 6 * k + 2 * br + 1, pz1 + 4 * k)};
   return {items: it.a, ext};
 }
 function enSub(l){ for (const [a, e] of SUB_EN) if (l.includes(a)) return e + (l.match(/\d/) || [''])[0]; return /^[\x00-\x7f]*$/.test(l) ? l : ''; }
@@ -209,9 +226,10 @@ function titleBlock(m){
   // سهم الشمال ومقياس الرسم
   const ny = y1 - 46, nx = x0 + 16;
   it.add({k:'circle', cx:nx, cy:ny, r:7, st:COL.ink, sw:0.25, fill:'#fff'});
-  it.add({k:'poly', pts:[[nx, ny - 9], [nx + 3, ny + 4], [nx, ny + 1.8], [nx - 3, ny + 4]], fill:COL.ink});
-  Tx(it, nx, ny - 10.5, T("ش"), 2.6, {w:700});
-  Tx(it, nx, ny + 12, T("الشمال تقريبي"), 1.8, {fill:'#6b7a80'});
+  const na = (m.north == null ? 0 : m.north) * Math.PI / 180, rt = ([x, y]) => [nx + x * Math.cos(na) - y * Math.sin(na), ny + x * Math.sin(na) + y * Math.cos(na)];
+  it.add({k:'poly', pts:[[0, -9], [3, 4], [0, 1.8], [-3, 4]].map(rt), fill:COL.ink});
+  const nl = rt([0, -11.2]); Tx(it, nl[0], nl[1] + 0.9, T("ش"), 2.6, {w:700});
+  Tx(it, nx, ny + 12.5, m.north == null ? T("الشمال تقريبي") : T("الشمال من بيانات الأرض"), 1.8, {fill:'#6b7a80'});
   const mlen = [50, 25, 20, 10, 5, 2].find(v => v * 1000 / m.scale <= TB - 40) || 1, sbw = mlen * 1000 / m.scale, sx0 = x0 + 34;
   const seg = sbw / 5;
   for (let i = 0; i < 5; i++) Rc(it, sx0 + i * seg, ny - 1, seg, 2, {fill: i % 2 ? '#fff' : COL.ink, st:COL.ink, sw:0.12});
@@ -298,6 +316,7 @@ function dxf(sheets){
       const lay = o.layer || 'A-ANNO';
       if (o.k === 'rect' && (o.st || lay === 'A-WALL' || lay === 'A-AREA')) { const {x, y, w, h} = o; line(lay, x, y, x + w, y); line(lay, x + w, y, x + w, y + h); line(lay, x + w, y + h, x, y + h); line(lay, x, y + h, x, y); }
       else if (o.k === 'line') line(lay, o.x1, o.y1, o.x2, o.y2);
+      else if (o.k === 'poly' && o.st) o.pts.forEach((p, i) => { const q = o.pts[(i + 1) % o.pts.length]; line(lay, p[0], p[1], q[0], q[1]); });
       else if (o.k === 'circle') add('0','CIRCLE','8',lay,'10',N(o.cx + dx),'20',N(-o.cy),'30','0','40',N(o.r));
       else if (o.k === 'arc') { const u = [o.u[0], -o.u[1]], n = [o.n[0], -o.n[1]], cr = u[0] * n[1] - u[1] * n[0], ang = v => (Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) % 360; const [a0, a1] = cr > 0 ? [ang(u), ang(n)] : [ang(n), ang(u)]; add('0','ARC','8',lay,'10',N(o.cx + dx),'20',N(-o.cy),'30','0','40',N(o.r),'50',N(a0),'51',N(a1)); }
       else if (o.k === 'text') { const t = /^[\x20-\x7e]*$/.test(o.t) ? o.t : (o.en || ''); if (t) text(lay, o.x, o.y, o.size, t, o.al, o.rot); }

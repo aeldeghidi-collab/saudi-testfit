@@ -4,7 +4,7 @@
   "private": true,
   "description": "Saudi test-fit app",
   "scripts": {
-    "www": "rm -rf www && mkdir www && cp -r index.html app.js plan.js report.js i18n.js sw.js manifest.webmanifest lib icons www/"
+    "www": "rm -rf www && mkdir www && cp -r index.html app.js plan.js plot.js report.js i18n.js sw.js manifest.webmanifest lib icons www/"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.0",

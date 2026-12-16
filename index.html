@@ -44,7 +44,7 @@ details.sec>summary::after{content:"";margin-inline-start:auto;width:8px;height:
 details.sec[open]>summary::after{transform:rotate(-135deg)}
 details.sec>div{padding:2px 0 14px}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:8px}
-input,select{display:block;width:100%;font-size:16px;min-height:42px;margin-top:3px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+input,select,textarea{display:block;font-family:inherit;width:100%;font-size:16px;min-height:42px;margin-top:3px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
 input[type=checkbox]{display:inline-block;width:18px;min-height:18px;vertical-align:middle;margin:0 0 0 6px;accent-color:var(--acc)}
 input[type=range]{padding:0;background:none;border:0;accent-color:var(--acc);min-height:32px}
 label b{color:var(--ink)}
@@ -52,6 +52,13 @@ label b{color:var(--ink)}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
 .hint{font-size:12.5px;color:var(--mute);margin:2px 0 8px}
 .warn{color:var(--bad);font-weight:600;font-size:13.5px}
+textarea{resize:vertical;font-size:14px;font-family:ui-monospace,monospace}
+input[readonly]{opacity:.75}
+.pprev svg{display:block;width:100%;max-height:230px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin:4px 0 6px}
+.pprev:empty{display:none}
+.pinfo{font-size:13px;color:var(--ink);margin-bottom:8px;display:grid;gap:3px}
+.pinfo .bad{color:var(--bad);font-weight:600}.pinfo .warn2{color:#a8551b}
+#toSides{width:100%;margin-bottom:8px}
 .check{display:flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;min-height:36px}
 .rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:4px 0 10px}
 .rules div{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
@@ -207,7 +214,42 @@ body.home-on .chips{visibility:hidden}
       <div id="map"></div>
       <div class="mapbar"><button type="button" id="mDraw" class="pri">ارسم حدود الأرض</button><button type="button" id="mGps">موقعي</button><button type="button" id="mSat">قمر صناعي</button></div>
       <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط 4 أركان، أول ضلع هو الواجهة.</p>
+      <label>طريقة تحديد حدود الأرض<select id="pm">
+        <option value="rect">الواجهة × العمق</option>
+        <option value="sides">أطوال الأضلاع من الصك</option>
+        <option value="area">المساحة بس</option>
+        <option value="coords">إحداثيات الأركان (كروكي)</option>
+        <option value="file">ملف DXF أو KML</option>
+        <option value="map">رسم على الخريطة</option>
+      </select></label>
+      <div data-pm="area">
+        <div class="two"><label>مساحة الأرض (م²)<input id="aA" type="number" inputmode="decimal"></label><label>طول الواجهة (م)<input id="aF" type="number" inputmode="decimal" placeholder="اختياري"></label></div>
+      </div>
+      <div data-pm="sides">
+        <p class="hint">اكتب الأطوال زي ما هي مكتوبة في الصك.</p>
+        <div class="two"><label>شمالاً (م)<input id="sN" type="number" inputmode="decimal"></label><label>جنوباً (م)<input id="sS" type="number" inputmode="decimal"></label></div>
+        <div class="two"><label>شرقاً (م)<input id="sE" type="number" inputmode="decimal"></label><label>غرباً (م)<input id="sW" type="number" inputmode="decimal"></label></div>
+        <div class="two"><label>الشارع على ضلع<select id="sSt"><option value="N">الشمال</option><option value="E">الشرق</option><option value="S">الجنوب</option><option value="W">الغرب</option></select></label><label>المساحة في الصك (م²)<input id="sArea" type="number" inputmode="decimal" placeholder="اختياري"></label></div>
+        <label>زاوية الركن الجنوبي الغربي (°)<input id="sAng" type="number" inputmode="decimal"><span class="hint">بتتستخدم بس لو المساحة فاضية. 90 يعني الركن قايم.</span></label>
+      </div>
+      <div data-pm="coords">
+        <label>إحداثيات الأركان بالترتيب، كل ركن في سطر<textarea id="cTxt" rows="5" dir="ltr" placeholder="E N أو lat, lng"></textarea></label>
+        <label>نطاق UTM<select id="cZone"><option value="auto">تلقائي حسب المدينة</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option></select></label>
+        <p class="hint">بيقبل إحداثيات UTM (شرقي وشمالي) من الكروكي، أو خطوط عرض وطول. ممكن تلصقها من Excel على طول.</p>
+      </div>
+      <div data-pm="file">
+        <label>ملف حدود الأرض<input id="pFile" type="file" accept=".dxf,.kml,application/vnd.google-earth.kml+xml"></label>
+        <label id="fCandRow">الحدود المقفولة في الملف<select id="fCand"></select></label>
+        <p class="hint">DXF من المساح (polyline مقفولة) أو KML من Google Earth. لو الإحداثيات UTM الموقع بيتحط لوحده.</p>
+      </div>
+      <div data-pm="map">
+        <button type="button" id="toSides">صحّح الأطوال من الصك</button>
+      </div>
+      <label id="frontRow">الضلع اللي على الشارع<select id="front"></select></label>
+      <div class="pprev" id="pPrev"></div>
+      <div class="pinfo" id="pInfo"></div>
       <div class="two"><label>الواجهة (م)<input id="W" type="number" inputmode="decimal" min="5"></label><label>العمق (م)<input id="D" type="number" inputmode="decimal" min="5"></label></div>
+      <p class="hint" id="wdHint">ده أكبر مستطيل جوه الأرض لازق في الشارع، والتصميم بيتعمل عليه.</p>
       <div class="two"><label>عرض الشارع (م)<input id="street" type="number" inputmode="decimal"></label><label>شارع جانبي (م)<input id="street2" type="number" inputmode="decimal"></label></div>
       <label class="check"><input id="corner" type="checkbox">قطعة زاوية على شارعين</label>
       <label>الحي / المخطط / القطعة<input id="district" placeholder="مثال: حي النرجس، مخطط 3000، قطعة 12"></label>
@@ -286,6 +328,7 @@ body.home-on .chips{visibility:hidden}
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="i18n.js"></script>
 <script src="plan.js"></script>
+<script src="plot.js"></script>
 <script src="report.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>

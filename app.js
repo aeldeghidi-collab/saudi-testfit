@@ -137,7 +137,7 @@ const USE = {
 
 /* ============ الحالة ============ */
 const $ = id => document.getElementById(id);
-const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'m111', lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
+const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'m111', rawMap:null, rawFile:null, pm:'rect', aA:'', aF:'', sN:'', sE:'', sS:'', sW:'', sSt:'S', sArea:'', sAng:90, cTxt:'', cZone:'auto', front:0, raw:null, shape:null, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
 let S = clone(DEF);
 try { const s = JSON.parse(localStorage.getItem('tf-state')||'null'); if (s) S = Object.assign(S, s); } catch(e){}
 let options = [], sel = 0, lastInfo = null;
@@ -165,7 +165,7 @@ const area = rs => rs.reduce((a,[,,w,d]) => a + w*d, 0);
 function ring(x,z,w,d,cw,cd){ const t=(d-cd)/2, s=(w-cw)/2; return [[x,z,w,t],[x,z+d-t,w,t],[x,z+t,s,cd],[x+w-s,z+t,s,cd]]; }
 
 function generate(){
-  const r = rules(), W = +S.W, D = +S.D, plot = W*D, util = Math.min(1, Math.max(0.3, S.util/100));
+  const r = rules(), W = +S.W, D = +S.D, plot = plotArea(), util = Math.min(1, Math.max(0.3, S.util/100));
   const mf = maxFloors(r), baseN = S.floors > 0 ? +S.floors : (mf || r.floors[0][1]);
   const bonus = bonusOk(r) && baseN > (tier(r)||[0,0])[1];
   if (bonus) { const B = bonusOf(r); r.cov = r.covG = Math.min(r.cov, B.cov); if (B.side) { r.side = Math.max(r.side, B.side); r.side6 = Math.max(r.side6, B.side); } }   // الأدوار الزيادة بشرط نسبة بناء أقل وارتداد جار أكبر
@@ -186,7 +186,7 @@ function generate(){
   const cap = trade && nF > 1 ? Math.min(capStd, (budget - capG) / (nF - 1)) : capStd;
   const tMax = (tier(r)||[])[3];   // أقصى أدوار بمعامل البناء لو النظام محدده (جدة)
   const allowedN = trade ? Math.max(mf, tMax ? Math.min(tMax, 60) : nMaxH) : mf;
-  const info = {r, plot, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: (+S.street < r.minStreet && !minEst(r)) || !!r.notAllowed, narrowEst: +S.street < r.minStreet && minEst(r)};
+  const info = {r, plot, poly: polyLocal(), north: S.pm !== 'rect' && S.shape ? S.shape.north : null, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: (+S.street < r.minStreet && !minEst(r)) || !!r.notAllowed, narrowEst: +S.street < r.minStreet && minEst(r)};
   if (bw < 6 || bd < 6 || r.notAllowed) return {info, opts:[]};
   const G = shapes(info, capG), U = shapes(info, cap), out = [];
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
@@ -317,7 +317,7 @@ function build(o, I){
     ...(r.tod ? [{t:T("ارتدادات الأدوار العليا (T5.3)"), ok:true, v: T("من الدور التالت للسادس: أمامي 5.5–7.5 م وخلفي 7.5 م. السابع والتامن: 7.5 م من كل ناحية وخلفي 11.5 م. المجسم مش بيرسم التدرج ده.")},
                  {t:T("أقل عدد أدوار (T5.3)"), ok: I.nF >= 4, v: T`${I.nF} من 4 على الأقل`}] : []),
     ...(r.minPlot ? [{t:T("أقل مساحة أرض"), ok: I.plot >= r.minPlot, v: T`${n0(I.plot)} من ${r.minPlot} م²`}] : []),
-    ...(r.minFront ? [{t:T("أقل واجهة"), ok: +S.W >= r.minFront, v: T`${S.W} من ${r.minFront} م`}] : []),
+    ...(r.minFront ? [{t:T("أقل واجهة"), ok: frontLen() >= r.minFront - 0.01, v: T`${f2(frontLen())} من ${r.minFront} م`}] : []),
     {t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
   ];
   return Object.assign({}, o, {floors, foot, gfa, by, nsa, units, rooms, cnt, mix, lifts, core, shops, need, surf, perB, nB, bArea, cost, landC, rev, profit, height: elev, far: gfa/I.plot, typMax, checks, ok: checks.every(c => c.ok)});
@@ -343,20 +343,26 @@ function fillInputs(){
   $('use').innerHTML = Object.entries(BASE).map(([k,u]) => `<option value="${k}">${u.label}</option>`).join('');
   for (const k of ['city','use','lat','lng','district', ...['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff','pHot','star']]) $(k).value = S[k];
   $('corner').checked = S.corner; $('trade').checked = S.trade;
+  for (const k of PLOTK) $(k).value = S[k] == null ? '' : S[k];
+  plotUI();
 }
+const PLOTK = ['pm','aA','aF','sN','sE','sS','sW','sSt','sArea','sAng','cTxt','cZone'];
 function readInputs(){
   const pc = S.city;
   for (const k of ['city','use','lat','lng','district','zone']) S[k] = $(k).value;
   if (pc !== S.city) fillZones();
   for (const k of ['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff','pHot','star']) S[k] = Math.max(0, parseFloat($(k).value) || 0);
   S.corner = $('corner').checked; S.trade = $('trade').checked;
+  for (const k of PLOTK) S[k] = $(k).value;
+  if (S.shape && S.pm !== 'rect') { S.W = S.shape.W; S.D = S.shape.D; }
   try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
 }
 
 function thumb(o, I){
   const W = +S.W, D = +S.D, top = o.floors.filter(f => f.use !== 'anx').slice(-1)[0];
   const r = (rs, c, op) => rs.map(([x,z,w,d]) => `<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="${c}" fill-opacity="${op}"/>`).join('');
-  return `<svg viewBox="-1 -1 ${W+2} ${D+2}" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="${W}" height="${D}" class="pl"/>
+  const P = I.poly, xs = P ? P.map(p => p[0]) : [0, W], ys = P ? P.map(p => p[1]) : [0, D], bx = Math.min(...xs) - 1, by = Math.min(...ys) - 1, bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1;
+  return `<svg viewBox="${bx} ${by} ${bw} ${bh}" preserveAspectRatio="xMidYMid meet">${P ? `<polygon points="${P.map(p => p.join(',')).join(' ')}" class="pl"/>` : `<rect x="0" y="0" width="${W}" height="${D}" class="pl"/>`}
     <rect x="${I.x0}" y="${I.z0}" width="${I.bw}" height="${I.bd}" class="sb"/>${r((o.floors[0]||{rects:[]}).rects,'#2fb3b5',.45)}${top ? r(top.rects,'#0b2830',.8) : ''}</svg>`;
 }
 
@@ -395,7 +401,7 @@ function render(){
   draw(opts[sel], I);
   renderPlan();
   const o = opts[sel];
-  $('chips').innerHTML = [CITIES[S.city].name, BASE[S.use].label, T`${S.W}×${S.D} م`, T`شارع ${S.street} م`, T`${o.floors.length} أدوار`, T`${n0(o.gfa)} م² GFA`].map(t => `<span>${esc(t)}</span>`).join('');
+  $('chips').innerHTML = [CITIES[S.city].name, BASE[S.use].label, irreg() ? T`${n0(plotArea())} م²` : T`${S.W}×${S.D} م`, T`شارع ${S.street} م`, T`${o.floors.length} أدوار`, T`${n0(o.gfa)} م² GFA`].map(t => `<span>${esc(t)}</span>`).join('');
 }
 
 function results(o, I){
@@ -439,7 +445,7 @@ function summaryText(){
   const o = options[sel]; if (!o) return '';
   const I = generate().info;
   return [T`دراسة Test-fit — ${CITIES[S.city].name} — ${BASE[S.use].label}`, T`الموقع: ${S.district || '-'} (${S.lat}, ${S.lng})`,
-    T`الأرض: ${S.W}×${S.D} م = ${n0(I.plot)} م² — شارع ${S.street} م${S.corner ? T(" + شارع جانبي ") + S.street2 + T(" م") : ''}`,
+    (irreg() ? T`الأرض: غير منتظمة ${n0(I.plot)} م² (التصميم على مستطيل ${S.W}×${S.D} م)` : T`الأرض: ${S.W}×${S.D} م = ${n0(I.plot)} م²`) + T` — شارع ${S.street} م${S.corner ? T(" + شارع جانبي ") + S.street2 + T(" م") : ''}`,
     T`الخيار: ${o.name}`, T`الأدوار: ${I.nF}${I.r.annex ? T(" + ملحق") : ''} — الارتفاع ${o.height.toFixed(1)} م`,
     T`GFA: ${n0(o.gfa)} م² — NSA: ${n0(o.nsa.res+o.nsa.ret+o.nsa.off+o.nsa.hot)} م² — FAR ${o.far.toFixed(2)}`,
     T`الوحدات: ${o.units} — مواقف مطلوبة ${o.need} — بدرومات ${o.nB}`,
@@ -560,7 +566,11 @@ function draw(o, I){
   const W = +S.W, D = +S.D, st = +S.street;
   grp.position.set(-W/2, 0, -D/2); scene.add(grp);
   // الموقع: أرضية القطعة وحد الارتداد
-  slab(W, .1, D, 0xe9e4d8, 0, 0, 0);
+  if (I.poly) {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(I.poly.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:0xe9e4d8, roughness:.9, side:THREE.DoubleSide})); m.position.y = .1; m.receiveShadow = true; grp.add(m);
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(I.poly.concat([I.poly[0]]).map(([x, z]) => new THREE.Vector3(x, .14, z))), new THREE.LineBasicMaterial({color:0x13242e})); grp.add(ln);
+  } else slab(W, .1, D, 0xe9e4d8, 0, 0, 0);
   dashed([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0x1b8f96, .13);
   const sw = street(-60, -st, W + 120, st, true);
   for (let x = 2; x < W; x += 8) tree(x, -sw/2, .9);
@@ -650,7 +660,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 function sheetMeta(o, f, k){
   const c = {}; for (const sp of f.spaces) if (sp.type !== 'corr') c[sp.type] = sp.label;
   const zn = CITIES[S.city].zones && (CITIES[S.city].zones[S.zone] || {}).name;
-  return {rtl: LANG !== 'en', rooms: $('planRooms').checked, project: T`${CITIES[S.city].name} — ${S.district || T("قطعة")} — ${S.W}×${S.D} م`,
+  return {rtl: LANG !== 'en', north: lastInfo && lastInfo.north, rooms: $('planRooms').checked, project: irreg() ? T`${CITIES[S.city].name} — ${S.district || T("قطعة")} — ${n0(plotArea())} م²` : T`${CITIES[S.city].name} — ${S.district || T("قطعة")} — ${S.W}×${S.D} م`,
     site: `${(+S.lat).toFixed(5)}, ${(+S.lng).toFixed(5)} — ${T("شارع")} ${S.street} ${T("م")}`, use: BASE[S.use].label + (zn ? ' — ' + zn : ''),
     title: `${fname(f)} — ${o.name}`, area: n0(f.a) + T(" م²") + (f.units ? T` — ${f.units} وحدة` : ''), no: String(101 + k), date: today(), legend: Object.entries(c)};
 }
@@ -705,7 +715,7 @@ async function reportPdf(){
   newPage();
   R.text(T("تقرير دراسة الأرض"), R.xs(), 42, 9, {w:700, c:COL_NAVY});
   R.text(T`${CITIES[S.city].name} — ${BASE[S.use].label}${zn ? ' — ' + zn : ''}`, R.xs(), 52, 4.6, {c:'#33434b'});
-  R.text(T`${S.district || T("قطعة")} — ${S.W}×${S.D} م (${n0(I.plot)} م²) — شارع ${S.street} م — ${today()}`, R.xs(), 59, 3.4, {c:'#6b7a80'});
+  R.text(irreg() ? T`${S.district || T("قطعة")} — أرض غير منتظمة (${n0(I.plot)} م²) — شارع ${S.street} م — ${today()}` : T`${S.district || T("قطعة")} — ${S.W}×${S.D} م (${n0(I.plot)} م²) — شارع ${S.street} م — ${today()}`, R.xs(), 59, 3.4, {c:'#6b7a80'});
   R.y = 66;
   const s0 = snap3d(o); if (s0) R.image(s0, 105, T`المجسم — ${o.name}`);
   R.kpis([[T("مساحة الأرض"), n0(I.plot) + T(" م²")], [T("إجمالي البناء"), n0(o.gfa) + T(" م²")], [T("المساحة الصافية"), n0(nsa) + T(" م²")], [T("الأدوار"), I.nF + (o.floors.some(f => f.use === 'anx') ? T(" + ملحق") : '')],
@@ -715,7 +725,7 @@ async function reportPdf(){
   newPage();
   R.h2(T("مدخلات الأرض"));
   R.table(null, [[T("المدينة"), CITIES[S.city].name], ...(zn ? [[CITIES[S.city].zoneLabel || T("نطاق القطعة"), zn]] : []), [T("الاستخدام"), BASE[S.use].label], [T("الحي"), S.district || '—'],
-    [T("الأبعاد"), T`${S.W} × ${S.D} م`], [T("المساحة"), n0(I.plot) + T(" م²")], [T("عرض الشارع"), S.street + T(" م") + (S.corner ? T(" + شارع جانبي ") + S.street2 + T(" م") : '')], [T("الإحداثيات"), `${S.lat}, ${S.lng}`],
+    ...plotRows(I), [T("عرض الشارع"), S.street + T(" م") + (S.corner ? T(" + شارع جانبي ") + S.street2 + T(" م") : '')], [T("الإحداثيات"), `${S.lat}, ${S.lng}`],
     ...(S.use === 'hotel' ? [[T("تصنيف الفندق"), S.star + T(" نجوم")]] : [])], [{w:.35, al:'s'}, {w:.65, al:'s'}], {bold0:true});
   R.h2(T("الاشتراطات المطبقة"));
   const key = k => (k === 'cov' && I.bonus) ? 'bonus' : k, src = k => SRC[r.src[key(k)] || 'est'] || SRC.est;
@@ -752,6 +762,15 @@ async function reportPdf(){
   await Out.save(fileBase() + '-report.pdf', await Out.pdfFrom(R.pages));
 }
 const COL_NAVY = '#0b2830';
+const PM_N = {rect:"الواجهة × العمق", sides:"أطوال الأضلاع من الصك", area:"المساحة بس", coords:"إحداثيات الأركان (كروكي)", file:"ملف DXF أو KML", map:"رسم على الخريطة"};
+function plotRows(I){
+  const sh = S.pm !== 'rect' && S.shape, rows = [[T("طريقة تحديد الحدود"), T(PM_N[S.pm] || PM_N.rect)]];
+  if (!sh) return rows.concat([[T("الأبعاد"), T`${S.W} × ${S.D} م`], [T("المساحة"), n0(I.plot) + T(" م²")]]);
+  rows.push([T("المساحة"), n0(I.plot) + T(" م²")]);
+  if (S.pm !== 'area') rows.push([T("أطوال الأضلاع"), sh.edges.map(f2).join(' / ') + T(" م") + T(" (أولها الواجهة)")]);
+  rows.push([T("المستطيل المستخدم في التصميم"), T`${S.W} × ${S.D} م`]);
+  return rows;
+}
 function parkTxt(r){ const p = r.park || {}, a = []; if (p.unit) a.push(T`${p.unit} لكل وحدة`); if (p.small) a.push(T`(1 لو الأرض ≤ ${p.small} م²)`); if (p.retail) a.push(T`1 لكل ${p.retail} م² تجاري`); if (p.office) a.push(T`1 لكل ${p.office} م² مكاتب`); if (p.room === 'star') a.push(T("حسب تصنيف الفندق")); else if (p.room) a.push(T`${p.room} لكل غرفة`); return a.join('، ') || '—'; }
 
 /* ============ الخريطة ============ */
@@ -763,18 +782,17 @@ function initMap(){
   osmL = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap'}).addTo(map);
   satL = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Imagery &copy; Esri'});
   mk = L.marker(c).addTo(map);
-  if (S.poly) polyL = L.polygon(S.poly, {color:'#1b8f96', weight:2}).addTo(map);
   map.on('click', e => drawing ? addPt(e.latlng) : setLoc(e.latlng));
 }
 const CITY_C = {riyadh:[24.7136,46.6753], jeddah:[21.5433,39.1728], madinah:[24.4672,39.6111]};
-function setLoc(ll){
+function setLoc(ll, quiet){
   S.lat = ll.lat.toFixed(6); S.lng = ll.lng.toFixed(6); $('lat').value = S.lat; $('lng').value = S.lng;
   mk.setLatLng(ll); readInputs();
   // المدينة بتتحدد لوحدها من الموقع لو القطعة جوه نطاق 120 كم من مركزها
   let best = null, bd = 120000;
   for (const k in CITY_C) { const d = map.distance(ll, L.latLng(CITY_C[k])); if (d < bd) { bd = d; best = k; } }
   if (best && best !== S.city) { S.city = best; $('city').value = best; fillZones(); readInputs(); $('mHint').textContent = T`الاشتراطات اتغيرت لـ ${CITIES[best].name} حسب الموقع.`; }
-  render();
+  if (!quiet) render();
 }
 function addPt(ll){
   pts.push([ll.lat, ll.lng]);
@@ -782,20 +800,110 @@ function addPt(ll){
   polyL = (pts.length < 3 ? L.polyline(pts, {color:'#1b8f96', weight:3}) : L.polygon(pts, {color:'#1b8f96', weight:2})).addTo(map);
   $('mHint').textContent = T`ركن ${pts.length} من 4`;
   if (pts.length === 4) {
-    const d = (a, b) => map.distance(L.latLng(pts[a]), L.latLng(pts[b]));
-    $('W').value = (d(0,1)).toFixed(1);
-    $('D').value = ((d(1,2) + d(3,0)) / 2).toFixed(1);
-    S.poly = pts.slice(); drawing = false; $('mDraw').classList.remove('on');
-    const cLat = pts.reduce((a,p) => a + p[0], 0) / 4, cLng = pts.reduce((a,p) => a + p[1], 0) / 4;
-    $('mHint').textContent = T`الواجهة ${$('W').value} م والعمق ${$('D').value} م. عدّلهم يدوي لو محتاج.`;
-    setLoc(L.latLng(cLat, cLng));
+    drawing = false; $('mDraw').classList.remove('on');
+    S.pm = 'map'; S.rawMap = {ll: pts.slice(), xy: Plot.llToXY(pts)}; S.front = 0; $('pm').value = 'map';
+    $('mHint').textContent = T("اتحددت. الأطوال تحت، ولو عندك الصك صحّحها من زرار \"صحّح الأطوال من الصك\".");
+    plotChanged();
   }
+}
+/* ============ حدود الأرض: طرق الإدخال ============ */
+const UTMZ = {riyadh:38, jeddah:37, madinah:37};
+const SIDE_N = {N:"شمال", E:"شرق", S:"جنوب", W:"غرب"};
+let fileCands = null;
+const irreg = () => S.pm !== 'rect' && S.shape && Math.abs(S.shape.area - S.W * S.D) > 1;
+const polyLocal = () => S.pm !== 'rect' && S.shape ? S.shape.P.map(([x, y]) => [x - S.shape.x0, y]) : null;
+const plotArea = () => S.pm !== 'rect' && S.shape ? S.shape.area : +S.W * +S.D;
+const frontLen = () => S.pm !== 'rect' && S.shape ? S.shape.edges[0] : +S.W;
+const f2 = v => (Math.round(v * 100) / 100).toString();
+function shapeNow(){
+  const m = S.pm;
+  if (m === 'rect') return null;
+  if (m === 'area') {
+    const A = +S.aA; if (!(A >= 20)) return {err:'area'};
+    const F = +S.aF > 0 ? +S.aF : Math.sqrt(A), Dd = A / F;
+    const sh = Plot.shapeFromXY([[0,0],[F,0],[F,Dd],[0,Dd]], 0, false); if (sh.err) return sh;
+    sh.area = A; sh.est = true; return sh;
+  }
+  if (m === 'sides') return Plot.fromSides([+S.sS, +S.sE, +S.sN, +S.sW], S.sSt, {area: +S.sArea, angle: +S.sAng});
+  S.raw = m === 'map' ? S.rawMap : m === 'file' ? S.rawFile : null;
+  if (m === 'coords') {
+    if (!S.cTxt.trim()) return {err:'empty'};
+    const c = Plot.parseCoords(S.cTxt); if (c.err) return c;
+    if (c.kind === 'll') S.raw = {ll: c.ll, xy: Plot.llToXY(c.ll)};
+    else { const z = +S.cZone || UTMZ[S.city] || 38; S.raw = {xy: c.en, ll: c.en.map(([e, n]) => Plot.utmToLL(e, n, z))}; }
+  }
+  if (!S.raw) return {err: m === 'file' ? 'nofile' : m === 'map' ? 'nomap' : 'empty'};
+  if (S.front >= S.raw.xy.length) S.front = 0;
+  return Plot.shapeFromXY(S.raw.xy, S.front, !!S.raw.ll);
+}
+const PERR = {area:"اكتب مساحة الأرض.", sides:"الأطوال دي مش بتقفل شكل رباعي. راجعها.", pts:"محتاج 3 أركان على الأقل.", small:"المساحة صغيرة قوي، راجع الأرقام.", range:"الأرقام مش شبه إحداثيات UTM ولا خطوط طول وعرض.", empty:"اكتب إحداثيات الأركان.", nofile:"اختار ملف DXF أو KML.", nomap:"اضغط \"ارسم حدود الأرض\" وحدد 4 أركان على الخريطة.", nopoly:"مش لاقي حدود مقفولة في الملف."};
+// بيتنده بعد أي تغيير في بيانات الأرض: يحسب الشكل ويحدّث الواجهة والخريطة
+function plotChanged(o = {}){
+  const sh = shapeNow();
+  S.shape = sh && !sh.err ? sh : null;
+  if (S.shape) { S.W = S.shape.W; S.D = S.shape.D; $('W').value = S.W; $('D').value = S.D; }
+  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
+  plotUI(sh && sh.err);
+  if (map) {
+    if (polyL && !drawing) { map.removeLayer(polyL); polyL = null; }
+    if (S.shape && S.raw && S.raw.ll && (S.pm === 'coords' || S.pm === 'file' || S.pm === 'map')) {
+      polyL = L.polygon(S.raw.ll, {color:'#1b8f96', weight:2}).addTo(map);
+      if (!o.init) { const c = polyL.getBounds().getCenter(); map.fitBounds(polyL.getBounds(), {maxZoom:19, padding:[20, 20]}); setLoc(c, true); }
+    }
+  }
+  if (!o.init) render();
+}
+function plotUI(err){
+  const m = S.pm, sh = S.shape;
+  for (const el of document.querySelectorAll('[data-pm]')) el.hidden = !el.dataset.pm.split(' ').includes(m);
+  $('W').readOnly = $('D').readOnly = m !== 'rect';
+  $('wdHint').hidden = m === 'rect';
+  // الضلع اللي على الشارع (للمضلعات)
+  const fr = (m === 'coords' || m === 'file' || m === 'map') && sh;
+  $('frontRow').hidden = !fr;
+  if (fr) { const n = S.raw.xy.length, L0 = Plot.edges(S.raw.xy); $('front').innerHTML = Array.from({length:n}, (_, i) => `<option value="${i}">${T`الضلع ${i + 1}–${(i + 1) % n + 1} (${f2(L0[i])} م)`}</option>`).join(''); $('front').value = S.front; }
+  $('fCandRow').hidden = !(m === 'file' && fileCands && fileCands.length > 1);
+  $('toSides').hidden = !(m === 'map' && sh && S.raw && S.raw.xy.length === 4);
+  if (err) { $('pPrev').innerHTML = ''; $('pInfo').innerHTML = `<span class="bad">${T(PERR[err] || PERR.empty)}</span>`; return; }
+  if (!sh) { $('pPrev').innerHTML = ''; $('pInfo').innerHTML = ''; return; }
+  $('pPrev').innerHTML = Plot.preview(sh, {street: T("الشارع"), n: T("ش")});
+  const use = sh.W * sh.D, lines = [T`مساحة الأرض: <b>${n0(sh.area)} م²</b>`, T`المستطيل المستخدم في التصميم: <b>${S.W} × ${S.D} م</b> (${pct(use / sh.area)} من الأرض)`];
+  if (sh.n > 3 && m !== 'area') lines.push(T`الزوايا: ${sh.angles.map(a => Math.round(a) + '°').join(LANG === 'en' ? ', ' : '، ')}`);
+  if (m === 'sides' && sh.note === 'area') lines.push(`<span class="bad">${T("المساحة المكتوبة مش ممكنة بالأطوال دي. استخدمت أقرب شكل ليها، راجع الصك.")}</span>`);
+  if (m === 'sides' && +S.sArea > 0 && !sh.note) lines.push(T`الشكل اتظبط على مساحة الصك (زاوية الركن الجنوبي الغربي ${Math.round(sh.sw)}°).`);
+  if (m === 'area') lines.push(`<span class="warn2">${T("مفترضين الأرض مستطيلة. لو عندك الأطوال استخدم \"أطوال الأضلاع من الصك\".")}</span>`);
+  if (use / sh.area < 0.9 && m !== 'area') lines.push(`<span class="warn2">${T("الأرض مش مستطيلة: المبنى بيتصمم جوه أكبر مستطيل، والنسب (التغطية ومعامل البناء) بتتحسب على مساحة الأرض الكاملة.")}</span>`);
+  if (m === 'coords' && S.raw && S.raw.ll) lines.push(T("الموقع على الخريطة اتحط من الإحداثيات."));
+  $('pInfo').innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+}
+async function readPlotFile(f){
+  const txt = await f.text(), kml = /\.kml$/i.test(f.name) || /<kml/i.test(txt.slice(0, 500));
+  const r = kml ? Plot.parseKML(txt) : Plot.parseDXF(txt);
+  if (r.err) { fileCands = null; S.rawFile = null; S.shape = null; plotUI(r.err); return; }
+  const z = UTMZ[S.city] || 38;
+  fileCands = r.cands.map(c => kml ? {ll: c.ll, xy: Plot.llToXY(c.ll), area: c.area} : {xy: c.pts, ll: c.utm ? c.pts.map(([e, n]) => Plot.utmToLL(e, n, z)) : null, area: c.area});
+  $('fCand').innerHTML = fileCands.map((c, i) => `<option value="${i}">${T`حدود ${i + 1}: ${n0(c.area)} م² (${c.xy.length} أركان)`}</option>`).join('');
+  S.rawFile = fileCands[0]; S.front = 0; plotChanged();
+}
+function toSidesMode(){
+  if (!S.raw || S.raw.xy.length !== 4) return;
+  const o = Plot.toSides(S.raw.xy, S.front); if (!o) return;
+  Object.assign(S, {sN: o.N, sE: o.E, sS: o.S, sW: o.W, sSt: o.street, sArea: '', sAng: o.ang, pm: 'sides'});
+  for (const k of ['sN','sE','sS','sW','sSt','sArea','sAng','pm']) $(k).value = S[k];
+  plotChanged();
 }
 function syncMap(){ if (!map) return; const ll = [parseFloat(S.lat), parseFloat(S.lng)]; if (ll.every(isFinite)) { mk.setLatLng(ll); } }
 
 /* ============ ربط الأحداث ============ */
 fillInputs();
-for (const el of document.querySelectorAll('#inputs input, #inputs select')) el.addEventListener('input', () => { readInputs(); render(); if (el.id === 'lat' || el.id === 'lng') syncMap(); });
+for (const el of document.querySelectorAll('#inputs input, #inputs select, #inputs textarea')) {
+  if (el.id === 'pFile' || el.id === 'front' || el.id === 'fCand') continue;
+  el.addEventListener('input', () => { readInputs(); if (PLOTK.includes(el.id)) { if (el.id === 'pm') S.front = 0; plotChanged(); } else render(); if (el.id === 'lat' || el.id === 'lng') syncMap(); });
+}
+$('pFile').onchange = e => { const f = e.target.files[0]; if (f) readPlotFile(f); };
+$('front').onchange = () => { S.front = +$('front').value; plotChanged(); };
+$('fCand').onchange = () => { S.rawFile = fileCands[+$('fCand').value]; S.front = 0; plotChanged(); };
+$('toSides').onclick = toSidesMode;
 $('cut').oninput = () => render();
 const narrow = () => matchMedia('(max-width:900px)').matches;
 function tab(t){
@@ -837,13 +945,16 @@ $('rSave').onclick = e => { e.preventDefault(); saveRules(false); };
 $('rReset').onclick = e => { e.preventDefault(); saveRules(true); };
 $('rClose').onclick = e => { e.preventDefault(); $('dlg').close(); };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); $('copy').textContent = T("اتنسخ ✓"); } catch(e) { $('copy').textContent = T("النسخ مش متاح"); } setTimeout(() => $('copy').textContent = T("انسخ الملخص"), 1800); };
-$('resetAll').onclick = () => { S = clone(DEF); if (polyL && map) { map.removeLayer(polyL); polyL = null; } syncMap(); try { localStorage.removeItem('tf-state'); } catch(e){} fillInputs(); render(); };
+$('resetAll').onclick = () => { S = clone(DEF); fileCands = null; if (polyL && map) { map.removeLayer(polyL); polyL = null; } syncMap(); try { localStorage.removeItem('tf-state'); } catch(e){} fillInputs(); render(); };
 try { initMap(); } catch(e) {}
+if (S.poly && !S.rawMap) { S.rawMap = {ll:S.poly, xy:Plot.llToXY(S.poly)}; delete S.poly; }
+plotChanged({init:true});
 if (map) {
   $('mDraw').onclick = () => { drawing = !drawing; pts = []; $('mDraw').classList.toggle('on', drawing); $('mHint').textContent = drawing ? T("اضغط على ركن 1، وبعده ركن 2 على نفس الواجهة.") : T("اضغط على الخريطة تحط الموقع."); };
   $('mSat').onclick = () => { sat = !sat; map.removeLayer(sat ? osmL : satL); (sat ? satL : osmL).addTo(map); $('mSat').textContent = sat ? T("خريطة عادية") : T("قمر صناعي"); };
   $('mGps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 18); setLoc(ll); }, () => { $('mHint').textContent = T("مش قادر أوصل لموقعك. اسمح بالـ location من المتصفح."); }) : 0;
 } else { $('map').hidden = true; for (const id of ['mDraw','mSat','mGps']) $(id).hidden = true; }
+window.TF = {S: () => S, info: () => lastInfo, opts: () => options, map: () => map};   // للاختبارات
 history.replaceState({v:'home'}, ''); document.body.classList.add('home-on');
 if (window.ResizeObserver && map) new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 try { init3d(); } catch(e) { view.innerHTML = T("<p class=\"empty\">الجهاز ده مش بيدعم WebGL للعرض الـ 3D.</p>"); }
