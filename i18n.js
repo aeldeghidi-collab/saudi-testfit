@@ -2,6 +2,9 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"نظام خاص (القطعة مالهاش كود في البوابة)": ["نظام خاص (القطعة بلا كود في البوابة)", "Special system (no code shown on the geoportal)"],
+"نظام البناء الخاص": [null, "Special building system"],
+"الأرقام دي أقل حاجة (م 111). القطعة غالباً عليها نظام أعلى، فاطلب نظامها الرسمي من خدمة طلب نظام البناء.": ["هذه الأرقام هي الحد الأدنى (م 111). غالبًا للقطعة نظام أعلى، فاطلب نظامها الرسمي من خدمة طلب نظام البناء.", "These are minimum numbers (M 111). The plot likely has a higher system; request its official building code."],
 "م 112: سكني أو تجاري أو مكاتب، أرضي + دورين (غير مؤكد)": ["م 112: سكني أو تجاري أو مكاتب، أرضي + دوران (غير مؤكد)", "M 112: residential, commercial or offices, ground + 2 (unverified)"],
 "مقال المرسال (أغسطس 2023) بينقل عن أمانة الرياض. مش متأكد من البوابة، راجع نظام البناء الرسمي للقطعة": ["مقال المرسال (أغسطس 2023) نقلًا عن أمانة الرياض. غير مؤكد من البوابة، راجع نظام البناء الرسمي للقطعة", "Almrsal article (Aug 2023) citing Riyadh Amanah. Not confirmed on the geoportal; check the plot's official building code"],
 "{} من {} (الملحق مش محسوب)": ["{} من {} (الملحق غير محسوب)", "{} of {} (annex not counted)"],

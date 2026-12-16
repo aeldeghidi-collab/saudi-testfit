@@ -82,6 +82,8 @@ const CITIES = {
     m111:RYD_CODE(T("م 111: سكني أو تجاري أو مكاتب، أرضي + أول"), ['villa','apt','mixed','office'], {floors:[[0,2]], covG:0.60, cov:0.60, far:1.2, annex:0.50, front:{r:0.2,min:2,min30:6}, side:2, side6:2, rear:2}),
     /* م 112 من مقال، مش من البوابة: لازم يتأكد. س 221 (شقق ورا العمق التجاري) مالوش أرقام منشورة، فمش مضاف */
     m112:RYD_CODE(T("م 112: سكني أو تجاري أو مكاتب، أرضي + دورين (غير مؤكد)"), ['villa','apt','mixed','office'], {floors:[[0,3]], covG:0.60, cov:0.60, far:1.8, annex:0.50, front:{r:0.2,min:3,min30:6}, side:2, side6:2, rear:2, sideSt:{r:0.2,min:2}}, 'rydNews'),
+    /* القطع على محاور النقل 40 م+ وأعصاب الأنشطة ونطاق 800 م من المحطات مابيظهرلهاش كود في البوابة: نظام معدّل. بنحسبها بأرقام م 111 كحد أدنى */
+    special:RYD_CODE(T("نظام خاص (القطعة مالهاش كود في البوابة)"), ['villa','apt','mixed','office'], {floors:[[0,2]], covG:0.60, cov:0.60, far:1.2, annex:0.50, front:{r:0.2,min:2,min30:6}, side:2, side6:2, rear:2, special:true}),
     gen:{name:T("كود تاني (حدود عامة تقديرية)")},
     /* T5.3-TOD: لحد 400 م من محطة مترو على المسار الرياضي. الارتدادات فوق الدور التاني متدرجة ومش متمثلة في المجسم */
     tod:{name:T("المسار الرياضي، حوالين محطة مترو (T5.3)"),
@@ -291,6 +293,7 @@ function build(o, I){
   const typMax = Math.max(0, ...floors.filter(f => f.i > 0 && f.use !== 'anx').map(f => f.a));
   const gNoA = gfa - (floors.find(f => f.use === 'anx')||{a:0}).a;
   const checks = [
+    ...(r.special ? [{t:T("نظام البناء الخاص"), ok:true, v:T("الأرقام دي أقل حاجة (م 111). القطعة غالباً عليها نظام أعلى، فاطلب نظامها الرسمي من خدمة طلب نظام البناء.")}] : []),
     ...(r.notAllowed ? [{t:T("الاستخدام مسموح في الكود"), ok:false, v:T("لأ")}] : []),
     ...(r.far ? [{t:T("معامل البناء"), ok: gNoA <= r.far * I.plot + 1, v: T`${(gNoA / I.plot).toFixed(2)} من ${r.far} (الملحق مش محسوب)`}] : []),
     ...(r.minStreet ? [minEst(r) ? {t:T("عرض الشارع (تقدير)"), ok:true, v: T`مفيش حد أدنى رسمي متاح. ${r.minStreet} م رقم تقديري للمراجعة مع الأمانة`} : {t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
