@@ -137,7 +137,7 @@ const USE = {
 
 /* ============ الحالة ============ */
 const $ = id => document.getElementById(id);
-const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'m111', rawMap:null, rawFile:null, tTxt:'', nb:1, splitDir:'x', gap:'', pm:'rect', aA:'', aF:'', sN:'', sE:'', sS:'', sW:'', sSt:'S', sArea:'', sAng:90, cTxt:'', cZone:'auto', front:0, raw:null, shape:null, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
+const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'m111', rawMap:null, rawFile:null, tTxt:'', bu:[], bs:[], bf:[], nb:1, splitDir:'x', gap:'', pm:'rect', aA:'', aF:'', sN:'', sE:'', sS:'', sW:'', sSt:'S', sArea:'', sAng:90, cTxt:'', cZone:'auto', front:0, raw:null, shape:null, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
 let S = clone(DEF);
 try { const s = JSON.parse(localStorage.getItem('tf-state')||'null'); if (s) S = Object.assign(S, s); } catch(e){}
 let options = [], sel = 0, lastInfo = null;
@@ -165,6 +165,20 @@ const area = rs => rs.reduce((a,[,,w,d]) => a + w*d, 0);
 function ring(x,z,w,d,cw,cd){ const t=(d-cd)/2, s=(w-cw)/2; return [[x,z,w,t],[x,z+d-t,w,t],[x,z+t,s,cd],[x+w-s,z+t,s,cd]]; }
 
 function generate(){
+  const nb = Math.max(1, Math.min(4, Math.round(+S.nb || 1)));
+  if (nb > 1 && !S._in) return multiGen(nb);
+  const info = infoNow(), {r, bw, bd, capG, cap, trade, x0, z0} = info;
+  if (bw < 6 || bd < 6 || r.notAllowed) return {info, opts:[]};
+  const G = shapes(info, capG), U = shapes(info, cap), out = [];
+  for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
+  if (trade || S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') {   // منصة + برج
+    const d = Math.min(bd, capG / bw), k = Math.sqrt(Math.min(cap, bw*d) / (bw*d)), tw = bw*k, td = d*k;
+    out.push({name:T("منصة + برج"), desc: trade ? T("أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.") : T("دور أرضي كامل وفوقه برج أصغر بارتداد."), ground:[[x0,z0,bw,d]], upper:[[x0+(bw-tw)/2, z0+(d-td)/2, tw, td]]});
+  }
+  return {info, opts: out.map(o => build(o, info))};
+}
+// حدود الأرض والاشتراطات لاستخدام واحد (S.use الحالي)
+function infoNow(){
   const r = rules(), W = +S.W, D = +S.D, plot = plotArea(), util = Math.min(1, Math.max(0.3, S.util/100));
   const mf = maxFloors(r), baseN = S.floors > 0 ? +S.floors : (mf || r.floors[0][1]);
   const bonus = bonusOk(r) && baseN > (tier(r)||[0,0])[1];
@@ -187,33 +201,69 @@ function generate(){
   const tMax = (tier(r)||[])[3];   // أقصى أدوار بمعامل البناء لو النظام محدده (جدة)
   const allowedN = trade ? Math.max(mf, tMax ? Math.min(tMax, 60) : nMaxH) : mf;
   const info = {r, plot, poly: polyLocal(), north: S.pm !== 'rect' && S.shape ? S.shape.north : null, fs, sl, side, x0, z0, bw, bd, cap, capG, capStd, budget, mf, nF, baseN, allowedN, tMax, bonus, trade, Hmax, nMaxH, typH, gH, blocked: (+S.street < r.minStreet && !minEst(r)) || !!r.notAllowed, narrowEst: +S.street < r.minStreet && minEst(r)};
-  if (bw < 6 || bd < 6 || r.notAllowed) return {info, opts:[]};
-  const nb = Math.max(1, Math.min(4, Math.round(+S.nb || 1)));
-  if (nb > 1) return {info, opts: multi(info, nb)};
-  const G = shapes(info, capG), U = shapes(info, cap), out = [];
-  for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
-  if (trade || S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') {   // منصة + برج
-    const d = Math.min(bd, capG / bw), k = Math.sqrt(Math.min(cap, bw*d) / (bw*d)), tw = bw*k, td = d*k;
-    out.push({name:T("منصة + برج"), desc: trade ? T("أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.") : T("دور أرضي كامل وفوقه برج أصغر بارتداد."), ground:[[x0,z0,bw,d]], upper:[[x0+(bw-tw)/2, z0+(d-td)/2, tw, td]]});
-  }
-  return {info, opts: out.map(o => build(o, info))};
+  return info;
 }
 
 /* تقسيم الأرض لأكتر من مبنى: كل مبنى بياخد جزء من المساحة القابلة للبناء، وبينهم مسافة فاصلة.
    نسبة البناء ومعامل البناء بيتوزعوا بالتساوي، فالمجموع بيفضل في حدود الاشتراطات على الأرض كلها. */
 const gapOf = I => +S.gap > 0 ? +S.gap : Math.max(2 * I.side, 6);
-function multi(I, nb){
-  const gap = gapOf(I), alongX = S.splitDir !== 'z', len = alongX ? I.bw : I.bd, part = (len - (nb - 1) * gap) / nb;
-  I.nb = nb; I.gap = gap;
-  if (part < 6) { I.splitFail = true; return []; }
-  const subs = Array.from({length: nb}, (_, k) => Object.assign({}, I, alongX ? {x0: I.x0 + k * (part + gap), bw: part} : {z0: I.z0 + k * (part + gap), bd: part}, {capG: I.capG / nb, cap: I.cap / nb, capStd: I.capStd / nb, budget: I.budget / nb}));
-  const G = subs.map(J => shapes(J, J.capG)), U = subs.map(J => shapes(J, J.cap)), out = [];
-  for (const k in U[0]) {
-    if (!U.every(u => u[k])) continue;
-    const parts = subs.map((J, i) => ({upper: U[i][k].rects, ground: (G[i][k] || U[i][k]).rects, I: J}));
-    out.push({name: T`${nb} مباني — ${k}`, desc: U[0][k].desc, parts, upper: [].concat(...parts.map(p => p.upper)), ground: [].concat(...parts.map(p => p.ground))});
+// كل مبنى ممكن يبقى ليه استخدام مختلف: بنحسب اشتراطات كل استخدام لوحده، وحدود الأرض (الارتدادات) بتاخد الأشد
+function withUse(k, fn){
+  const save = {use: S.use, floors: S.floors}, bu = (S.bu || [])[k], bf = +(S.bf || [])[k];
+  if (bu && BASE[bu]) S.use = bu; if (bf > 0) S.floors = bf; S._in = 1;
+  try { return fn(); } finally { S.use = save.use; S.floors = save.floors; delete S._in; }
+}
+const bUse = k => ((S.bu || [])[k] && BASE[S.bu[k]]) ? S.bu[k] : S.use;
+function shares(nb){ const v = Array.from({length: nb}, (_, k) => Math.max(0, parseFloat((S.bs || [])[k]) || 0)); const t = v.reduce((a, b) => a + b, 0); return t > 0 && v.every(x => x > 0) ? v.map(x => x / t) : v.map(() => 1 / nb); }
+function multiGen(nb){
+  const I = withUse(-1, infoNow), Is = Array.from({length: nb}, (_, k) => withUse(k, infoNow)), sh = shares(nb);
+  const W = +S.W, D = +S.D, x0 = Math.max(...Is.map(J => J.x0)), z0 = Math.max(...Is.map(J => J.z0));
+  const x1 = W - Math.max(...Is.map(J => W - J.x0 - J.bw)), z1 = D - Math.max(...Is.map(J => D - J.z0 - J.bd));
+  const side = Math.max(...Is.map(J => J.side));
+  Object.assign(I, {nb, x0, z0, bw: x1 - x0, bd: z1 - z0, side, uses: Is.map((J, k) => bUse(k)), shares: sh});
+  const gap = +S.gap > 0 ? +S.gap : Math.max(2 * side, 6); I.gap = gap;
+  const bad = Is.map((J, k) => J.r.notAllowed ? k : -1).filter(k => k >= 0);
+  if (bad.length) { I.useFail = bad.map(k => T`المبنى ${k + 1}: ${BASE[bUse(k)].label}`).join('، '); return {info: I, opts: []}; }
+  const alongX = S.splitDir !== 'z', len = alongX ? I.bw : I.bd, free = len - (nb - 1) * gap;
+  if (free < 6 * nb || sh.some(f => f * free < 6)) { I.splitFail = true; return {info: I, opts: []}; }
+  let off = 0;
+  const subs = Is.map((J, k) => { const part = free * sh[k], o = Object.assign({}, J, alongX ? {x0: x0 + off, bw: part, z0, bd: I.bd} : {z0: z0 + off, bd: part, x0, bw: I.bw}, {capG: J.capG * sh[k], cap: J.cap * sh[k], capStd: J.capStd * sh[k], budget: J.budget * sh[k]}); off += part + gap; return o; });
+  const SH = subs.map((J, k) => withUse(k, () => ({G: shapes(J, J.capG), U: shapes(J, J.cap)})));
+  const out = [];
+  for (const name in SH[0].U) {
+    if (!SH.every(x => x.U[name])) continue;
+    const bs = subs.map((J, k) => withUse(k, () => build({name, desc: SH[k].U[name].desc, upper: SH[k].U[name].rects, ground: (SH[k].G[name] || SH[k].U[name]).rects}, J)));
+    out.push(mergeB(bs, I, T`${nb} مباني — ${name}`, SH[0].U[name].desc, Is));
   }
-  return out.map(o => build(o, I));
+  return {info: I, opts: out};
+}
+// دمج نتايج المباني في خيار واحد على مستوى الأرض
+function mergeB(bs, I, name, desc, Is){
+  const L = Math.max(...bs.map(b => b.floors.length));
+  const floors = Array.from({length: L}, (_, k) => {
+    const ps = bs.map((b, j) => b.floors[k] && Object.assign({}, b.floors[k], {bld: j})).filter(Boolean), f0 = ps[0];
+    return {i: k, use: f0.use, h: f0.h, elev: Math.min(...ps.map(x => x.elev)), parts: ps, rects: [].concat(...ps.map(x => x.rects)), spaces: [].concat(...ps.map(x => x.spaces)), a: ps.reduce((s, x) => s + x.a, 0), nsa: ps.reduce((s, x) => s + x.nsa, 0), units: ps.reduce((s, x) => s + (x.units || 0), 0)};
+  });
+  const sum = f => bs.reduce((s, b) => s + f(b), 0), sumO = key => { const o = {}; for (const b of bs) for (const k in b[key]) o[k] = (o[k] || 0) + b[key][k]; return o; };
+  const by = sumO('by'), nsa = sumO('nsa'), cnt = sumO('cnt');
+  const gfa = sum(b => b.gfa), foot = sum(b => b.foot), need = sum(b => b.need), units = bs.reduce((s, b, k) => s + (I.uses[k] === 'hotel' ? 0 : b.units), 0), rooms = sum(b => b.rooms);
+  const surf = I.fs >= 5.5 ? Math.floor(I.bw / 2.5) : 0, perB = Math.floor(I.plot * 0.85 / 30);
+  const nB = Math.ceil(Math.max(0, need - surf) / Math.max(1, perB)), bArea = nB * I.plot;
+  const cost = gfa * S.cost + bArea * S.bcost, landC = I.plot * S.land, rev = nsa.res*S.pRes + nsa.ret*S.pRet + nsa.off*S.pOff + nsa.hot*S.pHot;
+  const sh = I.shares, covG = sh.reduce((s, f, k) => s + f * Is[k].r.covG, 0), far = Is.every(J => J.r.far) ? sh.reduce((s, f, k) => s + f * Is[k].r.far, 0) : 0;
+  const gNoA = gfa - sum(b => (b.floors.find(f => f.use === 'anx') || {a: 0}).a);
+  const blds = bs.map((b, k) => ({k, use: I.uses[k], label: BASE[I.uses[k]].label, share: sh[k], nF: b.floors.filter(f => f.use !== 'anx').length, anx: b.floors.some(f => f.use === 'anx'), height: b.height, gfa: b.gfa, foot: b.foot, nsa: b.nsa.res + b.nsa.ret + b.nsa.off + b.nsa.hot, units: b.units, rooms: b.rooms, shops: b.cnt.shop, offices: b.cnt.office, need: b.need, ok: b.checks.filter(c => !c.pl).every(c => c.ok)}));
+  const checks = [
+    {t: T("الاستخدامات مسموحة في كود الأرض"), ok: true, v: [...new Set(I.uses.map(u => BASE[u].label))].join('، ')},
+    ...(far ? [{t: T("معامل البناء (الأرض كلها)"), ok: gNoA <= far * I.plot + 1, v: T`${(gNoA / I.plot).toFixed(2)} من ${f2(far)} (الملحق مش محسوب)`}] : []),
+    {t: T("نسبة بناء الأرضي (الأرض كلها)"), ok: foot <= covG * I.plot + 0.5, v: T`${pct(foot / I.plot)} من ${pct(covG)}`},
+    {t: T("المسافة بين المباني (تقدير)"), ok: I.gap >= 2 * I.side - 0.01, v: T`${f2(I.gap)} م. الاشتراطات المتاحة مابتحددش رقم، فاعتبرنا كل مبنى ليه ارتداد جار ${f2(I.side)} م من الناحيتين (مجموع ${f2(2 * I.side)} م، وأقل حاجة 6 م)`},
+    ...[].concat(...bs.map((b, k) => b.checks.filter(c => !c.pl).map(c => Object.assign({}, c, {t: T`مبنى ${k + 1} (${BASE[I.uses[k]].label}): ` + c.t})))),
+    {t: T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
+  ];
+  const typMax = Math.max(0, ...floors.filter(f => f.i > 0 && f.use !== 'anx').map(f => f.a));
+  return {name, desc, floors, foot, gfa, by, nsa, units, rooms, cnt, mix: {n: units, cnt: [cnt.u1 || 0, cnt.u2 || 0, cnt.u3 || 0]}, lifts: sum(b => b.lifts), core: bs[0].core, cores: [].concat(...bs.map(b => b.cores || [b.core])), nb: bs.length, blds,
+    shops: cnt.shop || 0, need, surf, perB, nB, bArea, cost, landC, rev, profit: rev - cost - landC, height: Math.max(...bs.map(b => b.height)), far: gfa / I.plot, typMax, checks, ok: checks.every(c => c.ok)};
 }
 
 // الأشكال لمساحة دور معينة (cap)
@@ -326,14 +376,14 @@ function build(o, I){
   const checks = [
     ...(r.special ? [{t:T("نظام البناء الخاص"), ok:true, v:T("الأرقام دي أقل حاجة (م 111). القطعة غالباً عليها نظام أعلى، فاطلب نظامها الرسمي من خدمة طلب نظام البناء.")}] : []),
     ...(r.notAllowed ? [{t:T("الاستخدام مسموح في الكود"), ok:false, v:T("لأ")}] : []),
-    ...(r.far ? [{t:T("معامل البناء"), ok: gNoA <= r.far * I.plot + 1, v: T`${(gNoA / I.plot).toFixed(2)} من ${r.far} (الملحق مش محسوب)`}] : []),
+    ...(r.far ? [{pl:1, t:T("معامل البناء"), ok: gNoA <= r.far * I.plot + 1, v: T`${(gNoA / I.plot).toFixed(2)} من ${r.far} (الملحق مش محسوب)`}] : []),
     ...(r.minStreet ? [minEst(r) ? {t:T("عرض الشارع (تقدير)"), ok:true, v: T`مفيش حد أدنى رسمي متاح. ${r.minStreet} م رقم تقديري للمراجعة مع الأمانة`} : {t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
     {t: I.trade ? T("عدد الأدوار بالتعلية") : T("عدد الأدوار"), ok: I.nF <= I.allowedN, v: T`${I.nF} من ${I.allowedN} مسموح`},
     ...(I.trade ? [I.tMax ? {t:T("أقصى أدوار بمعامل البناء"), ok: I.nF <= I.tMax, v: T`${I.nF} من ${I.tMax >= 99 ? T("بدون حد") : I.tMax}`} : {t:T("الارتفاع مقابل عرض الشارع"), ok: elev <= I.Hmax + 0.01, v: T`${elev.toFixed(1)} من ${I.Hmax.toFixed(1)} م (${r.hRatio}× الشارع)`},
                    {t:T("الـ GFA مايزيدش عن الأصلي"), ok: gfa - (floors.find(f => f.use === 'anx')||{a:0}).a <= I.budget + 1, v: T`${n0(gfa)} م² من ${n0(I.budget)} م² + الملحق`},
                    {t:T("مساحة الدور المتكرر معقولة"), ok: typMax >= 120, v: T`${n0(typMax)} م²`}] : []),
-    {t:T("نسبة بناء الأرضي"), ok: foot <= r.covG * I.plot + 0.5, v: T`${pct(foot/I.plot)} من ${pct(r.covG)}`},
-    {t:T("نسبة بناء الأدوار المتكررة"), ok: typMax <= r.cov * I.plot + 0.5, v: T`${pct(typMax/I.plot)} من ${pct(r.cov)}`},
+    {pl:1, t:T("نسبة بناء الأرضي"), ok: foot <= r.covG * I.plot + 0.5, v: T`${pct(foot/I.plot)} من ${pct(r.covG)}`},
+    {pl:1, t:T("نسبة بناء الأدوار المتكررة"), ok: typMax <= r.cov * I.plot + 0.5, v: T`${pct(typMax/I.plot)} من ${pct(r.cov)}`},
     ...(r.maxH ? [{t:T("أقصى ارتفاع"), ok: elev <= r.maxH, v: T`${elev.toFixed(1)} من ${r.maxH} م`}] : []),
     ...(S.use !== 'villa' ? [{t:T("تصنيف المبنى"), ok:true, v: elev > 23 ? T("فوق 23 م: مبنى مرتفع وليه اشتراطات إضافية") : T("لحد 23 م: مبنى سكني عادي")}] : []),
     ...(S.use === 'hotel' ? [
@@ -349,8 +399,8 @@ function build(o, I){
                  {t:T("أقل عدد أدوار (T5.3)"), ok: I.nF >= 4, v: T`${I.nF} من 4 على الأقل`}] : []),
     ...(r.minPlot ? [{t:T("أقل مساحة أرض"), ok: I.plot >= r.minPlot, v: T`${n0(I.plot)} من ${r.minPlot} م²`}] : []),
     ...(r.minFront ? [{t:T("أقل واجهة"), ok: frontLen() >= r.minFront - 0.01, v: T`${f2(frontLen())} من ${r.minFront} م`}] : []),
-    ...(parts.length > 1 ? [{t:T("المسافة بين المباني (تقدير)"), ok: I.gap >= 2 * I.side - 0.01, v: T`${f2(I.gap)} م. الاشتراطات المتاحة مابتحددش رقم، فاعتبرنا كل مبنى ليه ارتداد جار ${f2(I.side)} م من الناحيتين (مجموع ${f2(2 * I.side)} م، وأقل حاجة 6 م)`}] : []),
-    {t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
+    ...(parts.length > 1 ? [{pl:1, t:T("المسافة بين المباني (تقدير)"), ok: I.gap >= 2 * I.side - 0.01, v: T`${f2(I.gap)} م. الاشتراطات المتاحة مابتحددش رقم، فاعتبرنا كل مبنى ليه ارتداد جار ${f2(I.side)} م من الناحيتين (مجموع ${f2(2 * I.side)} م، وأقل حاجة 6 م)`}] : []),
+    {pl:1, t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
   ];
   return Object.assign({}, o, {floors, foot, gfa, by, nsa, units, rooms, cnt, mix, lifts, core, cores, nb: parts.length, shops, need, surf, perB, nB, bArea, cost, landC, rev, profit, height: elev, far: gfa/I.plot, typMax, checks, ok: checks.every(c => c.ok)});
 }
@@ -377,9 +427,17 @@ function fillInputs(){
   for (const k of ['city','use','lat','lng','district', ...['W','D','street','street2','floors','extra','util','wing','court','fh','m1','s1','m2','s2','m3','s3','cost','bcost','land','pRes','pRet','pOff','pHot','star']]) $(k).value = S[k];
   $('corner').checked = S.corner; $('trade').checked = S.trade;
   for (const k of PLOTK.concat(MBK)) $(k).value = S[k] == null ? '' : S[k];
-  plotUI();
+  plotUI(); bldUI();
 }
 const MBK = ['nb','splitDir','gap'];
+function bldUI(){
+  const nb = +S.nb || 1, box = $('bldRows'); box.hidden = nb <= 1; if (nb <= 1) { box.innerHTML = ''; return; }
+  for (const k of ['bu','bs','bf']) if (!Array.isArray(S[k])) S[k] = [];
+  const opts = `<option value="">${T("زي الاستخدام الرئيسي")}</option>` + Object.entries(BASE).map(([k, u]) => `<option value="${k}">${u.label}</option>`).join('');
+  box.innerHTML = `<p class="hint">${T("لكل مبنى استخدامه واشتراطاته. النصيب = جزء المبنى من المساحة المسموح بناؤها (فاضي = بالتساوي). الأدوار فاضي = أقصى المسموح لاستخدامه.")}</p>` +
+    Array.from({length: nb}, (_, k) => `<div class="brow"><b>${k + 1}</b><select data-k="${k}" data-f="bu">${opts}</select><input data-k="${k}" data-f="bs" type="number" inputmode="decimal" placeholder="${T("النصيب %")}"><input data-k="${k}" data-f="bf" type="number" inputmode="numeric" placeholder="${T("أدوار")}"></div>`).join('');
+  for (const el of box.querySelectorAll('[data-f]')) { el.value = S[el.dataset.f][+el.dataset.k] || ''; el.oninput = () => { S[el.dataset.f][+el.dataset.k] = el.value; try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){} schedP(); render(); }; }
+}
 const PLOTK = ['tTxt','pm','aA','aF','sN','sE','sS','sW','sSt','sArea','sAng','cTxt','cZone'];
 function readInputs(){
   const pc = S.city;
@@ -426,6 +484,7 @@ function render(){
 
   $('splitRow').hidden = $('gapRow').hidden = +S.nb <= 1;
   if (+S.nb > 1) $('gapHint').textContent = T`تلقائي = ${f2(gapOf(I))} م (ارتداد الجار ${f2(I.side)} م لكل مبنى من الناحيتين، وأقل حاجة 6 م). الرقم تقديري لأن الاشتراطات المتاحة مابتحددوش.`;
+  if (!opts.length && I.useFail) { $('opts').innerHTML = `<p class="empty">${T`الاستخدام ده مش مسموح في كود الأرض: ${I.useFail}. غيّر استخدام المبنى.`}</p>`; $('res').innerHTML=''; draw(null, I); return; }
   if (!opts.length && I.splitFail) { $('opts').innerHTML = `<p class="empty">${T("الأرض مش مكفية عدد المباني ده بعد الارتدادات والمسافة بينهم. قلّل عدد المباني أو غيّر اتجاه التقسيم.")}</p>`; $('res').innerHTML=''; draw(null, I); return; }
   if (!opts.length) { $('opts').innerHTML = T("<p class=\"empty\">الأرض صغيرة بعد الارتدادات. كبّر الأبعاد أو قلل الارتدادات.</p>"); $('res').innerHTML=''; draw(null, I); return; }
   const best = opts.reduce((a,b,i) => b.profit > opts[a].profit ? i : a, 0);
@@ -441,13 +500,19 @@ function render(){
   $('chips').innerHTML = [CITIES[S.city].name, BASE[S.use].label, irreg() ? T`${n0(plotArea())} م²` : T`${S.W}×${S.D} م`, T`شارع ${S.street} م`, T`${o.floors.length} أدوار`, T`${n0(o.gfa)} م² GFA`].map(t => `<span>${esc(t)}</span>`).join('');
 }
 
+function bldTable(o){
+  if (!o.blds) return '';
+  return `<h4>${T("المباني")}</h4><div class="scroll"><table class="ft"><thead><tr><th>${T("المبنى")}</th><th>${T("الاستخدام")}</th><th>${T("النصيب")}</th><th>${T("الأدوار")}</th><th>${T("الارتفاع")}</th><th>GFA</th><th>NSA</th><th>${T("الوحدات")}</th><th>${T("مواقف")}</th></tr></thead><tbody>` +
+    o.blds.map(b => `<tr><td>${b.k + 1}</td><td>${esc(b.label)}</td><td>${pct(b.share)}</td><td>${b.nF}${b.anx ? T(" + ملحق") : ''}</td><td>${b.height.toFixed(1)}</td><td>${n0(b.gfa)}</td><td>${n0(b.nsa)}</td><td>${bUnits(b)}</td><td>${n0(b.need)}</td></tr>`).join('') + '</tbody></table></div>';
+}
+const bUnits = b => b.use === 'hotel' ? T`${n0(b.rooms)} غرفة` : b.use === 'office' ? T`${n0(b.offices)} مكتب` : b.use === 'villa' ? '1' : T`${n0(b.units)} شقة` + (b.shops ? T` + ${b.shops} محل` : '');
 function results(o, I){
   const kpi = [
     [T("GFA فوق الأرض"), n0(o.gfa) + T(" م²")], [T("المساحة البيعية NSA"), n0(o.nsa.res + o.nsa.ret + o.nsa.off + o.nsa.hot) + T(" م²")],
     ...(S.use === 'hotel' ? [[T("عدد الغرف"), T`${n0(o.rooms)} (${o.cnt.suite} جناح)`]] : S.use === 'office' ? [[T("عدد المكاتب"), n0(o.cnt.office)]] : [[S.use === 'villa' ? T("الوحدات") : T("عدد الشقق"), n0(o.units)]]),
     ...(o.cnt.shop ? [[T("عدد المحلات"), n0(o.cnt.shop)]] : []), [T("معامل البناء"), o.far.toFixed(2)],
     [T("نسبة البناء"), pct(o.foot / I.plot)], [T("الارتفاع"), o.height.toFixed(1) + T(" م")],
-    [T("الأدوار"), I.nF + (o.floors.some(f => f.use === 'anx') ? T(" + ملحق") : '')], [T("مساحة الدور المتكرر"), n0(o.typMax) + T(" م²")],
+    [T("الأدوار"), (o.blds ? Math.max(...o.blds.map(b => b.nF)) : I.nF) + (o.floors.some(f => f.use === 'anx') ? T(" + ملحق") : '')], [T("مساحة الدور المتكرر"), n0(o.typMax) + T(" م²")],
     [T("مواقف مطلوبة"), n0(o.need)], [T("بدرومات"), o.nB + (o.nB ? T` (${n0(o.bArea)} م²)` : '')],
     [T("أسانسيرات (تقدير)"), o.lifts || '—'], [T("مساحة الـ core"), n0(((o.floors[1] || o.floors[0]).spaces.find(x => x.type === 'core') || {area: 0}).area) + T(" م²/دور")]
   ];
@@ -461,6 +526,7 @@ function results(o, I){
   $('res').innerHTML = T`<h3>${esc(o.name)}</h3><p class="desc">${esc(o.desc)}</p>${tradeHtml}
     <p class="gloss"><b>GFA</b> إجمالي مسطحات البناء بالحيطان والسلالم والممرات. <b>NSA</b> الصافي اللي بيتباع أو يتأجر. <b>FAR</b> = GFA ÷ مساحة الأرض.</p>
     <div class="kpi">${kpi.map(([a,b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+    ${bldTable(o)}
     <h4>المطابقة للاشتراطات</h4><ul class="chk">${o.checks.map(c => `<li class="${c.ok?'ok':'no'}"><i>${c.ok?'✓':'✕'}</i>${c.t}<small>${c.v}</small></li>`).join('')}</ul>
     ${mixHtml}
     <h4>المساحات بالدور</h4><div class="bars">${o.floors.map(f => T`<div><span>${f.use==='anx'?T("ملحق"):f.i===0?T("أرضي"):T("دور ")+f.i}</span><i style="width:${Math.max(4, f.a/maxA*100)}%;background:${USE[f.use].css}"></i><b>${n0(f.a)} م²</b></div>`).join('')}</div>
@@ -627,7 +693,7 @@ function draw(o, I){
     // مواقف سطحية في الارتداد الأمامي
     if (I.fs >= 5.5) for (let k = 0; k < Math.min(o.surf, o.need); k++) { const x = I.x0 + 1.25 + k * 2.6; if (x > W - 1.5) break; car(x, I.fs / 2, (k % 2) * Math.PI); }
     const shown = o.floors.slice(0, cutMax);
-    shown.forEach(f => {
+    shown.forEach(F => (F.parts || [F]).forEach(f => {
       const kind = f.use === 'anx' ? 'anx' : f.use, h = f.h;
       for (const [x,z,w,d] of f.rects) {
         const m = floorBox(w, h - .3, d, kind, x, f.elev + .1, z); m.userData = {f}; meshes.push(m);
@@ -637,12 +703,17 @@ function draw(o, I){
           slab(2.8, .15, 1.2, 0xf3efe6, u, f.elev + .1, z - 1.2);
           slab(2.8, 1.0, .05, 0x9fc3d1, u, f.elev + .25, z - 1.2, {transparent:true, opacity:.45});
         }
-        if (f.use === 'ret' || (f.i === 0 && (S.use === 'hotel' || S.use === 'office'))) slab(w, .25, 2, 0x13242e, x, f.elev + h - 1.2, z - 2);   // مظلة المحلات
+        if (f.use === 'ret' || (f.i === 0 && (f.use === 'hot' || f.use === 'off'))) slab(w, .25, 2, 0x13242e, x, f.elev + h - 1.2, z - 2);   // مظلة المحلات
       }
-    });
+    }));
     // دروة السطح + غرفة السلم
     const top = shown[shown.length - 1];
-    if (top) {
+    if (top && o.blds) {
+      // كل مبنى ليه سطح على ارتفاعه
+      o.blds.forEach((b, j) => { let t = null; for (const F of shown) for (const p of F.parts) if (p.bld === j) t = p; if (!t) return; const y = t.elev + t.h + .1;
+        for (const [x,z,w,d] of t.rects) { slab(w, 1, .2, 0xf3efe6, x, y, z); slab(w, 1, .2, 0xf3efe6, x, y, z + d - .2); slab(.2, 1, d, 0xf3efe6, x, y, z); slab(.2, 1, d, 0xf3efe6, x + w - .2, y, z); }
+        const c = o.cores[j]; if (c) slab(c[2], 3, c[3], 0xe6dfd2, c[0], y, c[1]); });
+    } else if (top) {
       const y = top.elev + top.h + .1;
       for (const [x,z,w,d] of top.rects) { slab(w, 1, .2, 0xf3efe6, x, y, z); slab(w, 1, .2, 0xf3efe6, x, y, z + d - .2); slab(.2, 1, d, 0xf3efe6, x, y, z); slab(.2, 1, d, 0xf3efe6, x + w - .2, y, z); }
       for (const [x,z,w,d] of (o.cores || [o.core])) slab(w, 3, d, 0xe6dfd2, x, y, z);
@@ -780,6 +851,7 @@ async function reportPdf(){
   R.table([T("المؤشر"), T("القيمة")], [[T("إجمالي البناء فوق الأرض"), n0(o.gfa) + T(" م²")], [T("المساحة الصافية"), n0(nsa) + T(" م²")], [T("مساحة الدور الأرضي"), n0(o.foot) + T(" م²") + ' (' + pct(o.foot / I.plot) + ')'], [T("مساحة الدور المتكرر"), n0(o.typMax) + T(" م²")],
     [T("الارتفاع"), o.height.toFixed(1) + T(" م")], [T("معامل البناء"), o.far.toFixed(2)], [T("الوحدات"), n0(o.units)], ...(o.cnt.shop ? [[T("المحلات"), n0(o.cnt.shop)]] : []),
     [T("المواقف المطلوبة"), n0(o.need)], [T("البدرومات"), o.nB ? T`${o.nB} (${n0(o.bArea)} م²)` : '0'], [T("الأسانسيرات (تقدير)"), String(o.lifts || '—')]], [{w:.55}, {w:.45, al:'e'}], {bold0:true});
+  if (o.blds) { R.h2(T("المباني")); R.table([T("المبنى"), T("الاستخدام"), T("النصيب"), T("الأدوار"), T("الارتفاع"), T("إجمالي البناء"), T("الوحدات"), T("مواقف")], o.blds.map(b => [String(b.k + 1), b.label, pct(b.share), b.nF + (b.anx ? T(" + ملحق") : ''), b.height.toFixed(1) + T(" م"), n0(b.gfa) + T(" م²"), bUnits(b), n0(b.need)]), [{w:.07, al:'c'}, {w:.22}, {w:.09}, {w:.11}, {w:.1}, {w:.15}, {w:.16}, {w:.1}], {sz:2.6}); }
   R.h2(T("المطابقة للاشتراطات"));
   R.table([T("الشرط"), T("النتيجة"), ''], o.checks.map(c => [c.t, c.v, c.ok ? '✓' : '✕']), [{w:.38}, {w:.54}, {w:.08, al:'c'}], {sz:2.6});
   R.h2(T("المساحات بالدور"));
@@ -1028,8 +1100,8 @@ function syncMap(){ if (!map) return; const ll = [parseFloat(S.lat), parseFloat(
 /* ============ ربط الأحداث ============ */
 fillInputs();
 for (const el of document.querySelectorAll('#inputs input, #inputs select, #inputs textarea')) {
-  if (el.id === 'pFile' || el.id === 'front' || el.id === 'fCand' || el.id === 'q') continue;
-  el.addEventListener('input', () => { readInputs(); if (PLOTK.includes(el.id)) { if (el.id === 'pm') S.front = 0; plotChanged(); } else render(); if (el.id === 'lat' || el.id === 'lng') syncMap(); });
+  if (el.id === 'pFile' || el.id === 'front' || el.id === 'fCand' || el.id === 'q' || el.closest('#bldRows')) continue;
+  el.addEventListener('input', () => { readInputs(); if (el.id === 'nb') bldUI(); if (PLOTK.includes(el.id)) { if (el.id === 'pm') S.front = 0; plotChanged(); } else render(); if (el.id === 'lat' || el.id === 'lng') syncMap(); });
 }
 $('pFile').onchange = e => { const f = e.target.files[0]; if (f) readPlotFile(f); };
 $('front').onchange = () => { S.front = +$('front').value; plotChanged(); };
