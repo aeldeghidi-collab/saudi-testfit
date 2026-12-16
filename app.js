@@ -384,14 +384,41 @@ function bandsCap(bands, cap){
   }
   return out;
 }
+/* مبنى واحد متصل: الشرايح بيربطها "عمود فقري" (جناح طولي) على جنب واحد، فالأفنية بتبقى تجاويف مفتوحة
+   على الناحية التانية (شكل مشط / E) بدل أبراج منفصلة. بنختار مكان العمود اللي يربط أكبر عدد من الشرايح. */
+function combCap(I, bands, cap, sw){
+  if (bands.length < 2) return bandsCap(bands, cap);
+  const ok = buildable(I), main = b => b.iv.reduce((m, v) => v[1] - v[0] > m[1] - m[0] ? v : m);
+  const fits = (x, z0, h) => { for (let z = z0 + .05; z <= z0 + h - .05 + 1e-9; z += Math.max(.5, (h - .1) / 4)) for (let x2 = x + .05; x2 <= x + sw - .05 + 1e-9; x2 += (sw - .1) / 4) if (!ok(x2, z)) return false; return true; };
+  const link = (x, i) => { const a = main(bands[i]), b = main(bands[i + 1]), z = bands[i].z + bands[i].h, h = bands[i + 1].z - z;
+    return x >= Math.max(a[0], b[0]) - 1e-6 && x + sw <= Math.min(a[1], b[1]) + 1e-6 && (h < .05 || fits(x, z, h)); };
+  const cands = []; for (const b of bands) { const m = main(b); cands.push(m[0], m[1] - sw); }
+  let best = null;
+  for (const x of cands) { let n = 0; for (let i = 0; i < bands.length - 1; i++) { if (link(x, i)) n++; else break; } if (!best || n > best[1]) best = [x, n]; }
+  const out = []; let A = 0;
+  for (let i = 0; i < bands.length; i++) {
+    const b = bands[i], w = b.iv.reduce((s2, [a, c]) => s2 + c - a, 0);
+    if (i > 0) {   // العمود بين الشريحة اللي فاتت ودي
+      if (!best || i > best[1]) break;   // الشرايح اللي مش مربوطة مش بتتحسب: المبنى يفضل قطعة واحدة
+      const z = bands[i - 1].z + bands[i - 1].h, h = b.z - z;
+      if (A + sw * h + 6 * w > cap + .01) break;
+      if (h > .05) { out.push([best[0], z, sw, h]); A += sw * h; }
+    }
+    if (A + w * b.h <= cap + .01) { out.push(...b.iv.map(([x0, x1]) => [x0, b.z, x1 - x0, b.h])); A += w * b.h; continue; }
+    const h = (cap - A) / w; if (h >= 6) out.push(...b.iv.map(([x0, x1]) => [x0, b.z, x1 - x0, h]));
+    break;
+  }
+  return out;
+}
 function polyShapes(I){
   const dep = Math.max(12, +S.wing || 12), out = [];
   const stack = polyBands(I, dep, 0), bars = polyBands(I, dep, Math.max(6, 2 * I.side, dep * 0.6));
   // الأدوار العليا لازم يبقى بين الشرايح فناء إضاءة (6 م على الأقل، تقديري) عشان كل شقة يبقى ليها شباك
   const lit = polyBands(I, dep, 6);
-  const mk = (name, desc, b, bu) => { const g = bandsCap(b, I.capG), u = bandsCap(bu || b, I.cap); if (u.length && g.length) out.push({name, desc, ground: g, upper: u}); };
-  mk(T("يتبع شكل الأرض"), T("الأرضي بيملا المساحة القابلة للبناء بعد ارتداد كل ضلع، والأدوار العليا شرايح بينها أفنية إضاءة."), stack, lit);
-  if (bars.length > 1) mk(T("أجنحة متوازية"), T("أجنحة على عرض الأرض بينها أفنية، وكل جناح ليه سلم وأسانسير."), bars);
+  const sw = Math.max(9, Math.min(dep, 12));
+  const mk = (name, desc, b, bu, comb) => { const g = comb ? combCap(I, b, I.capG, sw) : bandsCap(b, I.capG), u = comb ? combCap(I, bu || b, I.cap, sw) : bandsCap(bu || b, I.cap); if (u.length && g.length) out.push({name, desc, ground: g, upper: u}); };
+  mk(T("يتبع شكل الأرض"), T("منصة أرضية بتملا المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة مربوطة بجناح طولي وبينها أفنية إضاءة."), stack, lit, true);
+  if (bars.length > 1) mk(T("أجنحة متوازية"), T("أجنحة منفصلة على عرض الأرض بينها أفنية واسعة، وكل جناح ليه سلم وأسانسير."), bars);
   return out;
 }
 
