@@ -2,6 +2,7 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"مبنى واحد متصل على شكل مشط من الأرضي للسطح: أجنحة مربوطة بجناح طولي، وبينها أفنية مفتوحة ومشجرة.": ["مبنى واحد متصل على شكل مشط من الدور الأرضي حتى السطح: أجنحة يربطها جناح طولي، وبينها أفنية مفتوحة ومشجرة.", "One connected comb-shaped building from ground to roof: wings joined by a spine, with open landscaped courtyards between."],
 "منصة أرضية بتملا المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة مربوطة بجناح طولي وبينها أفنية إضاءة.": ["منصة أرضية تملأ المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة يربطها جناح طولي وبينها أفنية إضاءة.", "A podium fills the buildable area; above it, one connected comb-shaped building: wings joined by a spine, with light courts between."],
 "أجنحة منفصلة على عرض الأرض بينها أفنية واسعة، وكل جناح ليه سلم وأسانسير.": ["أجنحة منفصلة بعرض الأرض بينها أفنية واسعة، ولكل جناح درج ومصعد.", "Separate wings across the plot with wide courtyards, each with its own stair and lift."],
 "نصيب أحد المباني صغير قوي بعد الفواصل. قلّل نصيب المباني التانية علشان آخر مبنى ياخد مساحة كفاية.": ["نصيب أحد المباني صغير جداً بعد الفواصل. قلّل نصيب المباني الأخرى ليحصل المبنى الأخير على مساحة كافية.", "One building's share is too small after the gaps. Lower the other shares so the last building gets enough area."],

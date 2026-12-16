@@ -414,10 +414,13 @@ function polyShapes(I){
   const dep = Math.max(12, +S.wing || 12), out = [];
   const stack = polyBands(I, dep, 0), bars = polyBands(I, dep, Math.max(6, 2 * I.side, dep * 0.6));
   // الأدوار العليا لازم يبقى بين الشرايح فناء إضاءة (6 م على الأقل، تقديري) عشان كل شقة يبقى ليها شباك
-  const lit = polyBands(I, dep, 6);
+  // الفناء بين الأجنحة على قد الارتفاع: 8 م على الأقل أو ثلث ارتفاع المبنى (تقدير للإضاءة والخصوصية)
+  const lit = polyBands(I, dep, Math.max(8, (I.nF || 1) * (I.typH || 3.3) / 3));
   const sw = Math.max(9, Math.min(dep, 12));
   const mk = (name, desc, b, bu, comb) => { const g = comb ? combCap(I, b, I.capG, sw) : bandsCap(b, I.capG), u = comb ? combCap(I, bu || b, I.cap, sw) : bandsCap(bu || b, I.cap); if (u.length && g.length) out.push({name, desc, ground: g, upper: u}); };
-  mk(T("يتبع شكل الأرض"), T("منصة أرضية بتملا المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة مربوطة بجناح طولي وبينها أفنية إضاءة."), stack, lit, true);
+  // المنصة الأرضية (أرضي مقفول) بس للتجاري والمكاتب والفندق. السكني: الأرضي نفس شكل الأدوار، والأفنية مفتوحة ومشجرة
+  const podium = /mixed|office|hotel/.test(S.use);
+  mk(T("يتبع شكل الأرض"), podium ? T("منصة أرضية بتملا المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة مربوطة بجناح طولي وبينها أفنية إضاءة.") : T("مبنى واحد متصل على شكل مشط من الأرضي للسطح: أجنحة مربوطة بجناح طولي، وبينها أفنية مفتوحة ومشجرة."), podium ? stack : lit, lit, true);
   if (bars.length > 1) mk(T("أجنحة متوازية"), T("أجنحة منفصلة على عرض الأرض بينها أفنية واسعة، وكل جناح ليه سلم وأسانسير."), bars);
   return out;
 }
@@ -858,7 +861,7 @@ function draw(o, I){
   const W = X1 - X0, D = Y1; siteW = W; siteD = D;
   grp.position.set(-(X0 + X1) / 2, 0, -D/2); scene.add(grp);
   // الموقع: أرضية القطعة (لاندسكيب) وحد الارتداد
-  const ground = 0xdfe6cf;
+  const ground = 0xa9c483;
   if (P) {
     const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, z)))); g.rotateX(Math.PI / 2);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: ground, roughness:.95, side:THREE.DoubleSide})); m.position.y = .1; m.receiveShadow = true; grp.add(m);
