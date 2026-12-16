@@ -56,6 +56,10 @@ textarea{resize:vertical;font-size:14px;font-family:ui-monospace,monospace}
 input[readonly]{opacity:.75}
 .pprev svg{display:block;width:100%;max-height:230px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin:4px 0 6px}
 .pprev:empty{display:none}
+.srch{display:flex;gap:6px;margin-bottom:6px}.srch input{margin:0;flex:1}.srch button{flex:none;min-height:42px}
+.qres{display:grid;gap:4px;margin-bottom:6px}.qres:empty{display:none}
+.qres button{text-align:start;font-size:13px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.qres p{font-size:12.5px;color:var(--mute);margin:0}.qres p.bad{color:var(--bad);font-weight:600}
 .pinfo{font-size:13px;color:var(--ink);margin-bottom:8px;display:grid;gap:3px}
 .pinfo .bad{color:var(--bad);font-weight:600}.pinfo .warn2{color:#a8551b}
 #toSides{width:100%;margin-bottom:8px}
@@ -211,17 +215,24 @@ body.home-on .chips{visibility:hidden}
 <div class="shell">
   <aside id="inputs">
     <details class="sec" open id="secSite"><summary><span class="n">1</span>الموقع وحدود الأرض</summary><div>
+      <div class="srch"><input id="q" type="search" enterkeyhint="search" placeholder="ابحث عن حي أو مكان، أو الصق رابط جوجل ماب أو إحداثيات"><button type="button" id="qGo" class="pri">بحث</button></div>
+      <div id="qRes" class="qres"></div>
       <div id="map"></div>
-      <div class="mapbar"><button type="button" id="mDraw" class="pri">ارسم حدود الأرض</button><button type="button" id="mGps">موقعي</button><button type="button" id="mSat">قمر صناعي</button></div>
-      <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط 4 أركان، أول ضلع هو الواجهة.</p>
+      <div class="mapbar"><button type="button" id="mDraw" class="pri">ارسم حدود الأرض</button><button type="button" id="mDone" hidden>خلّص الرسم</button><button type="button" id="mGps">موقعي</button><button type="button" id="mSat">قمر صناعي</button></div>
+      <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط على كل الأركان بالترتيب، أول ضلع هو الواجهة.</p>
       <label>طريقة تحديد حدود الأرض<select id="pm">
         <option value="rect">الواجهة × العمق</option>
         <option value="sides">أطوال الأضلاع من الصك</option>
+        <option value="trav">أضلاع وزوايا (أي عدد أضلاع)</option>
         <option value="area">المساحة بس</option>
         <option value="coords">إحداثيات الأركان (كروكي)</option>
         <option value="file">ملف DXF أو KML</option>
         <option value="map">رسم على الخريطة</option>
       </select></label>
+      <div data-pm="trav">
+        <label>كل ضلع في سطر: الطول، والزاوية الداخلية في آخره<textarea id="tTxt" rows="5" dir="ltr" placeholder="25, 90"></textarea></label>
+        <p class="hint">أول ضلع هو الواجهة على الشارع، وبعدين لف حوالين الأرض. لو الأضلاع مقفلتش، البرنامج بيقفلها بضلع أخير ويقولك طوله.</p>
+      </div>
       <div data-pm="area">
         <div class="two"><label>مساحة الأرض (م²)<input id="aA" type="number" inputmode="decimal"></label><label>طول الواجهة (م)<input id="aF" type="number" inputmode="decimal" placeholder="اختياري"></label></div>
       </div>
@@ -265,6 +276,8 @@ body.home-on .chips{visibility:hidden}
       <details class="srcs"><summary>مصادر الاشتراطات</summary><div id="srcs"></div></details>
     </div></details>
     <details class="sec" open><summary><span class="n">3</span>البرنامج</summary><div>
+      <div class="two"><label>عدد المباني على الأرض<select id="nb"><option value="1">مبنى واحد</option><option value="2">2 مباني</option><option value="3">3 مباني</option><option value="4">4 مباني</option></select></label><label id="splitRow">اتجاه التقسيم<select id="splitDir"><option value="x">جنب بعض على الشارع</option><option value="z">ورا بعض في العمق</option></select></label></div>
+      <label id="gapRow">المسافة بين المباني (م)<input id="gap" type="number" inputmode="decimal" placeholder="تلقائي"><span class="hint" id="gapHint"></span></label>
       <label>عدد الأدوار الأساسي<input id="floors" type="number" inputmode="numeric" min="0"><span class="hint" id="floorsHint"></span></label>
       <label id="starRow">تصنيف الفندق<select id="star"><option value="1">نجمة واحدة</option><option value="2">نجمتين</option><option value="3">3 نجوم</option><option value="4">4 نجوم</option><option value="5">5 نجوم</option></select><span class="hint">بيحدد مساحة الغرفة والجناح ونسبة المواقف حسب معايير وزارة السياحة.</span></label>
       <div id="mixRow">

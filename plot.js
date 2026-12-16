@@ -233,6 +233,54 @@ function parseKML(txt){
   return {cands: out.filter(c => c.area >= 20).sort((a, b) => b.area - a.area).slice(0, 12)};
 }
 
+
+/* أضلاع وزوايا (أي عدد): كل سطر = طول الضلع + الزاوية الداخلية في آخره. بنلف عكس عقارب الساعة من الواجهة */
+function fromTrav(txt){
+  const rows = AD(txt).split(/[\r\n;]+/).map(l => (l.match(/-?\d+(?:\.\d+)?/g) || []).map(Number)).filter(r => r.length && r[0] > 0);
+  if (rows.length < 2) return {err: 'trav'};
+  let p = [0, 0], hd = 0; const pts = [p];
+  rows.forEach(([len, ang], i) => {
+    p = [p[0] + len * Math.cos(hd), p[1] + len * Math.sin(hd)]; pts.push(p);
+    if (ang > 0 && ang < 360) hd += (180 - ang) / R2D;
+  });
+  let closing = dist(pts[0], pts[pts.length - 1]);
+  if (closing < 0.15) { pts.pop(); closing = 0; }
+  if (pts.length < 3) return {err: 'trav'};
+  if (area(pts) <= 0 || !simpleN(pts)) return {err: 'trav'};
+  const sh = shapeFromXY(pts, 0, false); if (sh.err) return sh;
+  sh.closing = closing; return sh;
+}
+function simpleN(P){
+  const n = P.length, o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; const a = P[i], b = P[(i + 1) % n], c = P[j], d = P[(j + 1) % n]; if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) return false; }
+  return true;
+}
+// العكس: من مضلع مرسوم لسطور أضلاع وزوايا تبدأ بالواجهة
+function toTrav(xy, front){
+  let Q = clean(xy); const n = Q.length; if (n < 3) return '';
+  const f = ((front | 0) % n + n) % n; Q = Q.slice(f).concat(Q.slice(0, f));
+  if (area(Q) < 0) Q = [Q[1], Q[0]].concat(Q.slice(2).reverse());
+  const L = edges(Q), A = angles(Q);
+  return L.map((l, i) => i < n - 1 ? `${(Math.round(l * 100) / 100)}, ${Math.round(A[(i + 1) % n] * 10) / 10}` : `${Math.round(l * 100) / 100}`).join('\n');
+}
+
+/* رابط جوجل ماب أو إحداثيات مكتوبة → lat/lng */
+function parseLink(raw){
+  let s = AD(raw).trim(); try { s = decodeURIComponent(s); } catch(e) {}
+  s = s.replace(/\+/g, ' ');
+  const ok = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 ? ksa(+a, +b) : null;
+  let m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/); if (m) return ok(m[1], m[2]);
+  m = s.match(/[?&](?:q|query|ll|center|destination|daddr|sll)=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/); if (m) return ok(m[1], m[2]);
+  m = s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/); if (m) return ok(m[1], m[2]);
+  m = s.match(/(\d+)\s*°\s*(\d+)\s*['′]\s*([\d.]+)\s*(?:["″]|'')?\s*([NSشج])[\s,،]*(\d+)\s*°\s*(\d+)\s*['′]\s*([\d.]+)\s*(?:["″]|'')?\s*([EWشغ])/i);
+  if (m) { const d = (a, b, c) => +a + b / 60 + c / 3600; let la = d(m[1], m[2], m[3]), lo = d(m[5], m[6], m[7]); if (/[Sج]/i.test(m[4])) la = -la; if (/[Wغ]/i.test(m[8])) lo = -lo; return ok(la, lo); }
+  m = s.match(/^\s*\(?\s*(-?\d+\.\d+)\s*[,،\s]\s*(-?\d+\.\d+)\s*\)?\s*$/); if (m) return ok(m[1], m[2]);
+  if (/goo\.gl|maps\.app|g\.co\//i.test(s)) return {short: true};
+  return null;
+}
+// لو الترتيب طول ثم عرض (34–56 ثم 15–33) نقلبه
+const ksa = (a, b) => (a >= 34 && a <= 56 && b >= 15 && b <= 33) ? {lat: b, lng: a} : {lat: a, lng: b};
+
 /* معاينة SVG بنفس اتجاه اللوحة (الشارع فوق) */
 function preview(sh, o = {}){
   const P = sh.P, xs = P.map(p => p[0]), ys = P.map(p => p[1]);
@@ -253,5 +301,5 @@ function preview(sh, o = {}){
   return `<svg viewBox="${vb.map(f).join(' ')}" preserveAspectRatio="xMidYMid meet">${st}<path d="${path}" fill="#fbf8f0" stroke="#13242e" stroke-width="${f(sz * 0.008)}"/>${rc}${lab}${na}</svg>`;
 }
 
-window.Plot = {area, edges, angles, normalize, inscribed, shapeFromXY, fromSides, toSides, parseCoords, llToXY, utmToLL, parseDXF, parseKML, preview, SIDES};
+window.Plot = {fromTrav, toTrav, parseLink, area, edges, angles, normalize, inscribed, shapeFromXY, fromSides, toSides, parseCoords, llToXY, utmToLL, parseDXF, parseKML, preview, SIDES};
 })();
