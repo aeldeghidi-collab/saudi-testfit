@@ -162,9 +162,9 @@ function drawing(spaces, I, opt){
   // المحاور الإنشائية
   const xs = spaces.map(p => p.rect), bx0 = Math.min(...xs.map(r => r[0])), bz0 = Math.min(...xs.map(r => r[1])), bx1 = Math.max(...xs.map(r => r[0] + r[2])), bz1 = Math.max(...xs.map(r => r[1] + r[3]));
   const gx = Math.max(1, Math.round((bx1 - bx0) / 7)), gz = Math.max(1, Math.round((bz1 - bz0) / 7)), br = 2.6 * k;
-  for (let i = 0; i <= gx; i++) { const x = bx0 + i * (bx1 - bx0) / gx, y1 = D + 6 * k; L(it, x, bz0 - 1, x, y1, {sw:0.1, st:COL.grid, dash:[6, 2, 1, 2], layer:'A-GRID'}); it.add({k:'circle', cx:x, cy:y1 + br, r:br, st:COL.grid, sw:0.18, fill:'#fff', layer:'A-GRID'}); Tx(it, x, y1 + br + br * 0.38, String(i + 1), br * 1.0, {fill:COL.ink, layer:'A-GRID'}); }
+  for (let i = 0; i <= gx; i++) { const x = bx0 + i * (bx1 - bx0) / gx, y1 = Math.max(D, pz1, bz1) + 6 * k; L(it, x, bz0 - 1, x, y1, {sw:0.1, st:COL.grid, dash:[6, 2, 1, 2], layer:'A-GRID'}); it.add({k:'circle', cx:x, cy:y1 + br, r:br, st:COL.grid, sw:0.18, fill:'#fff', layer:'A-GRID'}); Tx(it, x, y1 + br + br * 0.38, String(i + 1), br * 1.0, {fill:COL.ink, layer:'A-GRID'}); }
   const AB = 'ABCDEFGHJKLMNP', ABa = window.LANG === 'en' ? AB : 'أبجدهوزحطيكلمن';
-  for (let j = 0; j <= gz; j++) { const z = bz0 + j * (bz1 - bz0) / gz, x1 = -3.5 * k - br; L(it, x1, z, bx1 + 1, z, {sw:0.1, st:COL.grid, dash:[6, 2, 1, 2], layer:'A-GRID'}); it.add({k:'circle', cx:x1 - br, cy:z, r:br, st:COL.grid, sw:0.18, fill:'#fff', layer:'A-GRID'}); Tx(it, x1 - br, z + br * 0.38, ABa[j] || String(j), br * 1.0, {fill:COL.ink, layer:'A-GRID', en: AB[j] || String(j)}); }
+  for (let j = 0; j <= gz; j++) { const z = bz0 + j * (bz1 - bz0) / gz, x1 = Math.min(0, px0, bx0) - 3.5 * k - br; L(it, x1, z, bx1 + 1, z, {sw:0.1, st:COL.grid, dash:[6, 2, 1, 2], layer:'A-GRID'}); it.add({k:'circle', cx:x1 - br, cy:z, r:br, st:COL.grid, sw:0.18, fill:'#fff', layer:'A-GRID'}); Tx(it, x1 - br, z + br * 0.38, ABa[j] || String(j), br * 1.0, {fill:COL.ink, layer:'A-GRID', en: AB[j] || String(j)}); }
   // الأبعاد: كلّي للأرض، والارتدادات، وسلسلة على الواجهة
   const dim = (h, c, a, b, txt, side = 1) => {
     if (b - a < 0.3) return;
@@ -189,7 +189,7 @@ function drawing(spaces, I, opt){
     dim(true, D + 1.4 * k, bx1, W, f1(W - bx1), -1);
     dim(false, W + 1.4 * k, bz1, D, f1(D - bz1), -1);
   }
-  const ext = {x0: Math.min(-3.5 * k - 3 * br - 1, px0 - 4 * k), z0: -stW - 4 * k, x1: Math.max(W + 5.5 * k, px1 + 4 * k), z1: Math.max(D + 6 * k + 2 * br + 1, pz1 + 4 * k)};
+  const ext = {x0: Math.min(0, px0, bx0) - 3.5 * k - 3 * br - 1, z0: -stW - 4 * k, x1: Math.max(W + 5.5 * k, px1 + 4 * k), z1: Math.max(D, pz1, bz1) + 6 * k + 2 * br + 1};
   return {items: it.a, ext};
 }
 function enSub(l){ for (const [a, e] of SUB_EN) if (l.includes(a)) return e + (l.match(/\d/) || [''])[0]; return /^[\x00-\x7f]*$/.test(l) ? l : ''; }

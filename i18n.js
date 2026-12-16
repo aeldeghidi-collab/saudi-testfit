@@ -2,6 +2,10 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"يتبع شكل الأرض": [null, "Follows plot shape"],
+"الأرضي بيملا المساحة القابلة للبناء بعد ارتداد كل ضلع، والأدوار العليا شرايح بينها أفنية إضاءة.": ["يملأ الدور الأرضي المساحة القابلة للبناء بعد ارتداد كل ضلع، والأدوار العليا شرائح بينها أفنية إضاءة.", "Ground floor fills the buildable area after each edge's setback; upper floors are strips with light courts between."],
+"أجنحة متوازية": [null, "Parallel wings"],
+"أجنحة على عرض الأرض بينها أفنية، وكل جناح ليه سلم وأسانسير.": ["أجنحة على عرض الأرض بينها أفنية، ولكل جناح درج ومصعد.", "Wings across the plot with courtyards between, each with its own stair and lift."],
 "زي الاستخدام الرئيسي": ["مثل الاستخدام الرئيسي", "Same as main use"],
 "لكل مبنى استخدامه واشتراطاته. النصيب = جزء المبنى من المساحة المسموح بناؤها (فاضي = بالتساوي). الأدوار فاضي = أقصى المسموح لاستخدامه.": ["لكل مبنى استخدامه واشتراطاته. النصيب = حصة المبنى من المساحة المسموح ببنائها (فارغ = بالتساوي). الأدوار فارغ = الحد الأقصى المسموح لاستخدامه.", "Each building has its own use and rules. Share = the building's part of the allowed buildable area (empty = equal). Floors empty = the maximum allowed for its use."],
 "النصيب %": [null, "Share %"],

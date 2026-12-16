@@ -168,9 +168,10 @@ function generate(){
   const nb = Math.max(1, Math.min(4, Math.round(+S.nb || 1)));
   if (nb > 1 && !S._in) return multiGen(nb);
   const info = infoNow(), {r, bw, bd, capG, cap, trade, x0, z0} = info;
-  if (bw < 6 || bd < 6 || r.notAllowed) return {info, opts:[]};
+  if ((bw < 6 || bd < 6) && !(info.poly && irreg()) || r.notAllowed) return {info, opts:[]};
   const G = shapes(info, capG), U = shapes(info, cap), out = [];
   for (const k in U) out.push({name:k, desc:U[k].desc, upper:U[k].rects, ground:(G[k] || U[k]).rects});
+  if (info.poly && irreg()) out.unshift(...polyShapes(info));
   if (trade || S.use === 'mixed' || S.use === 'office' || S.use === 'hotel') {   // منصة + برج
     const d = Math.min(bd, capG / bw), k = Math.sqrt(Math.min(cap, bw*d) / (bw*d)), tw = bw*k, td = d*k;
     out.push({name:T("منصة + برج"), desc: trade ? T("أرضي كامل وفوقه برج نحيف: نفس المساحة على ارتفاع أكبر.") : T("دور أرضي كامل وفوقه برج أصغر بارتداد."), ground:[[x0,z0,bw,d]], upper:[[x0+(bw-tw)/2, z0+(d-td)/2, tw, td]]});
@@ -266,6 +267,80 @@ function mergeB(bs, I, name, desc, Is){
     shops: cnt.shop || 0, need, surf, perB, nB, bArea, cost, landC, rev, profit: rev - cost - landC, height: Math.max(...bs.map(b => b.height)), far: gfa / I.plot, typMax, checks, ok: checks.every(c => c.ok)};
 }
 
+// مجموعات التخطيط: كل كتلة ليها core. الكتلة الكبيرة (فوق 1200 م² في الدور) بتتقسم لأجزاء لحد 40 م، كل جزء بسلم وأسانسير
+// (مسافة الهروب لأقرب سلم بتفضل معقولة)
+function lgroups(rs){
+  const out = [];
+  for (const g of islands(rs)) {
+    if (g.reduce((s, r) => s + r[2] * r[3], 0) <= 1200) { out.push(g); continue; }
+    const ps = [];
+    for (const [x, z, w, d] of g) { const hor = w >= d, L = hor ? w : d, n = Math.max(1, Math.ceil(L / 40)); for (let i = 0; i < n; i++) ps.push(hor ? [x + i * w / n, z, w / n, d] : [x, z + i * d / n, w, d / n]); }
+    // نجمع الأجزاء اللي جنب بعض لحد حوالي 900 م² لكل core
+    ps.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    const left = ps.slice();
+    while (left.length) {
+      const grp = [left.shift()]; let A = grp[0][2] * grp[0][3], grow = true;
+      while (grow && A < 900) { grow = false; for (let i = 0; i < left.length; i++) if (grp.some(r => islands([r, left[i]]).length === 1) && A + left[i][2] * left[i][3] <= 1300) { A += left[i][2] * left[i][3]; grp.push(left.splice(i, 1)[0]); grow = true; break; } }
+      out.push(grp);
+    }
+  }
+  return out;
+}
+// تجميع المستطيلات اللي لازقة في بعض (كتلة واحدة)
+function islands(rs){
+  const n = rs.length, par = rs.map((_, i) => i), f = i => par[i] === i ? i : (par[i] = f(par[i]));
+  const touch = (a, b) => a[0] <= b[0] + b[2] + .05 && b[0] <= a[0] + a[2] + .05 && a[1] <= b[1] + b[3] + .05 && b[1] <= a[1] + a[3] + .05 &&
+    (Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]) > .5 || Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]) > .5);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (touch(rs[i], rs[j])) par[f(i)] = f(j);
+  const g = {}; rs.forEach((r, i) => (g[f(i)] = g[f(i)] || []).push(r)); return Object.values(g);
+}
+/* أرض غير منتظمة: المساحة القابلة للبناء = نقط جوه الأرض وبعيدة عن كل ضلع بقدر ارتداده
+   (ضلع الشارع = الارتداد الأمامي، الضلع اللي ورا = الخلفي، والباقي = الجار) */
+function buildable(I){
+  const P = I.poly, n = P.length;
+  const E = P.map((p, i) => { const q = P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, nx = dy / L, ny = -dx / L;
+    const d = i === 0 || ny < -0.9 ? I.fs : ny > 0.7 ? I.r.rear : (S.corner && nx < -0.7 ? I.sl : I.side); return {p, dx, dy, L2: L * L, d}; });
+  const inside = (x, y) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  return (x, y) => { if (!inside(x, y)) return false; for (const e of E) { let t = ((x - e.p[0]) * e.dx + (y - e.p[1]) * e.dy) / e.L2; t = Math.max(0, Math.min(1, t)); if (Math.hypot(x - e.p[0] - t * e.dx, y - e.p[1] - t * e.dy) < e.d - 1e-6) return false; } return true; };
+}
+// شرايح بعمق dep من الشارع لورا، كل شريحة بتاخد أعرض جزء جوه المساحة القابلة للبناء، وبين الشرايح gap
+function polyBands(I, dep, gap){
+  const ok = buildable(I), P = I.poly, xs = P.map(p => p[0]), Y1 = Math.max(...P.map(p => p[1])), X0 = Math.min(...xs), X1 = Math.max(...xs), st = 0.25, bands = [];
+  const ivs = (z, h) => { const rows = [z + .02]; for (let y = z + 1.5; y < z + h - .02; y += 1.5) rows.push(y); rows.push(z + h - .02);
+    const out = []; let a = null;
+    for (let x = X0; x <= X1 + 1e-9; x += st) { const g = rows.every(y => ok(x, y)); if (g && a === null) a = x; if (a !== null && (!g || x + st > X1 + 1e-9)) { const b = g ? x : x - st; if (b - a >= 12) out.push([a, b]); a = null; } }
+    return out; };
+  let z = I.fs;
+  while (z + 6 <= Y1) {
+    let got = null;
+    for (let h = Math.min(dep, Y1 - z); h >= 6; h -= 1) { const iv = ivs(z, h); if (iv.length) { got = {z, h, iv}; break; } }
+    if (!got) { z += 1; continue; }
+    bands.push(got); z += got.h + gap;
+  }
+  return bands;
+}
+// نقص من الشرايح اللي ورا لحد ما المساحة توصل للمسموح (cap)
+function bandsCap(bands, cap){
+  const out = []; let A = 0;
+  for (const b of bands) {
+    const w = b.iv.reduce((s, [a, c]) => s + c - a, 0), a = w * b.h;
+    if (A + a <= cap + .01) { out.push(...b.iv.map(([x0, x1]) => [x0, b.z, x1 - x0, b.h])); A += a; continue; }
+    const h = (cap - A) / w; if (h >= 6) out.push(...b.iv.map(([x0, x1]) => [x0, b.z, x1 - x0, h]));
+    break;
+  }
+  return out;
+}
+function polyShapes(I){
+  const dep = Math.max(12, +S.wing || 12), out = [];
+  const stack = polyBands(I, dep, 0), bars = polyBands(I, dep, Math.max(6, 2 * I.side, dep * 0.6));
+  // الأدوار العليا لازم يبقى بين الشرايح فناء إضاءة (6 م على الأقل، تقديري) عشان كل شقة يبقى ليها شباك
+  const lit = polyBands(I, dep, 6);
+  const mk = (name, desc, b, bu) => { const g = bandsCap(b, I.capG), u = bandsCap(bu || b, I.cap); if (u.length && g.length) out.push({name, desc, ground: g, upper: u}); };
+  mk(T("يتبع شكل الأرض"), T("الأرضي بيملا المساحة القابلة للبناء بعد ارتداد كل ضلع، والأدوار العليا شرايح بينها أفنية إضاءة."), stack, lit);
+  if (bars.length > 1) mk(T("أجنحة متوازية"), T("أجنحة على عرض الأرض بينها أفنية، وكل جناح ليه سلم وأسانسير."), bars);
+  return out;
+}
+
 // الأشكال لمساحة دور معينة (cap)
 function shapes(I, cap){
   const {x0, z0, bw, bd} = I, out = {}, wing = Math.max(6, +S.wing || 12);
@@ -319,9 +394,11 @@ function geom(o, I){
     if (nd > 3) { floors.push({i: I.nF, use:'anx', rects:[[x, z + d - nd, w, nd]], h: +S.fh, elev, a: w*nd}); elev += +S.fh; }
   }
   // الـ core: سلم + أسانسير في نص أكبر جزء
-  const big0 = (floors[1] || floors[0]).rects.reduce((a,b) => a[2]*a[3] >= b[2]*b[3] ? a : b);
-  const cw = Math.min(7, big0[2]*0.4), cd = Math.min(5, big0[3]*0.45);
-  const core = [big0[0] + (big0[2]-cw)/2, big0[1] + (big0[3]-cd)/2, cw, cd];
+  // كل كتلة منفصلة (مجموعة مستطيلات لازقة في بعض) ليها core خاص بيها في نص أكبر جزء فيها
+  const biggest = g => g.reduce((a,b) => a[2]*a[3] >= b[2]*b[3] ? a : b);
+  const coreOf = R => { const cw = Math.min(7, R[2]*0.4), cd = Math.min(5, R[3]*0.45); return [R[0] + (R[2]-cw)/2, R[1] + (R[3]-cd)/2, cw, cd]; };
+  const inAny = (c, g) => { const x = c[0] + c[2]/2, z = c[1] + c[3]/2; return g.some(R => x >= R[0] - .01 && x <= R[0] + R[2] + .01 && z >= R[1] - .01 && z <= R[1] + R[3] + .01); };
+  const cores = lgroups((floors[1] || floors[0]).rects).map(g => coreOf(biggest(g))), core = cores[0];
   // المخطط: كل دور بيتقسم لـ core وممرات ووحدات، والأرقام بتتحسب منه
   const MIXD = [{t:'u1', a:+S.s1, p:+S.m1, beds:1}, {t:'u2', a:+S.s2, p:+S.m2, beds:2}, {t:'u3', a:+S.s3, p:+S.m3, beds:3}].filter(m => m.p > 0 && m.a >= 25);
   const KIND = {res:'res', ret:'ret', off:'off', hot:'hotel', anx:'anx'};
@@ -332,7 +409,7 @@ function geom(o, I){
     by[f.use === 'anx' ? 'res' : f.use] += f.a;
     if (S.use === 'villa') {
       f.spaces = f.rects.map(R => ({type: f.use === 'anx' ? 'annex' : 'villa', rect:R, area:R[2]*R[3], label: f.use === 'anx' ? T("ملحق") : T("فيلا"), en: f.use === 'anx' ? 'ANNEX' : 'VILLA', sub:[]}));
-    } else { if (f.use === 'hot') Plan.setHotel(STAR[S.star] || STAR[4]); f.spaces = Plan.layout(f, core, KIND[f.use], MIXD.length ? MIXD : [{t:'u2', a:110, p:1, beds:2}], f.i === 0); }
+    } else { if (f.use === 'hot') Plan.setHotel(STAR[S.star] || STAR[4]); f.spaces = [].concat(...lgroups(f.rects).map(g => Plan.layout(Object.assign({}, f, {rects: g}), cores.find(c => inAny(c, g)) || coreOf(biggest(g)), KIND[f.use], MIXD.length ? MIXD : [{t:'u2', a:110, p:1, beds:2}], f.i === 0))); }
     f.nsa = 0; f.units = 0;
     for (const sp of f.spaces) {
       if (SELL.includes(sp.type)) { f.nsa += sp.area * 0.93; }        // 7% حيطان داخلية
@@ -344,13 +421,13 @@ function geom(o, I){
   const rooms = cnt.room + cnt.suite, units = S.use === 'villa' ? 1 : S.use === 'hotel' ? rooms : cnt.u1 + cnt.u2 + cnt.u3;
   const nF = floors.filter(f => f.use !== 'anx').length;
   const lifts = S.use === 'hotel' ? Math.max(1, Math.ceil(rooms / 70)) + (nF > 2 ? 1 : 0) : nF >= 4 ? Math.max(1, Math.ceil(units / 40)) + (elev > 23 ? 1 : 0) : 0;
-  return {floors, elev, core, by, nsa, cnt, units, lifts};
+  return {floors, elev, core, cores, by, nsa, cnt, units, lifts: lifts ? Math.max(lifts, cores.length) : 0};
 }
 function build(o, I){
   const r = I.r, parts = o.parts ? o.parts.map(p => geom(p, p.I)) : [geom(o, I)];
   // دمج المباني: كل دور = مجموع الأدوار المقابلة في كل المباني
   const floors = parts[0].floors.map((f, k) => { const fs = parts.map(p => p.floors[k]).filter(Boolean); return Object.assign({}, f, {rects: [].concat(...fs.map(x => x.rects)), spaces: [].concat(...fs.map(x => x.spaces)), a: fs.reduce((s, x) => s + x.a, 0), nsa: fs.reduce((s, x) => s + x.nsa, 0), units: fs.reduce((s, x) => s + x.units, 0)}); });
-  const elev = parts[0].elev, core = parts[0].core, cores = parts.map(p => p.core);
+  const elev = parts[0].elev, core = parts[0].core, cores = [].concat(...parts.map(p => p.cores || [p.core]));
   const sum = key => { const o2 = {}; for (const p of parts) for (const k in p[key]) o2[k] = (o2[k] || 0) + p[key][k]; return o2; };
   const by = sum('by'), nsa = sum('nsa'), cnt = sum('cnt');
   const foot = floors.length ? floors[0].a : 0, gfa = floors.reduce((a,f) => a + f.a, 0);

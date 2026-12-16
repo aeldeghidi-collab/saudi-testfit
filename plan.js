@@ -23,6 +23,22 @@ function mixSeq(mix){
   return seq;
 }
 
+// squarified treemap: بيوزع المساحات جوه مستطيل بأقرب نسب للمربع
+function squarify(items, x, y, w, h){
+  const tot = items.reduce((s, i) => s + i.a, 0) || 1, k = w * h / tot, out = [];
+  let rest = items.map(i => Object.assign({}, i, {s: i.a * k}));
+  while (rest.length) {
+    const side = Math.min(w, h), sum = r => r.reduce((a, b) => a + b.s, 0);
+    const worst = r => { const S2 = sum(r) ** 2, mx = Math.max(...r.map(q => q.s)), mn = Math.min(...r.map(q => q.s)); return Math.max(side * side * mx / S2, S2 / (side * side * mn)); };
+    const row = [rest[0]]; let i = 1;
+    while (i < rest.length && worst(row.concat(rest[i])) <= worst(row)) row.push(rest[i++]);
+    const s = sum(row);
+    if (w >= h) { const cw = s / h; let yy = y; for (const q of row) { const qh = q.s / cw; out.push(Object.assign(q, {r: [x, yy, cw, qh]})); yy += qh; } x += cw; w -= cw; }
+    else { const rh = s / w; let xx = x; for (const q of row) { const qw = q.s / rh; out.push(Object.assign(q, {r: [xx, y, qw, rh]})); xx += qw; } y += rh; h -= rh; }
+    rest = rest.slice(i);
+  }
+  return out;
+}
 // local (u على الطول، v على العمق) ← global
 const toG = (R, hor, u, v, lu, lv) => hor ? [R[0]+u, R[1]+v, lu, lv] : [R[0]+v, R[1]+u, lv, lu];
 
@@ -51,12 +67,28 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
       sp2.sub.push({rect: toG(R, hor, u, vWet, bw, wet), label:T("حمام")});
       sp2.sub.push({rect: toG(R, hor, u + bw, vWet, w - bw, wet), label:T("مدخل")});
       sp2.sub.push({rect: toG(R, hor, u, vLiv, w, dl), label: n.t === 'suite' ? T("جلسة + نوم") : T("نوم")});
-    } else if (/^u\d$/.test(n.t) && wet > 0 && dl > 3) {
-      const beds = n.beds || 1, lw = Math.max(3.5, w * (beds === 1 ? 0.5 : 0.38)), bw = (w - lw) / beds;
-      sp2.sub.push({rect: toG(R, hor, u, vWet, w * 0.55, wet), label:T("مطبخ")});
-      sp2.sub.push({rect: toG(R, hor, u + w * 0.55, vWet, w * 0.45, wet), label:T("حمام")});
-      sp2.sub.push({rect: toG(R, hor, u, vLiv, lw, dl), label:T("معيشة")});
-      for (let b = 0; b < beds; b++) sp2.sub.push({rect: toG(R, hor, u + lw + b*bw, vLiv, bw, dl), label:T("نوم ") + (b+1)});
+    } else if (/^u\d$/.test(n.t) && wet > 0 && ds > 4) {
+      // الشقة: صف خدمات ناحية الممر (مطبخ + حمامات + مدخل) وصف غرف ناحية الواجهة (معيشة + نوم)،
+      // وكل صف بيتقسم بـ squarified treemap علشان نسب الغرف تفضل قريبة من المربع
+      const beds = n.beds || 1, A = w * ds, baths = beds >= 2 ? 2 : 1;
+      // صف الخدمات: مقاسات ثابتة معقولة (حمام 1.6 م عرض على الأقل، مطبخ 2.4–4.5 م)، والباقي مدخل
+      const db = Math.max(2.6, Math.min(3.2, ds * 0.35)), df = ds - db;
+      const vB = facadeHigh ? v0 : v0 + df, vF = facadeHigh ? v0 + db : v0;
+      let bw = Array.from({length: baths}, (_, b) => Math.max(1.7, (b ? 4 : 5) / db)), kw = Math.max(2.4, Math.min(4.5, Math.max(7, A * 0.08) / db));
+      if (w - kw - bw.reduce((a, b) => a + b, 0) < 1.2) { if (bw.length > 1) bw.pop(); kw = Math.max(2.1, w - bw.reduce((a, b) => a + b, 0) - 1.2); }
+      let ew = Math.max(0, w - kw - bw.reduce((a, b) => a + b, 0));
+      if (ew < 1.2) { kw += ew; ew = 0; }   // مدخل ضيق قوي بينضم للمطبخ
+      let uu = u;
+      const put = (ww, label) => { if (ww > 0.3) sp2.sub.push({rect: toG(R, hor, uu, vB, ww, db), label}); uu += ww; };
+      put(kw, T("مطبخ")); put(ew, T("مدخل")); for (const x of bw) put(x, T("حمام"));
+      // صف الغرف على الواجهة: treemap علشان النسب تفضل قريبة من المربع
+      const front = [{label:T("معيشة"), a: Math.max(14, A * 0.3)}];
+      for (let b = 0; b < beds; b++) front.push({label:T("نوم ") + (b + 1), a: b ? 11 : 14});
+      const cols = it => { const t = it.reduce((a, b) => a + b.a, 0); let x = u; return it.map(q => { const ww = w * q.a / t, r = Object.assign({}, q, {r: [x, vF, ww, df]}); x += ww; return r; }); };
+      const asp = L => Math.max(...L.map(q => Math.max(q.r[2], q.r[3]) / Math.max(.01, Math.min(q.r[2], q.r[3]))));
+      const cands = [squarify(front, u, vF, w, df), cols(front), squarify(front.slice(1).concat(front[0]), u, vF, w, df), cols(front.slice(1).concat(front[0]))];
+      const best = cands.reduce((a, b) => asp(b) < asp(a) - 0.05 ? b : a);
+      for (const q of best) sp2.sub.push({rect: toG(R, hor, q.r[0], q.r[1], q.r[2], q.r[3]), label: q.label});
     }
     out.push(sp2);
   }
