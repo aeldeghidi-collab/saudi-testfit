@@ -56,6 +56,19 @@ textarea{resize:vertical;font-size:14px;font-family:ui-monospace,monospace}
 input[readonly]{opacity:.75}
 .pprev svg{display:block;width:100%;max-height:230px;background:var(--soft);border:1px solid var(--line);border-radius:10px;margin:4px 0 6px}
 .pprev:empty{display:none}
+body.mapfull{overflow:hidden}
+body.mapfull #mapWrap{position:fixed;inset:0;z-index:60;background:var(--panel);padding:10px;display:flex;flex-direction:column}
+body.mapfull #map{flex:1;height:auto;margin-bottom:6px}
+body.mapfull #mapWrap .hint{margin:0}
+body.mapfull #mFull{background:var(--navy);color:#fff;border-color:var(--navy)}
+.prjBtn{white-space:nowrap}
+#prj .plist{display:grid;gap:6px;max-height:48vh;overflow:auto;margin:10px 0}
+#prj .pi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}
+#prj .pi.cur{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#prj .pi b{display:block;font-size:14.5px}#prj .pi small{color:var(--mute);font-size:12px}
+#prj .pi .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#prj .pi .acts button{min-height:32px;font-size:12.5px;padding:0 10px}
+#prj .prow{display:flex;gap:6px}#prj .prow input{margin:0;flex:1}
+#prj h2{margin:0 0 4px;font-size:18px}
 .srch{display:flex;gap:6px;margin-bottom:6px}.srch input{margin:0;flex:1}.srch button{flex:none;min-height:42px}
 .qres{display:grid;gap:4px;margin-bottom:6px}.qres:empty{display:none}
 .qres button{text-align:start;font-size:13px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
@@ -73,7 +86,7 @@ i.v.ok{background:var(--ok)}i.v.old{background:var(--brown)}i.v.news{background:
 .srcs{margin-top:10px;font-size:13px}.srcs summary{cursor:pointer;min-height:32px;color:var(--acc);font-weight:600}
 .srcs ul{padding-inline-start:16px;margin:6px 0}.srcs li{margin-bottom:6px}
 .note{font-size:12.5px;color:var(--mute)}
-#map{height:220px;border-radius:10px;border:1px solid var(--line);margin-bottom:8px;background:#dfe6e0;direction:ltr}
+#map{height:340px;border-radius:10px;border:1px solid var(--line);margin-bottom:8px;background:#dfe6e0;direction:ltr}
 .mapbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.mapbar button{min-height:36px;font-size:13px;padding:0 10px}
 .mapbar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .hl{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:10px;padding:8px 10px}
@@ -158,6 +171,7 @@ body.home-on .chips{visibility:hidden}
 .home h1{margin:6px 0 0;font-size:28px;color:var(--gold2)}
 .hsub{margin:0;color:#b9d3d4;font-size:15px;max-width:440px}
 .hstart{width:100%;min-height:58px;font-size:18px;border-radius:14px;margin-top:8px}
+.hprj{width:100%;min-height:46px;font-size:15px;border-radius:12px;margin-top:8px}
 .htiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
 .htiles button{min-height:92px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;background:rgba(47,179,181,.1);border:1px solid rgba(47,179,181,.35);color:#fff}
 .htiles button:hover{border-color:var(--gold)}
@@ -185,6 +199,8 @@ body.home-on .chips{visibility:hidden}
   .tabs button.on{box-shadow:none;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)}
   .tabs .side-t{display:block}
   .opt{width:140px}.opt svg{height:66px}
+  #map{height:52vh}
+  #copy{display:none}
   .legend{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -196,6 +212,7 @@ body.home-on .chips{visibility:hidden}
   <div class="logo" id="homeBtn" role="button" tabindex="0"><img class="brand" src="icons/logo.png" alt="ياقوت الرواد للتطوير"><img class="gem" src="icons/gem.png" alt="ياقوت الرواد للتطوير"><span class="app">دراسة الأرض</span></div><button id="langT" class="lang" aria-label="Language">English</button>
   <div class="chips" id="chips"></div>
   <button id="copy" class="pri">انسخ الملخص</button>
+  <button id="prjOpen" class="prjBtn">مشاريعي</button>
   <button id="resetAll">جديد</button>
 </header>
 <section id="home" class="home">
@@ -204,6 +221,7 @@ body.home-on .chips{visibility:hidden}
     <h1>دراسة الأرض</h1>
     <p class="hsub">حدّد الأرض على الخريطة، وخد خيارات تصميم مطابقة للاشتراطات بالمجسم والمخطط والأرقام.</p>
     <button type="button" class="hstart pri" data-go="side"><span>ابدأ دراسة: حدّد الأرض</span></button>
+    <button type="button" class="hprj" id="prjOpen2">مشاريعي المحفوظة</button>
     <div class="htiles">
       <button type="button" data-go="v3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>المجسم</button>
       <button type="button" data-go="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 12h7 M11 4v16 M15 12h5"/></svg>المخطط</button>
@@ -215,11 +233,13 @@ body.home-on .chips{visibility:hidden}
 <div class="shell">
   <aside id="inputs">
     <details class="sec" open id="secSite"><summary><span class="n">1</span>الموقع وحدود الأرض</summary><div>
+      <div id="mapWrap">
       <div class="srch"><input id="q" type="search" enterkeyhint="search" placeholder="ابحث عن حي أو مكان، أو الصق رابط جوجل ماب أو إحداثيات"><button type="button" id="qGo" class="pri">بحث</button></div>
       <div id="qRes" class="qres"></div>
       <div id="map"></div>
-      <div class="mapbar"><button type="button" id="mDraw" class="pri">ارسم حدود الأرض</button><button type="button" id="mDone" hidden>خلّص الرسم</button><button type="button" id="mGps">موقعي</button><button type="button" id="mSat">قمر صناعي</button></div>
+      <div class="mapbar"><button type="button" id="mDraw" class="pri">ارسم حدود الأرض</button><button type="button" id="mDone" hidden>خلّص الرسم</button><button type="button" id="mGps">موقعي</button><button type="button" id="mSat">قمر صناعي</button><button type="button" id="mFull">تكبير الخريطة</button></div>
       <p class="hint" id="mHint">اضغط على الخريطة تحط الموقع. أو "ارسم حدود الأرض" واضغط على كل الأركان بالترتيب، أول ضلع هو الواجهة.</p>
+      </div>
       <label>طريقة تحديد حدود الأرض<select id="pm">
         <option value="rect">الواجهة × العمق</option>
         <option value="sides">أطوال الأضلاع من الصك</option>
@@ -334,6 +354,14 @@ body.home-on .chips{visibility:hidden}
     </div>
   </main>
 </div>
+<dialog id="prj"><h2>مشاريعي</h2>
+  <p class="hint" id="prjCur"></p>
+  <div class="prow"><input id="prjName" placeholder="اسم المشروع"><button type="button" id="prjSave" class="pri">احفظ</button></div>
+  <p class="hint">المشروع المفتوح بيتحفظ لوحده مع كل تعديل. الملفات بتتحفظ على الجهاز ده بس، فصدّر المشروع لو عايز تحفظه على جوجل درايف أو تبعته.</p>
+  <div class="plist" id="prjList"></div>
+  <div class="dbtn"><button type="button" id="prjNew">مشروع جديد</button><button type="button" id="prjImp">استيراد ملف مشروع</button><button type="button" id="prjClose">إغلاق</button></div>
+  <input type="file" id="prjFile" accept=".yaqoot,.json,application/json" hidden>
+</dialog>
 <dialog id="dlg"><form><h2>تعديل الاشتراطات</h2><div id="rulesForm"></div>
   <div class="dbtn"><button id="rSave" class="pri">احفظ</button><button id="rReset">رجّع الافتراضي</button><button id="rClose">إلغاء</button></div></form></dialog>
 <script src="lib/three.min.js"></script>

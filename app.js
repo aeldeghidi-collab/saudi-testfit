@@ -389,7 +389,7 @@ function readInputs(){
   S.corner = $('corner').checked; S.trade = $('trade').checked;
   for (const k of PLOTK.concat(MBK)) S[k] = $(k).value;
   if (S.shape && S.pm !== 'rect') { S.W = S.shape.W; S.D = S.shape.D; }
-  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
+  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){} schedP();
 }
 
 function thumb(o, I){
@@ -508,7 +508,7 @@ function saveRules(reset){
     const r = rules();
     o[S.use] = {covG:g('covG'), cov:g('cov'), side:g('side'), side6:g('side6'), rear:g('rear'), front:{r:g('fr'), min:g('fmin'), min30:g('f30')}, annex:g('annex'), maxH:g('maxH'), hRatio:g('hRatio'), minStreet:g('minStreet'), eff:g('eff'), floors: fl.length ? fl : r.floors};
   }
-  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
+  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){} schedP();
   $('dlg').close(); render();
 }
 
@@ -851,6 +851,60 @@ function finishDraw(){
   $('mHint').textContent = T("اتحددت. الأطوال تحت، ولو عندك الصك صحّحها من زرار \"صحّح الأطوال من الصك\".");
   plotChanged();
 }
+/* ============ المشاريع المحفوظة (على الجهاز) + ملف مشروع للتصدير ============ */
+const PKEY = 'tf-projects';
+let curPid = null; try { curPid = localStorage.getItem('tf-cur'); } catch(e) {}
+const loadP = () => { try { return JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch(e) { return []; } };
+function saveP(list){ try { localStorage.setItem(PKEY, JSON.stringify(list)); return true; } catch(e) { alert(T("مساحة التخزين على الجهاز مش كفاية. صدّر مشاريع قديمة وامسحها.")); return false; } }
+function setCur(id){ curPid = id; try { id ? localStorage.setItem('tf-cur', id) : localStorage.removeItem('tf-cur'); } catch(e) {} }
+let pTimer = 0;
+// المشروع المفتوح بيتحفظ لوحده بعد كل تعديل
+function schedP(){ if (!curPid) return; clearTimeout(pTimer); pTimer = setTimeout(() => { const L = loadP(), p = L.find(x => x.id === curPid); if (!p) return setCur(null); p.S = clone(S); p.t = Date.now(); saveP(L); }, 700); }
+const pid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const defName = () => [S.district, CITIES[S.city].name, BASE[S.use].label, n0(plotArea()) + T(" م²")].filter(Boolean).join(' — ');
+const fdate = t => new Date(t).toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ar-EG', {year:'numeric', month:'short', day:'numeric'});
+function prjUI(){
+  const L = loadP().sort((a, b) => b.t - a.t), cur = L.find(p => p.id === curPid);
+  $('prjCur').textContent = cur ? T`المشروع المفتوح: ${cur.name}` : T("مفيش مشروع مفتوح. اكتب اسم واضغط احفظ علشان التعديلات تتحفظ.");
+  $('prjName').value = cur ? cur.name : defName();
+  $('prjSave').textContent = cur ? T("احفظ الاسم") : T("احفظ");
+  $('prjList').innerHTML = L.length ? L.map(p => `<div class="pi${p.id === curPid ? ' cur' : ''}" data-id="${p.id}"><b>${esc(p.name)}</b><small>${esc([CITIES[p.S.city] ? CITIES[p.S.city].name : '', fdate(p.t)].join(' — '))}</small>
+    <div class="acts"><button type="button" data-a="open" class="pri">${T("فتح")}</button><button type="button" data-a="ren">${T("إعادة تسمية")}</button><button type="button" data-a="dup">${T("نسخة")}</button><button type="button" data-a="exp">${T("تصدير")}</button><button type="button" data-a="del">${T("حذف")}</button></div></div>`).join('') : `<p class="hint">${T("لسه مفيش مشاريع محفوظة.")}</p>`;
+  for (const b of $('prjList').querySelectorAll('button')) b.onclick = () => prjAct(b.dataset.a, b.closest('.pi').dataset.id);
+}
+function openProject(st, id){
+  S = Object.assign(clone(DEF), clone(st)); setCur(id); fileCands = null; drawing = false;
+  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
+  fillInputs();
+  if (map) { const ll = [parseFloat(S.lat), parseFloat(S.lng)]; if (ll.every(isFinite)) { mk.setLatLng(ll); map.setView(ll, 18); } }
+  plotChanged({init:true}); if (map && polyL) map.fitBounds(polyL.getBounds(), {maxZoom:19, padding:[20, 20]});
+  render();
+}
+async function prjAct(a, id){
+  const L = loadP(), p = L.find(x => x.id === id); if (!p) return;
+  if (a === 'open') { openProject(p.S, p.id); $('prj').close(); go('v3d'); return; }
+  if (a === 'ren') { const n = prompt(T("اسم المشروع"), p.name); if (n && n.trim()) { p.name = n.trim(); saveP(L); } }
+  if (a === 'dup') { const c = {id: pid(), name: p.name + T(" (نسخة)"), t: Date.now(), S: clone(p.S)}; L.push(c); saveP(L); }
+  if (a === 'del') { if (confirm(T`تمسح "${p.name}"؟ ده مش هيترجع إلا لو كنت صدّرته.`)) { saveP(L.filter(x => x.id !== id)); if (curPid === id) setCur(null); } }
+  if (a === 'exp') { const data = JSON.stringify({app: 'yaqoot-testfit', v: 1, name: p.name, t: p.t, S: p.S}); await Out.save(`yaqoot-${p.S.city}-${p.S.use}-${new Date(p.t).toISOString().slice(0, 10)}-${p.id.slice(-4)}.yaqoot`, new Blob([data], {type: 'application/json'})); }
+  prjUI();
+}
+function prjSave(){
+  const name = ($('prjName').value || '').trim() || defName(), L = loadP(), p = curPid && L.find(x => x.id === curPid);
+  if (p) { p.name = name; p.S = clone(S); p.t = Date.now(); }
+  else { const n = {id: pid(), name, t: Date.now(), S: clone(S)}; L.push(n); setCur(n.id); }
+  saveP(L); prjUI();
+}
+async function prjImport(f){
+  try {
+    const j = JSON.parse(await f.text());
+    if (!j || !j.S || !j.S.city) throw 0;
+    const L = loadP(); let name = String(j.name || f.name.replace(/\.[^.]+$/, '')); if (L.some(x => x.name === name)) name += T(" (مستورد)");
+    const n = {id: pid(), name, t: Date.now(), S: j.S}; L.push(n); if (!saveP(L)) return;
+    openProject(n.S, n.id); $('prj').close(); go('v3d');
+  } catch(e) { alert(T("الملف ده مش ملف مشروع صالح.")); }
+}
+
 /* ============ البحث ورابط جوجل ماب ============ */
 function goLoc(lat, lng, label){
   $('qRes').innerHTML = label ? `<p>${esc(label)}</p>` : '';
@@ -917,7 +971,7 @@ function plotChanged(o = {}){
   const sh = shapeNow();
   S.shape = sh && !sh.err ? sh : null;
   if (S.shape) { S.W = S.shape.W; S.D = S.shape.D; $('W').value = S.W; $('D').value = S.D; }
-  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){}
+  try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){} schedP();
   plotUI(sh && sh.err);
   if (map) {
     if (polyL && !drawing) { map.removeLayer(polyL); polyL = null; }
@@ -1025,7 +1079,15 @@ $('rSave').onclick = e => { e.preventDefault(); saveRules(false); };
 $('rReset').onclick = e => { e.preventDefault(); saveRules(true); };
 $('rClose').onclick = e => { e.preventDefault(); $('dlg').close(); };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(summaryText()); $('copy').textContent = T("اتنسخ ✓"); } catch(e) { $('copy').textContent = T("النسخ مش متاح"); } setTimeout(() => $('copy').textContent = T("انسخ الملخص"), 1800); };
-$('resetAll').onclick = () => { S = clone(DEF); fileCands = null; if (polyL && map) { map.removeLayer(polyL); polyL = null; } syncMap(); try { localStorage.removeItem('tf-state'); } catch(e){} fillInputs(); render(); };
+const openPrj = () => { prjUI(); $('prj').showModal(); };
+$('prjOpen').onclick = openPrj; $('prjOpen2').onclick = openPrj;
+$('prjSave').onclick = prjSave;
+$('prjClose').onclick = () => $('prj').close();
+$('prjNew').onclick = () => { $('resetAll').click(); prjUI(); };
+$('prjImp').onclick = () => $('prjFile').click();
+$('prjFile').onchange = e => { const f = e.target.files[0]; if (f) prjImport(f); e.target.value = ''; };
+$('mFull').onclick = () => { const on = document.body.classList.toggle('mapfull'); $('mFull').textContent = on ? T("تصغير الخريطة") : T("تكبير الخريطة"); if (map) setTimeout(() => map.invalidateSize(), 80); };
+$('resetAll').onclick = () => { setCur(null); S = clone(DEF); fileCands = null; if (polyL && map) { map.removeLayer(polyL); polyL = null; } syncMap(); try { localStorage.removeItem('tf-state'); } catch(e){} fillInputs(); render(); };
 try { initMap(); } catch(e) {}
 if (S.poly && !S.rawMap) { S.rawMap = {ll:S.poly, xy:Plot.llToXY(S.poly)}; delete S.poly; }
 plotChanged({init:true});

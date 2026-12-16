@@ -343,7 +343,8 @@ async function save(name, blob){
     return;
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  // جوه الـ dialog المفتوح علشان مايبقاش inert
+  (document.querySelector('dialog[open]') || document.body).appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 
 /* ---------- تقرير A4 مرسوم على Canvas ---------- */
