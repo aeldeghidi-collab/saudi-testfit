@@ -1,6 +1,6 @@
 // Offline cache للـ app shell. غيّر VERSION مع كل release.
-const VERSION = 'tf-v31';
-const SHELL = ['./', 'index.html', 'app.js', 'plan.js', 'plot.js', 'report.js', 'i18n.js', 'lib/jspdf.umd.min.js', 'lib/GLTFExporter.js', 'manifest.webmanifest', 'lib/three.min.js', 'lib/orbit.js',
+const VERSION = 'tf-v32';
+const SHELL = ['./', 'index.html', 'app.js', 'plan.js', 'plot.js', 'report.js', 'i18n.js', 'lib/jspdf.umd.min.js', 'lib/GLTFExporter.js', 'manifest.webmanifest', 'lib/three.min.js', 'lib/orbit.js', 'lib/postfx.js',
   'lib/leaflet/leaflet.js', 'lib/leaflet/leaflet.css', 'lib/leaflet/images/marker-icon.png',
   'lib/leaflet/images/marker-icon-2x.png', 'lib/leaflet/images/marker-shadow.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.png', 'icons/gem.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

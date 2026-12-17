@@ -347,6 +347,7 @@ body.home-on .chips{visibility:hidden}
           <label>الشمس: <b id="sunLbl"></b><input id="sunH" type="range" min="6" max="18" step="0.25" value="15"></label>
           <label>الشهر<select id="sunM"><option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option><option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option><option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option><option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option></select></label>
           <label class="check"><input id="explode" type="checkbox">فك الأدوار عن بعض</label>
+          <label class="check"><input id="fxOn" type="checkbox" checked>جودة سينمائية (ظل تلامس، توهج، تنعيم حواف)</label>
           <label class="check"><input id="detail" type="checkbox" checked>تفاصيل (بلكونات، معدات السطح، عربيات)</label>
           <div class="vtb"><button id="png3d">صورة عالية الدقة</button><button id="glb3d">ملف GLB</button></div>
           <p class="hint">الـ GLB بيفتح في Blender وSketchUp وأي برنامج 3D.</p>
@@ -379,6 +380,7 @@ body.home-on .chips{visibility:hidden}
   <div class="dbtn"><button id="rSave" class="pri">احفظ</button><button id="rReset">رجّع الافتراضي</button><button id="rClose">إلغاء</button></div></form></dialog>
 <script src="lib/three.min.js"></script>
 <script src="lib/orbit.js"></script>
+<script src="lib/postfx.js"></script>
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="i18n.js"></script>
 <script src="plan.js"></script>

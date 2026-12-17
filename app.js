@@ -782,16 +782,25 @@ function saveRules(reset){
 }
 
 /* ============ 3D ============ */
-let explode = false, detail = true, sunH = 15, sunM = new Date().getMonth(), siteW = 0, siteD = 0, scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
+let dirty = 2, fxOn = true, explode = false, detail = true, sunH = 15, sunM = new Date().getMonth(), siteW = 0, siteD = 0, scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
 const view = $('view'), meshes = [], TEX = {};
 const BAY = 3.6;
 function canvasTex(w, h, paint){ const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
-function glass(g, x, y, w, h){ const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#5f7a88'); gr.addColorStop(.45, '#2d4552'); gr.addColorStop(.55, '#8fa9b6'); gr.addColorStop(1, '#30495a'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
+let GL = null;   // بنسجل أماكن الزجاج علشان نعمل خريطة لمعان (roughness/metalness) للانعكاسات
+function glass(g, x, y, w, h){ if (GL) GL.push([x, y, w, h]); const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, '#5f7a88'); gr.addColorStop(.45, '#2d4552'); gr.addColorStop(.55, '#8fa9b6'); gr.addColorStop(1, '#30495a'); g.fillStyle = gr; g.fillRect(x, y, w, h); }
 // واجهة لكل نوع: bay واحد عرضه 3.6 م ودور واحد
 function facade(kind){
   if (TEX[kind]) return TEX[kind];
+  GL = [];
+  const t = facade0(kind), rects = GL; GL = null;
+  // خريطة الخامة: الحيطة خشنة ومطفية، الزجاج ناعم وعاكس (G = roughness، B = metalness)
+  t.rm = canvasTex(256, 256, (g, w, h) => { g.fillStyle = 'rgb(0,225,0)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgb(0,18,235)'; for (const [x, y, ww, hh] of rects) g.fillRect(x, y, ww, hh); });
+  t.rm.encoding = THREE.LinearEncoding;
+  return t;
+}
+function facade0(kind){
   const wall = {res:'#e6d5b8', anx:'#efe4cf', hot:'#dcd3e6', off:'#d3e0e5', ret:'#e3d9cb', nb:'#e7e5df'}[kind] || '#eee';
-  return TEX[kind] = canvasTex(256, 256, (g, w, h) => {
+  return TEX[kind] = canvasTex(1024, 1024, (g0, w, h) => { const g = g0; g.scale(4, 4); w = 256; h = 256;
     g.fillStyle = wall; g.fillRect(0, 0, w, h);
     if (kind === 'ret') { glass(g, 10, 60, w - 20, h - 64); g.fillStyle = '#13242e'; g.fillRect(0, 0, w, 50); g.fillStyle = '#d6127e'; g.fillRect(30, 18, w - 60, 14); g.fillStyle = '#c9c2b8'; g.fillRect(w/2 - 3, 60, 6, h - 64); return; }
     if (kind === 'off') { glass(g, 0, 22, w, h - 22); g.fillStyle = '#9fb3bd'; for (let x = 0; x <= w; x += 64) g.fillRect(x - 3, 0, 6, h); g.fillRect(0, 0, w, 22); return; }
@@ -810,13 +819,13 @@ function facade(kind){
   });
 }
 function faceMat(kind, rep, color){
-  const t = facade(kind).clone(); t.needsUpdate = true; t.repeat.set(Math.max(1, Math.round(rep)), 1);
-  return new THREE.MeshStandardMaterial({map:t, color: color || 0xffffff, roughness:.75, metalness:.05});
+  const f = facade(kind), r = Math.max(1, Math.round(rep)), t = f.clone(), m = f.rm.clone(); t.needsUpdate = m.needsUpdate = true; t.repeat.set(r, 1); m.repeat.set(r, 1);
+  return new THREE.MeshStandardMaterial({map:t, roughnessMap:m, metalnessMap:m, color: color || 0xffffff, roughness:1, metalness:1, envMapIntensity:1.1});
 }
 function init3d(){
   if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;   // الألوان hex تتقري sRGB صح (من غيرها كل حاجة بتطلع باهتة)
-  ren = new THREE.WebGLRenderer({antialias:true});
-  ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+  ren = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+  ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.physicallyCorrectLights = false;
   ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
   view.appendChild(ren.domElement);
   scene = new THREE.Scene();
@@ -825,17 +834,57 @@ function init3d(){
   cam = new THREE.PerspectiveCamera(38, 1, 0.3, 2000);
   ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495;
   scene.add(new THREE.HemisphereLight(0xeaf4ff, 0x9a8f78, 0.9));
-  sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+  sun = new THREE.DirectionalLight(0xfff1dc, 2.2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   const g = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshStandardMaterial({color:0xd3cfbf, roughness:1}));
   g.rotation.x = -Math.PI/2; g.position.y = -0.06; g.receiveShadow = true; scene.add(g);
+  // انعكاسات: السما نفسها بتتعكس في الزجاج (environment map من تدرج السما)
+  try {
+    const pm = new THREE.PMREMGenerator(ren), sk = new THREE.Scene(), geo = new THREE.SphereGeometry(100, 32, 16), col = [], c = new THREE.Color(), pos = geo.attributes.position;
+    const top = new THREE.Color(0x5d96c4), hor = new THREE.Color(0xdfe9ec), gnd = new THREE.Color(0x8c8270);
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 100; if (y >= 0) c.copy(hor).lerp(top, Math.pow(y, .6)); else c.copy(hor).lerp(gnd, Math.min(1, -y * 4)); col.push(c.r, c.g, c.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    sk.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.BackSide})));
+    const sunBall = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 8), new THREE.MeshBasicMaterial({color: new THREE.Color(6, 5.6, 5)})); sunBall.position.set(-50, 60, -40); sk.add(sunBall);
+    scene.environment = pm.fromScene(sk, 0.02).texture;
+  } catch(e) {}
+  initFx();
   const ro = new ResizeObserver(size); ro.observe(view); size();
-  (function loop(){ requestAnimationFrame(loop); ctl.update(); ren.render(scene, cam); })();
+  ctl.addEventListener('change', () => dirty = 2);
+  (function loop(){ requestAnimationFrame(loop); ctl.update(); if (dirty > 0) { dirty--; frame(); } })();   // بنرسم بس لما حاجة تتغير (الجودة العالية تقيلة)
   let down = null;
   ren.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
   ren.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) pick(e); });
 }
-function size(){ const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function size(){ dirty = 3; const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); if (fx) { fx.comp.setPixelRatio(ren.getPixelRatio()); fx.comp.setSize(w, h); } }
+/* post-processing: ظل التلامس بين الكتل (SSAO) + توهج خفيف (bloom) + tone mapping + تنعيم الحواف (SMAA).
+   لو المكتبة مش موجودة أو الجهاز مش قادر، بيرجع للرسم العادي */
+let fx = null;
+const TONE = {uniforms: {tDiffuse: {value: null}, exposure: {value: 1.0}}, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure; varying vec2 vUv;
+    vec3 RRTAndODTFit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+    vec3 aces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777)); const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602)); c *= exposure / 0.6; c = I * c; c = RRTAndODTFit(c); c = O * c; return clamp(c, 0.0, 1.0); }
+    vec3 srgb(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - vec3(0.055), c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
+    void main(){ vec4 t = texture2D(tDiffuse, vUv); gl_FragColor = vec4(srgb(aces(t.rgb)), t.a); }`};
+function initFx(){
+  if (!THREE.EffectComposer || !THREE.SSAOPass) return;
+  try {
+    const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight);
+    const rt = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType, samples: 4});
+    const comp = new THREE.EffectComposer(ren, rt);
+    const ao = new THREE.SSAOPass(scene, cam, w, h); ao.kernelRadius = 1.2; ao.minDistance = 0.0004; ao.maxDistance = 0.02; ao.output = THREE.SSAOPass.OUTPUT.Default;
+    const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.08, 0.4, 2.5);   // توهج خفيف بس على اللمعان القوي (انعكاس الشمس)
+    const tone = new THREE.ShaderPass(TONE);
+    const smaa = new THREE.SMAAPass(w * ren.getPixelRatio(), h * ren.getPixelRatio());
+    comp.addPass(ao); comp.addPass(bloom); comp.addPass(tone); comp.addPass(smaa);
+    fx = {comp, ao, bloom, tone};
+  } catch(e) { fx = null; }
+}
+function frame(){
+  if (fx && fxOn) { const tm = ren.toneMapping, oe = ren.outputEncoding; ren.toneMapping = THREE.NoToneMapping; ren.outputEncoding = THREE.LinearEncoding;
+    try { fx.comp.render(); } catch(e) { fx = null; } ren.toneMapping = tm; ren.outputEncoding = oe; }
+  else ren.render(scene, cam);
+}
 function mesh(geo, mat, x, y, z, shadow = true){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; grp.add(m); return m; }
 function slab(w, h, d, color, x, y, z, o = {}){ return mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial(Object.assign({color, roughness:.9}, o)), x + w/2, y + h/2, z + d/2, !o.transparent); }
 // كتلة دور بواجهات: +x, -x, top, bottom, +z, -z
@@ -855,17 +904,31 @@ function roofKit(rects, y){
   put(new THREE.BoxGeometry(1, .8, .7), new THREE.MeshStandardMaterial({color:0xd9dcdf, roughness:.6, metalness:.3}), ac, y + .4);
   put(new THREE.CylinderGeometry(.75, .75, 1.6, 12), new THREE.MeshStandardMaterial({color:0xf2f2ee, roughness:.5}), tk, y + .8);
 }
+// شجرة: جذع + تاج من كذا كرة بدرجات أخضر (شكل طبيعي أكتر)
+const TREE = {};
 function tree(x, z, s = 1){
-  const t = mesh(new THREE.CylinderGeometry(.12*s, .18*s, 2.2*s, 6), new THREE.MeshStandardMaterial({color:0x6b4f36}), x, 1.1*s, z);
-  const c = mesh(new THREE.IcosahedronGeometry(1.6*s, 0), new THREE.MeshStandardMaterial({color: [0x5f8a4a, 0x6e9a55, 0x557d43][Math.floor(Math.abs(x*7 + z*3)) % 3], roughness:1, flatShading:true}), x, 3.2*s, z);
-  return [t, c];
+  if (!TREE.trunk) { TREE.trunk = new THREE.CylinderGeometry(.1, .2, 2.6, 8); TREE.ball = new THREE.IcosahedronGeometry(1, 2); TREE.bark = new THREE.MeshStandardMaterial({color:0x6b4f36, roughness:.95});
+    TREE.leaf = [0x4f7d3c, 0x5f8f45, 0x6c9a4e, 0x47723a].map(c => new THREE.MeshStandardMaterial({color:c, roughness:.85, flatShading:true})); }
+  const k = Math.abs(Math.sin(x * 12.9898 + z * 78.233)) , t = mesh(TREE.trunk, TREE.bark, x, 1.3 * s, z); t.scale.setScalar(s);
+  const out = [t];
+  for (let i = 0; i < 4; i++) { const a = i * 2.1 + k * 6, r = i ? .7 * s : 0, sz = (i ? 1.05 : 1.4) * s * (0.85 + k * .3);
+    const c = mesh(TREE.ball, TREE.leaf[(i + Math.floor(k * 4)) % 4], x + Math.cos(a) * r, (3.3 + (i ? .35 : .8)) * s, z + Math.sin(a) * r); c.scale.set(sz, sz * .9, sz); out.push(c); }
+  return out;
 }
+// عربية: شاسيه بحواف + كابينة زجاج عاكس + 4 عجل
+const CAR = {};
 function car(x, z, rotY){
-  const col = [0xf2f2f2, 0x2b2f33, 0x9aa3aa, 0x8c1c24, 0x1e3f66][Math.floor(Math.abs(x*13 + z*7)) % 5];
-  const g = new THREE.Group();
-  const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, .7, 4.3), new THREE.MeshStandardMaterial({color:col, roughness:.4, metalness:.4})); b.position.y = .55;
-  const c = new THREE.Mesh(new THREE.BoxGeometry(1.6, .55, 2.2), new THREE.MeshStandardMaterial({color:0x2a3a44, roughness:.2, metalness:.6})); c.position.set(0, 1.15, -.2);
-  b.castShadow = c.castShadow = true; g.add(b, c); g.position.set(x, 0, z); g.rotation.y = rotY; grp.add(g);
+  if (!CAR.body) { CAR.body = new THREE.BoxGeometry(1.8, .62, 4.3); CAR.cab = new THREE.BoxGeometry(1.62, .55, 2.25); CAR.wheel = new THREE.CylinderGeometry(.34, .34, .24, 16); CAR.wheel.rotateZ(Math.PI / 2);
+    CAR.glass = new THREE.MeshStandardMaterial({color:0x1d2a33, roughness:.05, metalness:.9}); CAR.tyre = new THREE.MeshStandardMaterial({color:0x111111, roughness:.9}); }
+  const col = [0xf2f2f2, 0x2b2f33, 0x9aa3aa, 0x8c1c24, 0x1e3f66, 0xd8d0c0][Math.floor(Math.abs(x*13 + z*7)) % 6];
+  const g = new THREE.Group(), paint = new THREE.MeshStandardMaterial({color:col, roughness:.25, metalness:.6});
+  const b = new THREE.Mesh(CAR.body, paint); b.position.y = .62;
+  const c = new THREE.Mesh(CAR.cab, CAR.glass); c.position.set(0, 1.2, -.15);
+  const r = new THREE.Mesh(new THREE.BoxGeometry(1.6, .06, 2.1), paint); r.position.set(0, 1.49, -.15);
+  g.add(b, c, r);
+  for (const [wx, wz] of [[-.85, 1.35], [.85, 1.35], [-.85, -1.35], [.85, -1.35]]) { const w = new THREE.Mesh(CAR.wheel, CAR.tyre); w.position.set(wx, .34, wz); g.add(w); }
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  g.position.set(x, 0, z); g.rotation.y = rotY; grp.add(g);
 }
 function dashed(pts, color, y = .08){ const g = new THREE.BufferGeometry().setFromPoints(pts.map(([x,z]) => new THREE.Vector3(x, y, z))); const l = new THREE.Line(g, new THREE.LineDashedMaterial({color, dashSize:1, gapSize:.6})); l.computeLineDistances(); grp.add(l); }
 function street(x, z, len, wid, alongX){
@@ -882,10 +945,11 @@ function street(x, z, len, wid, alongX){
 }
 function clear(){
   if (!grp) return;
-  grp.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+  grp.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); if (m.roughnessMap) m.roughnessMap.dispose(); m.dispose(); }); });
   scene.remove(grp);
 }
 function draw(o, I){
+  dirty = 3;
   if (!ren) return;
   clear();
   grp = new THREE.Group(); meshes.length = 0;
@@ -969,6 +1033,7 @@ function sunDir(lat, month, hour){
   return {alt, az};
 }
 function placeSun(s, I){
+  dirty = 3;
   const lat = parseFloat(S.lat) || 24.7, {alt, az} = sunDir(lat, sunM, sunH), nd = ((I && I.north) || 0) * Math.PI / 180;
   const N = [Math.sin(nd), -Math.cos(nd)], E = [Math.cos(nd), Math.sin(nd)], h = [N[0] * Math.cos(az) + E[0] * Math.sin(az), N[1] * Math.cos(az) + E[1] * Math.sin(az)];
   const a = Math.max(alt, 0.05), r = s * 2;
@@ -979,11 +1044,13 @@ function placeSun(s, I){
   $('sunLbl').textContent = `${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} ${hh >= 12 ? T("مساءً") : T("صباحاً")} — ${T("ارتفاع الشمس")} ${Math.max(0, Math.round(alt * 180 / Math.PI))}°`;
 }
 function fit(kind){
+  dirty = 3;
   const o = options[sel], hgt = o ? o.height : 10, s = Math.max(siteW || +S.W, siteD || +S.D, 20, hgt * 0.9) / Math.min(1, cam.aspect * 0.9);
-  if (scene.fog) { scene.fog.near = s * 4; scene.fog.far = s * 12; }   // الضباب على قد المشروع، علشان المجسم مايبانش باهت
+  if (scene.fog) { scene.fog.near = s * 4; scene.fog.far = s * 12; }
+  cam.near = Math.max(0.3, s * 0.01); cam.far = s * 14; cam.updateProjectionMatrix();   // مدى العمق على قد المشروع (دقة الـ SSAO)   // الضباب على قد المشروع، علشان المجسم مايبانش باهت
   if (kind === 'top') cam.position.set(0, s * 2.4, 0.01);
   else if (kind === 'front') cam.position.set(0, hgt * 0.45, -s * 2.1);
-  else if (kind === 'street') cam.position.set(-s * 0.35, 1.7, -(siteD || +S.D)/2 - (+S.street) + 1.5);
+  else if (kind === 'street') cam.position.set(-Math.min(s * 0.35, (siteW || +S.W) * 0.3), 1.7, -(siteD || +S.D)/2 - (+S.street) + 1.5);
   else { const k = cam.aspect < 1 ? 0.78 : 1; cam.position.set(-s * 1.05 * k, s * 0.85 * k, -s * 1.2 * k); }
   ctl.target.set(0, kind === 'street' ? hgt * 0.5 : Math.min(hgt * 0.35, 12), 0); ctl.update();
   for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === (kind || '3d'));
@@ -1403,8 +1470,9 @@ $('sunH').oninput = () => { sunH = +$('sunH').value; if (options[sel]) placeSun(
 $('sunM').onchange = () => { sunM = +$('sunM').value; $('sunH').oninput(); };
 $('explode').onchange = () => { explode = $('explode').checked; render(); };
 $('detail').onchange = () => { detail = $('detail').checked; render(); };
-$('png3d').onclick = () => { const pr = ren.getPixelRatio(); ren.setPixelRatio(Math.min(4, pr * 2)); ren.render(scene, cam);
-  ren.domElement.toBlob(b => { ren.setPixelRatio(pr); ren.render(scene, cam); if (b) Out.save(`yaqoot-3d-${S.city}-${today()}.png`, b); }, 'image/png'); };
+$('fxOn').onchange = () => { fxOn = $('fxOn').checked; dirty = 3; };
+$('png3d').onclick = () => { const pr = ren.getPixelRatio(); ren.setPixelRatio(Math.min(4, pr * 2)); size(); frame();
+  ren.domElement.toBlob(b => { ren.setPixelRatio(pr); size(); frame(); if (b) Out.save(`yaqoot-3d-${S.city}-${today()}.png`, b); }, 'image/png'); };
 $('glb3d').onclick = async () => {
   if (!THREE.GLTFExporter) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'lib/GLTFExporter.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   new THREE.GLTFExporter().parse(grp, r => Out.save(`yaqoot-3d-${S.city}-${today()}.glb`, new Blob([r], {type: 'model/gltf-binary'})), e => alert(String(e)), {binary: true});

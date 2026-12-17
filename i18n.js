@@ -2,6 +2,7 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"جودة سينمائية (ظل تلامس، توهج، تنعيم حواف)": ["جودة سينمائية (ظلال التلامس، التوهج، تنعيم الحواف)", "Cinematic quality (contact shadows, bloom, anti-aliasing)"],
 "مساءً": [null, "PM"],
 "صباحاً": [null, "AM"],
 "تحكم أكتر": [null, "More controls"],
