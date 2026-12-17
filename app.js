@@ -782,7 +782,7 @@ function saveRules(reset){
 }
 
 /* ============ 3D ============ */
-let siteW = 0, siteD = 0, scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
+let explode = false, detail = true, sunH = 15, sunM = new Date().getMonth(), siteW = 0, siteD = 0, scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
 const view = $('view'), meshes = [], TEX = {};
 const BAY = 3.6;
 function canvasTex(w, h, paint){ const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
@@ -797,8 +797,16 @@ function facade(kind){
     if (kind === 'off') { glass(g, 0, 22, w, h - 22); g.fillStyle = '#9fb3bd'; for (let x = 0; x <= w; x += 64) g.fillRect(x - 3, 0, 6, h); g.fillRect(0, 0, w, 22); return; }
     if (kind === 'hot') { glass(g, 40, 40, w - 80, h - 60); g.fillStyle = '#cbbfdc'; g.fillRect(0, 0, 26, h); g.fillRect(w - 26, 0, 26, h); g.fillStyle = '#fff'; g.fillRect(w/2 - 2, 40, 4, h - 60); return; }
     // سكني: شباك + عتبة + كورنيشة
-    glass(g, 56, 56, w - 112, h - 104); g.fillStyle = '#d9cdb6'; g.fillRect(48, h - 52, w - 96, 10); g.fillStyle = '#fff'; g.fillRect(w/2 - 2, 56, 4, h - 104);
-    g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, 0, w, 10);
+    // سكني: حجر فاتح + شباك بإطار غامق وعتبة وظل + خط بين الأدوار + أكتاف بين الشبابيك
+    const nz = (a, b) => { for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${a},${Math.random() * b})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
+    nz('120,100,70', .08);
+    g.fillStyle = '#d5c3a1'; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);           // أكتاف
+    g.fillStyle = '#cdbb98'; g.fillRect(0, h - 18, w, 18); g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, h - 18, w, 3);   // خط الدور
+    g.fillStyle = '#6d5d45'; g.fillRect(50, 46, w - 100, h - 88);                               // إطار
+    glass(g, 58, 54, w - 116, h - 104);
+    g.fillStyle = '#6d5d45'; g.fillRect(w/2 - 3, 54, 6, h - 104); g.fillRect(58, 54 + (h - 104) * .32, w - 116, 5);   // قواطع
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(58, 54, w - 116, 8);                              // ظل الإطار
+    g.fillStyle = '#efe6d4'; g.fillRect(44, h - 46, w - 88, 9); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(44, h - 37, w - 88, 4);   // عتبة
   });
 }
 function faceMat(kind, rep, color){
@@ -835,6 +843,17 @@ function floorBox(w, h, d, kind, x, y, z, tint){
   const top = new THREE.MeshStandardMaterial({color:0xc9c0ae, roughness:.95});
   const mats = [faceMat(kind, d / BAY, tint), faceMat(kind, d / BAY, tint), top, top, faceMat(kind, w / BAY, tint), faceMat(kind, w / BAY, tint)];
   return mesh(new THREE.BoxGeometry(w, h, d), mats, x + w/2, y + h/2, z + d/2);
+}
+// معدات السطح: وحدات تكييف وخزانات مياه (شكل السطح السعودي المعتاد)، بـ InstancedMesh علشان الموبايل
+function roofKit(rects, y){
+  const ac = [], tk = [];
+  for (const [x, z, w, d] of rects) { if (w < 6 || d < 6) continue;
+    for (let u = x + 2; u < x + w - 2; u += 4.5) { ac.push([u, z + 1.6]); if (d > 10) ac.push([u + 1.5, z + d - 1.8]); }
+    for (let u = x + 3; u < x + w - 3; u += 14) tk.push([u, z + d / 2]); }
+  const put = (geo, mat, pts, yy) => { if (!pts.length) return; const im = new THREE.InstancedMesh(geo, mat, pts.length), M = new THREE.Matrix4();
+    pts.forEach(([a, b], i) => { M.makeTranslation(a, yy, b); im.setMatrixAt(i, M); }); im.castShadow = true; im.receiveShadow = true; grp.add(im); };
+  put(new THREE.BoxGeometry(1, .8, .7), new THREE.MeshStandardMaterial({color:0xd9dcdf, roughness:.6, metalness:.3}), ac, y + .4);
+  put(new THREE.CylinderGeometry(.75, .75, 1.6, 12), new THREE.MeshStandardMaterial({color:0xf2f2ee, roughness:.5}), tk, y + .8);
 }
 function tree(x, z, s = 1){
   const t = mesh(new THREE.CylinderGeometry(.12*s, .18*s, 2.2*s, 6), new THREE.MeshStandardMaterial({color:0x6b4f36}), x, 1.1*s, z);
@@ -885,6 +904,7 @@ function draw(o, I){
   } else { slab(W, .1, D, ground, 0, 0, 0); dashed([[I.x0,I.z0],[I.x0+I.bw,I.z0],[I.x0+I.bw,I.z0+I.bd],[I.x0,I.z0+I.bd],[I.x0,I.z0]], 0x1b8f96, .13); }
   const sw = street(X0 - 60, -st, W + 120, st, true);
   for (let x = X0 + 2; x < X1; x += 8) tree(x, -sw/2, .9);
+  if (detail) for (let x = X0 - 20, k = 0; x < X1 + 20; x += 6.2, k++) if ((k * 7) % 5 > 1) car(x, -sw - 1.3, Math.PI / 2);   // عربيات راكنة جنب الرصيف
   if (S.corner) { const s2 = +S.street2; street(X0 - s2, -st, D + st + 40, s2, false); for (let z = 3; z < D; z += 8) tree(X0 - 1.2, z, .9); }
   // مباني الجيران للسياق: برا حدود الأرض كلها
   if (showCtx) {
@@ -904,13 +924,15 @@ function draw(o, I){
     if (P) { const ok = buildable(Object.assign({}, I, {sb: {fs: 2, side: 1.5, sl: 1.5, rear: 1.5}, win: null})), G = (o.floors[0] || {rects: []}).rects; let nT = 0;
       for (let z = 4; z < D && nT < 90; z += 7) for (let x = X0 + 3; x < X1 && nT < 90; x += 7) { const xx = x + (z % 2) * 2.5; if (ok(xx, z) && !G.some(([a, b, c, d]) => xx > a - 2 && xx < a + c + 2 && z > b - 2 && z < b + d + 2)) { tree(xx, z, .8); nT++; } } }
     const shown = o.floors.slice(0, cutMax);
-    shown.forEach(F => (F.parts || [F]).forEach(f => {
+    const EX = f => explode ? f.i * 3.5 : 0;   // فك الأدوار: كل دور بيترفع 3.5 م زيادة علشان تشوف كل دور لوحده
+    shown.forEach(F => (F.parts || [F]).forEach(f0 => {
+      const f = explode ? Object.assign({}, f0, {elev: f0.elev + EX(f0)}) : f0;
       const kind = f.use === 'anx' ? 'anx' : f.use, h = f.h;
       for (const [x,z,w,d] of f.rects) {
-        const m = floorBox(w, h - .3, d, kind, x, f.elev + .1, z, f.i === 0 && kind === 'res' ? 0xcbbd9f : null); m.userData = {f}; meshes.push(m);
+        const m = floorBox(w, h - .3, d, kind, x, f.elev + .1, z, f.i === 0 && kind === 'res' ? 0xcbbd9f : null); m.userData = {f: f0}; meshes.push(m);
         slab(w + .3, .3, d + .3, 0xe4d9c4, x - .15, f.elev + h - .2, z - .15);      // البلاطة
         // بلكونات للسكني على الواجهة الأمامية
-        if ((f.use === 'res') && f.i > 0 && w > 7) for (let u = x + 1; u + 2.8 < x + w - 1; u += BAY * 2) {
+        if (detail && (f.use === 'res') && f.i > 0 && w > 7) for (let u = x + 1; u + 2.8 < x + w - 1; u += BAY * 2) {
           slab(2.8, .15, 1.2, 0xe4d9c4, u, f.elev + .1, z - 1.2);
           slab(2.8, 1.0, .05, 0x9fc3d1, u, f.elev + .25, z - 1.2, {transparent:true, opacity:.45});
         }
@@ -921,20 +943,40 @@ function draw(o, I){
     const top = shown[shown.length - 1];
     if (top && o.blds) {
       // كل مبنى ليه سطح على ارتفاعه
-      o.blds.forEach((b, j) => { let t = null; for (const F of shown) for (const p of F.parts) if (p.bld === j) t = p; if (!t) return; const y = t.elev + t.h + .1;
+      o.blds.forEach((b, j) => { let t = null; for (const F of shown) for (const p of F.parts) if (p.bld === j) t = p; if (!t) return; const y = t.elev + EX(t) + t.h + .1;
+        if (detail) roofKit(t.rects, y);
         for (const [x,z,w,d] of t.rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); }
         const c = o.cores[j]; if (c) slab(c[2], 3, c[3], 0xb9ad97, c[0], y, c[1]); });
     } else if (top) {
-      const y = top.elev + top.h + .1;
+      const y = top.elev + EX(top) + top.h + .1;
+      if (detail) roofKit(top.rects, y);
       for (const [x,z,w,d] of top.rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); }
       for (const [x,z,w,d] of (o.cores || [o.core])) slab(w, 3, d, 0xb9ad97, x, y, z);
     }
     // الشمس والظل على قد المشروع
     const s = Math.max(W, D) + o.height;
-    sun.position.set(-s*0.8, s*1.6, -s*0.6); sun.target.position.set(0, 0, 0);
+    placeSun(s, I);
     Object.assign(sun.shadow.camera, {left:-s, right:s, top:s, bottom:-s, near:1, far:s*5}); sun.shadow.camera.updateProjectionMatrix();
   }
   const key = `${W}x${D}`; if (key !== lastFit) { lastFit = key; fit(); }
+}
+/* الشمس الحقيقية: ارتفاعها واتجاهها من خط عرض الأرض والشهر والساعة (توقيت شمسي تقريبي).
+   الشمال في المشهد جاي من بيانات الأرض (لو مش معروف بنفترض الشارع ناحية الشمال). */
+function sunDir(lat, month, hour){
+  const R = Math.PI / 180, N = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344][month], dec = 23.44 * Math.sin(R * 360 / 365 * (284 + N)) * R, phi = lat * R, H = (hour - 12) * 15 * R;
+  const alt = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+  const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) + Math.PI;   // من الشمال مع عقارب الساعة
+  return {alt, az};
+}
+function placeSun(s, I){
+  const lat = parseFloat(S.lat) || 24.7, {alt, az} = sunDir(lat, sunM, sunH), nd = ((I && I.north) || 0) * Math.PI / 180;
+  const N = [Math.sin(nd), -Math.cos(nd)], E = [Math.cos(nd), Math.sin(nd)], h = [N[0] * Math.cos(az) + E[0] * Math.sin(az), N[1] * Math.cos(az) + E[1] * Math.sin(az)];
+  const a = Math.max(alt, 0.05), r = s * 2;
+  sun.position.set(h[0] * r * Math.cos(a), r * Math.sin(a), h[1] * r * Math.cos(a)); sun.target.position.set(0, 0, 0);
+  sun.intensity = alt <= 0 ? 0.25 : 0.6 + 1.8 * Math.min(1, Math.sin(alt) * 1.6);
+  sun.color.setHSL(0.09, alt < 0.25 ? 0.75 : 0.35, alt < 0.25 ? 0.62 : 0.9);
+  const hh = Math.floor(sunH), mm = Math.round((sunH - hh) * 60);
+  $('sunLbl').textContent = `${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} ${hh >= 12 ? T("مساءً") : T("صباحاً")} — ${T("ارتفاع الشمس")} ${Math.max(0, Math.round(alt * 180 / Math.PI))}°`;
 }
 function fit(kind){
   const o = options[sel], hgt = o ? o.height : 10, s = Math.max(siteW || +S.W, siteD || +S.D, 20, hgt * 0.9) / Math.min(1, cam.aspect * 0.9);
@@ -1355,6 +1397,18 @@ $('dlPdf').onclick = e => busy(e.currentTarget, plansPdf);
 $('dlRep').onclick = e => busy(e.currentTarget, reportPdf);
 $('dlRep2').onclick = e => busy(e.currentTarget, reportPdf);
 $('dlDxf').onclick = e => busy(e.currentTarget, plansDxf);
+$('vtT').onclick = () => { const p = $('vtools'); p.hidden = !p.hidden; $('vtT').classList.toggle('on', !p.hidden); };
+$('sunM').value = sunM; $('sunH').value = sunH;
+$('sunH').oninput = () => { sunH = +$('sunH').value; if (options[sel]) placeSun(Math.max(siteW, siteD) + options[sel].height, lastInfo); };
+$('sunM').onchange = () => { sunM = +$('sunM').value; $('sunH').oninput(); };
+$('explode').onchange = () => { explode = $('explode').checked; render(); };
+$('detail').onchange = () => { detail = $('detail').checked; render(); };
+$('png3d').onclick = () => { const pr = ren.getPixelRatio(); ren.setPixelRatio(Math.min(4, pr * 2)); ren.render(scene, cam);
+  ren.domElement.toBlob(b => { ren.setPixelRatio(pr); ren.render(scene, cam); if (b) Out.save(`yaqoot-3d-${S.city}-${today()}.png`, b); }, 'image/png'); };
+$('glb3d').onclick = async () => {
+  if (!THREE.GLTFExporter) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'lib/GLTFExporter.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  new THREE.GLTFExporter().parse(grp, r => Out.save(`yaqoot-3d-${S.city}-${today()}.glb`, new Blob([r], {type: 'model/gltf-binary'})), e => alert(String(e)), {binary: true});
+};
 $('ctxT').onclick = () => { showCtx = !showCtx; $('ctxT').classList.toggle('on', showCtx); render(); };
 $('ctxT').classList.add('on');
 for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => fit(b.dataset.view);

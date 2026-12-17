@@ -115,7 +115,7 @@ main{display:flex;flex-direction:column;overflow:hidden}
 .vbar{position:absolute;inset-inline-start:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap}
 .glass{background:rgba(255,255,255,.9);color:#13242e;border:1px solid rgba(19,36,46,.12);border-radius:10px;backdrop-filter:blur(6px)}
 .vbar button{min-height:36px;font-size:13px;background:rgba(255,255,255,.9);color:#13242e;border-color:rgba(19,36,46,.15)}
-.vbar button.on{background:var(--navy);color:var(--gold2)}
+.vbar button.on{background:var(--navy);color:var(--gold2)}#vtools{position:absolute;inset-inline-start:12px;top:108px;width:min(300px,calc(100% - 24px));padding:10px 12px;border-radius:14px;z-index:3;font-size:13px;color:#13242e}#vtools label{margin:0 0 8px;color:#13242e}#vtools select{min-height:34px}#vtools .vtb{display:flex;gap:6px;flex-wrap:wrap}#vtools .vtb button{min-height:34px;font-size:13px}#vtools .hint{margin:6px 0 0;font-size:11.5px}
 .cut{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;gap:10px;align-items:center;padding:4px 12px;width:min(380px,calc(100% - 24px))}
 .cut input{margin:0;min-height:32px}.cut span{font-size:13px;white-space:nowrap}
 #tip{position:absolute;inset-inline-end:12px;top:12px;background:var(--navy);border:1px solid rgba(229,193,88,.4);color:#fff;font-size:13px;border-radius:9px;padding:8px 12px;max-width:60%}
@@ -342,7 +342,15 @@ body.home-on .chips{visibility:hidden}
     <div class="opts" id="opts"></div>
     <div class="panes">
       <div class="pane on" id="p-v3d"><div id="view">
-        <div class="vbar"><button data-view="3d">منظور</button><button data-view="top">من فوق</button><button data-view="front">واجهة</button><button data-view="street">من الشارع</button><button id="ctxT">مباني الجيران</button></div>
+        <div class="vbar"><button data-view="3d">منظور</button><button data-view="top">من فوق</button><button data-view="front">واجهة</button><button data-view="street">من الشارع</button><button id="ctxT">مباني الجيران</button><button id="vtT">تحكم أكتر</button></div>
+        <div id="vtools" class="glass" hidden>
+          <label>الشمس: <b id="sunLbl"></b><input id="sunH" type="range" min="6" max="18" step="0.25" value="15"></label>
+          <label>الشهر<select id="sunM"><option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option><option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option><option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option><option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option></select></label>
+          <label class="check"><input id="explode" type="checkbox">فك الأدوار عن بعض</label>
+          <label class="check"><input id="detail" type="checkbox" checked>تفاصيل (بلكونات، معدات السطح، عربيات)</label>
+          <div class="vtb"><button id="png3d">صورة عالية الدقة</button><button id="glb3d">ملف GLB</button></div>
+          <p class="hint">الـ GLB بيفتح في Blender وSketchUp وأي برنامج 3D.</p>
+        </div>
         <div id="tip" hidden></div>
         <div class="legend glass"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#b9a3d9"></i>فندقي</span><span><i style="background:#f6e7c8"></i>ملحق</span></div>
         <div class="cut glass"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
