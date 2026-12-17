@@ -2,6 +2,19 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"النوع": [null, "Type"],
+"العدد": [null, "Count"],
+"% فعلي": [null, "% actual"],
+"% مطلوب": [null, "% target"],
+"% من المساحة": [null, "% of area"],
+"نسبة عدد الشقق من كل نوع (%)": ["نسبة عدد الشقق من كل نوع (%)", "Share of unit count per type (%)"],
+"متوسط المساحة الصافية للشقة (م²)": [null, "Average net unit area (m²)"],
+"المجموع 100% ✓": [null, "Total 100% ✓"],
+"المجموع {}% مش 100%. البرنامج هيعاملها كنسب (مثلاً 30/50/20 زي 3/5/2)، بس الأوضح تخليها 100%.": ["المجموع {}% وليس 100%. سيعاملها البرنامج كنسب (مثلاً 30/50/20 مثل 3/5/2)، والأوضح أن تجعلها 100%.", "Total is {}%, not 100%. The app treats them as ratios (e.g. 30/50/20 = 3/5/2), but 100% is clearer."],
+"مفيش شقق في الخيار ده.": ["لا توجد شقق في هذا الخيار.", "No apartments in this option."],
+"النتيجة في الخيار المختار: {} شقة": ["النتيجة في الخيار المختار: {} شقة", "Result in the selected option: {} units"],
+"{} شقة ({} من العدد، المطلوب {}) — {} من المساحة": ["{} شقة ({} من العدد، المطلوب {}) — {} من المساحة", "{} units ({} of count, target {}) — {} of area"],
+"الشقق الكبيرة بتاخد من المساحة أكتر من نسبتها في العدد. العدد الفعلي ممكن يختلف شوية عن المطلوب لأن المخطط بيظبط الشقق على طول كل جناح.": ["تأخذ الشقق الكبيرة من المساحة أكثر من نسبتها في العدد. قد يختلف العدد الفعلي قليلاً عن المطلوب لأن المخطط يضبط الشقق على طول كل جناح.", "Larger units take a bigger share of the area than of the count. The actual count can differ a little from the target because the plan fits units along each wing."],
 "مبنى واحد متصل على شكل مشط من الأرضي للسطح: أجنحة مربوطة بجناح طولي، وبينها أفنية مفتوحة ومشجرة.": ["مبنى واحد متصل على شكل مشط من الدور الأرضي حتى السطح: أجنحة يربطها جناح طولي، وبينها أفنية مفتوحة ومشجرة.", "One connected comb-shaped building from ground to roof: wings joined by a spine, with open landscaped courtyards between."],
 "منصة أرضية بتملا المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة مربوطة بجناح طولي وبينها أفنية إضاءة.": ["منصة أرضية تملأ المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة يربطها جناح طولي وبينها أفنية إضاءة.", "A podium fills the buildable area; above it, one connected comb-shaped building: wings joined by a spine, with light courts between."],
 "أجنحة منفصلة على عرض الأرض بينها أفنية واسعة، وكل جناح ليه سلم وأسانسير.": ["أجنحة منفصلة بعرض الأرض بينها أفنية واسعة، ولكل جناح درج ومصعد.", "Separate wings across the plot with wide courtyards, each with its own stair and lift."],

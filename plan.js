@@ -7,7 +7,7 @@ const SPEC = {
   off:   {corrD:16, corr:2.0, corrS:1.8, minW:6, wet:0, coreL:8, unit:120},
   ret:   {corrD:99, corr:0, corrS:0, minW:4.5, wet:0, coreL:7, unit:60}
 };
-const HK = {k:0};   // عداد الغرف على مستوى المبنى كله: جناح كل 9 غرف
+const HK = {k:0}, MK = {k:0};   // MK: مكان الطابور بتاع أنواع الشقق على مستوى المبنى كله، علشان النسب تتوزع صح بين الأجنحة   // عداد الغرف على مستوى المبنى كله: جناح كل 9 غرف
 const LBL = {u1:T("شقة غرفة"), u2:T("شقة غرفتين"), u3:T("شقة 3 غرف"), room:T("غرفة فندقية"), suite:T("جناح"), shop:T("محل"), office:T("مكتب"), lobby:T("لوبي"), core:T("سلم + أسانسير"), corr:T("ممر"), annex:T("ملحق"), villa:T("فيلا"), rest:T("مطعم"), recep:T("استقبال"), store:T("خدمات")};
 const SHORT = {u1:T("1 غرفة"), u2:T("2 غرفة"), u3:T("3 غرف"), room:T("غرفة"), suite:T("جناح"), shop:T("محل"), office:T("مكتب"), lobby:T("لوبي"), core:T("نواة"), annex:T("ملحق"), rest:T("مطعم"), recep:T("استقبال"), villa:T("فيلا")};
 const EN = {u1:'1BR', u2:'2BR', u3:'3BR', room:'ROOM', suite:'SUITE', shop:'SHOP', office:'OFFICE', lobby:'LOBBY', core:'CORE', corr:'CORR', annex:'ANNEX', villa:'VILLA', rest:'REST', recep:'RECEPTION', store:'SERVICE'};
@@ -42,8 +42,9 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
   while (tot < L * ds - 0.01 && seq.length < 200) { const n = next(); seq.push(n); tot += Math.max(sp.minW * ds, n.a); }
   const fitN = k => { const t = seq.slice(0, k).reduce((s2, n) => s2 + Math.max(sp.minW * ds, n.a), 0); return t ? L * ds / t : 9; };
   let N = seq.length; if (N > 1 && Math.abs(fitN(N - 1) - 1) < Math.abs(fitN(N) - 1)) N--;
+  if (ctx.seq && !/hotel|off|ret/.test(kind)) ctx.k -= seq.length - N;   // الشقة اللي ماتحطتش ترجع للطابور علشان توزيع الأنواع يفضل زي المطلوب
   // لو الفرق لسه أكتر من 10%: نبدّل نوع شقة أو اتنين بنوع تاني من الخليط لحد ما المساحات تقرب من المستهدف
-  if (ctx.mix && ctx.mix.length > 1 && !/hotel|off|ret/.test(kind)) for (let it = 0; it < 3 && Math.abs(fitN(N) - 1) > 0.1; it++) {
+  if (ctx.mix && ctx.mix.length > 1 && !/hotel|off|ret/.test(kind)) for (let it = 0; it < 2 && Math.abs(fitN(N) - 1) > 0.25; it++) {
     let best = null;
     for (let i = 0; i < N; i++) for (const m of ctx.mix) { const old = seq[i]; seq[i] = {t:m.t, a:m.a, beds:m.beds}; const e = Math.abs(fitN(N) - 1); if (!best || e < best[0]) best = [e, i, seq[i]]; seq[i] = old; }
     if (best && best[0] < Math.abs(fitN(N) - 1)) seq[best[1]] = best[2]; else break;
@@ -51,7 +52,7 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
   const f = fitN(N), placed = []; let u = u0;
   for (const n of seq.slice(0, N)) { const w = Math.max(sp.minW * ds, n.a) * f / ds; placed.push({n, u, w}); u += w; }
   for (const {n, u, w} of placed) {
-    if (/^u\d$/.test(n.t) && Math.abs(w * ds - n.a) > n.a * 0.25) { const a = w * ds, best = ctx.mix.reduce((b, m) => Math.abs(m.a - a) < Math.abs(b.a - a) ? m : b); n.t = best.t; n.beds = best.beds; }
+    if (/^u\d$/.test(n.t) && Math.abs(w * ds - n.a) > n.a * 0.35) { const a = w * ds, best = ctx.mix.reduce((b, m) => Math.abs(m.a - a) < Math.abs(b.a - a) ? m : b); n.t = best.t; n.beds = best.beds; }
     const rect = toG(R, hor, u, v0, w, ds), sp2 = {type:n.t, rect, area:w*ds, label:LBL[n.t], en:EN[n.t], sub:[]};
     // تقسيم داخلي: شريط خدمات ناحية الممر، والباقي معيشة + نوم على الواجهة
     const wet = sp.wet, vWet = facadeHigh ? v0 : v0 + ds - wet, vLiv = facadeHigh ? v0 + wet : v0, dl = ds - wet;
@@ -108,7 +109,7 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
 
 /* f: الدور، core: [x,z,w,d] للـ core، kind: res/hotel/off/ret/anx، mix: [{t,a,p,beds}] */
 function layout(f, core, kind, mix, isGround){
-  const out = [], ctx = {k:0, seq: mixSeq(mix), mix};
+  const out = [], ctx = {k: MK.k, seq: mixSeq(mix), mix};
   const sp = SPEC[kind === 'anx' ? 'res' : kind] || SPEC.res;
   const cc = [core[0] + core[2]/2, core[1] + core[3]/2];
   for (const R of f.rects) {
@@ -145,11 +146,12 @@ function layout(f, core, kind, mix, isGround){
       fillStrip(out, R, hor, a, b, v0, ds, hi, kind, ctx);
     }
   }
+  MK.k = ctx.k;
   return out;
 }
 
 /* ============ ألوان الفراغات (المخطط والتقرير) ============ */
 const FILL = {u1:'#f3e3c3', u2:'#e9cf9f', u3:'#ddb978', room:'#e7dcf2', suite:'#d5c2ea', shop:'#f6c6dc', office:'#cfe6f0', lobby:'#fff4d6', core:'#3a4a54', corr:'#f2f2ec', annex:'#f6efe0', rest:'#fde2cf', recep:'#fff0c9', store:'#e6e6e6', villa:'#f3e3c3'};
 
-window.Plan = {setHotel: c => { SPEC.hotel.room = c.room; SPEC.hotel.suite = c.suite; }, resetHotel: () => { HK.k = 0; }, layout, FILL, LBL};
+window.Plan = {setHotel: c => { SPEC.hotel.room = c.room; SPEC.hotel.suite = c.suite; }, resetHotel: () => { HK.k = 0; MK.k = 0; }, layout, FILL, LBL};
 })();

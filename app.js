@@ -646,6 +646,9 @@ function render(){
   $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? T(" <b>انت معدّل الاشتراطات دي يدوي.</b>") : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
   $('warn').textContent = r.notAllowed ? T`كود نظام البناء ده مابيسمحش بـ ${r.label}. غيّر الاستخدام أو الكود.` : I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : I.narrowEst ? T`تنبيه: الشارع أقل من ${r.minStreet} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.` : '';
   $('starRow').hidden = S.use !== 'hotel'; $('mixRow').hidden = S.use === 'hotel' || S.use === 'villa' || S.use === 'office';
+  { const tot = (+S.m1 || 0) + (+S.m2 || 0) + (+S.m3 || 0);
+    $('mixSum').textContent = tot === 100 ? T("المجموع 100% ✓") : T`المجموع ${tot}% مش 100%. البرنامج هيعاملها كنسب (مثلاً 30/50/20 زي 3/5/2)، بس الأوضح تخليها 100%.`;
+    $('mixSum').classList.toggle('bad', tot !== 100); }
   const mfMain = withUse(-1, () => { const r2 = rules(); return maxFloors(r2) || r2.floors[0][1]; });
   S.floors = floorOpts($('floors'), mfMain, S.floors, T`الأقصى المسموح (${mfMain})`);
   $('floorsHint').textContent = T`الكود بيسمح لحد ${mfMain} أدوار للاستخدام ده على الشارع ده.`;
@@ -681,6 +684,7 @@ function render(){
       <div class="om"><span>GFA ${n0(o.gfa)} م²</span><span>${S.use==='villa'?T("فيلا"):S.use==='hotel'?o.units+T(" غرفة"):S.use==='office'?o.cnt.office+T(" مكتب"):o.units+T(" شقة")}</span></div></button>`).join('');
   for (const b of document.querySelectorAll('.opt')) b.onclick = () => { sel = +b.dataset.i; render(); };
   results(opts[sel], I);
+  mixRes(opts[sel]);
   compare(opts);
   draw(opts[sel], I);
   renderPlan();
@@ -688,6 +692,17 @@ function render(){
   $('chips').innerHTML = [CITIES[S.city].name, BASE[S.use].label, irreg() ? T`${n0(plotArea())} م²` : T`${S.W}×${S.D} م`, T`شارع ${S.street} م`, T`${o.floors.length} أدوار`, T`${n0(o.gfa)} م² GFA`].map(t => `<span>${esc(t)}</span>`).join('');
 }
 
+// نتيجة توزيع الشقق في الخيار المختار: عدد كل نوع، ونصيبه من المساحة الصافية للشقق
+function mixRes(o){
+  const box = $('mixRes'); if (!box) return;
+  const c = (o && o.mix && o.mix.cnt) || [0, 0, 0], sz = [+S.s1, +S.s2, +S.s3], A = c.map((n, i) => n * sz[i]), tA = A.reduce((a, b) => a + b, 0), n = c.reduce((a, b) => a + b, 0);
+  const rv = [+S.m1 || 0, +S.m2 || 0, +S.m3 || 0], rt = rv.reduce((a, b) => a + b, 0) || 1, rq = rv.map(v => v / rt);
+  if (!n) { box.innerHTML = `<span class="hint">${T("مفيش شقق في الخيار ده.")}</span>`; return; }
+  const row = (cells, h) => `<div class="mr${h ? ' mh' : ''}">${cells.map(c => `<span>${c}</span>`).join('')}</div>`;
+  box.innerHTML = `<b>${T`النتيجة في الخيار المختار: ${n} شقة`}</b>` + row([T("النوع"), T("العدد"), T("% فعلي"), T("% مطلوب"), T("% من المساحة")], 1) +
+    MIX.map(([m, s2, l], i) => row([l, c[i], pct(c[i] / n), pct(rq[i]), pct(tA ? A[i] / tA : 0)])).join('') +
+    `<p class="hint">${T("الشقق الكبيرة بتاخد من المساحة أكتر من نسبتها في العدد. العدد الفعلي ممكن يختلف شوية عن المطلوب لأن المخطط بيظبط الشقق على طول كل جناح.")}</p>`;
+}
 function bldTable(o){
   if (!o.blds) return '';
   return `<h4>${T("المباني")}</h4><div class="scroll"><table class="ft"><thead><tr><th>${T("المبنى")}</th><th>${T("الاستخدام")}</th><th>${T("النصيب")}</th><th>${T("الأدوار")}</th><th>${T("الارتفاع")}</th><th>GFA</th><th>NSA</th><th>${T("الوحدات")}</th><th>${T("مواقف")}</th></tr></thead><tbody>` +
