@@ -39,31 +39,9 @@ function overlap(e, f){ if (e.h !== f.h || Math.abs(e.c - f.c) > 0.02 || e.out =
 function union(iv){ iv.sort((p, q) => p[0] - q[0]); const o = []; for (const v of iv) { const l = o[o.length - 1]; if (l && v[0] <= l[1] + 1e-3) l[1] = Math.max(l[1], v[1]); else o.push([v[0], v[1]]); } return o; }
 function minus(iv, cut){ let out = iv; for (const [c0, c1] of cut) { const nx = []; for (const [a, b] of out) { if (c1 <= a || c0 >= b) { nx.push([a, b]); continue; } if (c0 > a) nx.push([a, c0]); if (c1 < b) nx.push([c1, b]); } out = nx; } return out.filter(([a, b]) => b - a > 0.02); }
 
-/* ---------- المخطط المعماري لدور واحد (موديل بالمتر) ---------- */
-function drawing(spaces, I, opt){
-  const k = opt.k, it = new Items(), W = +I.W, D = +I.D, rooms = opt.rooms !== false;
+/* طوبولوجيا الدور: الحيطان (خارجي/داخلي/قواطع) والأبواب والشبابيك. بيستخدمها المخطط 2D والموديل الـ 3D (BIM) */
+function topo(spaces){
   const top = spaces.map(p => p.rect);
-  const fill = p => (Plan.FILL[p.type] || '#eee');
-  // الشارع والأرض والارتدادات
-  const stW = Math.min(+I.street || 10, 8), PG = I.poly && I.poly.length >= 3 ? I.poly : null;
-  const px0 = PG ? Math.min(0, ...PG.map(p => p[0])) : 0, px1 = PG ? Math.max(W, ...PG.map(p => p[0])) : W, pz1 = PG ? Math.max(D, ...PG.map(p => p[1])) : D;
-  Rc(it, px0 - 4, -stW, px1 - px0 + 8, stW, {fill:COL.street, layer:'STREET'});
-  L(it, px0 - 4, -stW / 2, px1 + 4, -stW / 2, {sw:0.18, st:'#fff', dash:[6, 3], layer:'STREET'});
-  Tx(it, W / 2, -stW / 2 - 1.2 * k, T`شارع ${I.street} م`, 2.6 * k, {fill:'#5b6b73', en:`STREET ${I.street} m`, layer:'STREET'});
-  if (PG) {
-    // حدود الأرض الحقيقية وطول كل ضلع
-    PG.forEach((p, i) => {
-      const q = PG[(i + 1) % PG.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < 0.05) return;
-      L(it, p[0], p[1], q[0], q[1], {st:COL.ink, sw:0.35, dash:[8, 2, 1.5, 2], layer:'PLOT'});
-      const nx = (q[1] - p[1]) / len, nz = -(q[0] - p[0]) / len, sg = i === 0 ? -1 : 1, off = (i === 0 ? 1.2 : 1.6) * k;
-      let ang = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180;
-      Tx(it, (p[0] + q[0]) / 2 + sg * nx * off, (p[1] + q[1]) / 2 + sg * nz * off + 0.7 * k, f1(len) + T(" م"), 2 * k, {fill:COL.ink, rot: Math.abs(ang) < 0.5 ? 0 : ang, en: f1(len) + ' m', layer:'PLOT', w:700});
-    });
-  } else Rc(it, 0, 0, W, D, {st:COL.ink, sw:0.35, dash:[8, 2, 1.5, 2], layer:'PLOT'});
-  Rc(it, I.x0, I.z0, I.bw, I.bd, {st:COL.teal, sw:0.18, dash:[3, 2], layer:'SETBACK'});
-  // أرضيات الفراغات
-  for (const p of spaces) { const [x, z, w, d] = p.rect; Rc(it, x, z, w, d, {fill: p.type === 'core' ? '#e9edef' : fill(p), layer:'A-AREA'}); }
-  // الحيطان: خطوط مجمّعة لكل محور وسُمك، وبعدين بنطرح منها فتحات الأبواب والشبابيك
   const walls = new Map(), opens = [], doors = [], wins = [], EXT = new Map();
   const addW = (h, c, mode, a, b) => { const key = `${h ? 'H' : 'V'}|${c.toFixed(2)}|${mode}`; if (!walls.has(key)) walls.set(key, {h, c, mode, iv:[]}); walls.get(key).iv.push([a, b]); };
   for (const p of spaces) for (const e of edgesOf(p.rect)) {
@@ -107,15 +85,46 @@ function drawing(spaces, I, opt){
     if (best) { const w = /حمام|BATH/i.test(q.label) ? 0.7 : 0.8, s = near(best.ov, w); if (s != null) door(best.e, s, w, -best.e.out); }
   }
   // الشبابيك على الواجهات
-  const winOn = (e, r, w, every) => { const len = r[1] - r[0]; if (len < w + 0.6) return; const n = every ? Math.max(1, Math.floor(len / every)) : 1; for (let i = 0; i < n; i++) { const cs = r[0] + (i + 0.5) * len / n; const a = cs - w / 2, b = cs + w / 2; if (opens.some(o => o.h === e.h && Math.abs(o.c - e.c) < 0.02 && o.a < b + 0.3 && o.b > a - 0.3)) continue; opens.push({h:e.h, c:e.c, a, b}); wins.push({e, a, b}); } };
+  const winOn = (e, r, w, every) => { const len = r[1] - r[0]; if (len < w + 0.6) return; const n = every ? Math.max(1, Math.floor(len / every)) : 1; for (let i = 0; i < n; i++) { const cs = r[0] + (i + 0.5) * len / n; const a = cs - w / 2, b = cs + w / 2; if (opens.some(o => o.h === e.h && Math.abs(o.c - e.c) < 0.02 && o.a < b + 0.3 && o.b > a - 0.3)) continue; opens.push({h:e.h, c:e.c, a, b}); wins.push({e, a, b, p: curP}); } };
+  let curP = null;
   for (const p of spaces) {
     if (!SELL.includes(p.type)) continue;
+    curP = p;
     for (const {e, r} of (EXT.get(p) || [])) {
       if (p.sub.length) for (const q of p.sub) for (const f of edgesOf(q.rect)) { if (f.h !== e.h || Math.abs(f.c - e.c) > 0.02) continue; const a = Math.max(f.s0, r[0]), b = Math.min(f.s1, r[1]); if (b - a < 1.2 || /مدخل|ENTRY/i.test(q.label)) continue; winOn(e, [a, b], /حمام|مطبخ|BATH|KITCHEN/i.test(q.label) ? 0.7 : 1.5); }
       else if (p.type === 'shop' && e.h && e.out < 0) winOn(e, r, Math.max(0.8, r[1] - r[0] - 3.2));
       else winOn(e, r, 1.5, 3.6);
     }
   }
+  return {walls, opens, doors, wins, EXT};
+}
+
+/* ---------- المخطط المعماري لدور واحد (موديل بالمتر) ---------- */
+function drawing(spaces, I, opt){
+  const k = opt.k, it = new Items(), W = +I.W, D = +I.D, rooms = opt.rooms !== false;
+  const top = spaces.map(p => p.rect);
+  const fill = p => (Plan.FILL[p.type] || '#eee');
+  // الشارع والأرض والارتدادات
+  const stW = Math.min(+I.street || 10, 8), PG = I.poly && I.poly.length >= 3 ? I.poly : null;
+  const px0 = PG ? Math.min(0, ...PG.map(p => p[0])) : 0, px1 = PG ? Math.max(W, ...PG.map(p => p[0])) : W, pz1 = PG ? Math.max(D, ...PG.map(p => p[1])) : D;
+  Rc(it, px0 - 4, -stW, px1 - px0 + 8, stW, {fill:COL.street, layer:'STREET'});
+  L(it, px0 - 4, -stW / 2, px1 + 4, -stW / 2, {sw:0.18, st:'#fff', dash:[6, 3], layer:'STREET'});
+  Tx(it, W / 2, -stW / 2 - 1.2 * k, T`شارع ${I.street} م`, 2.6 * k, {fill:'#5b6b73', en:`STREET ${I.street} m`, layer:'STREET'});
+  if (PG) {
+    // حدود الأرض الحقيقية وطول كل ضلع
+    PG.forEach((p, i) => {
+      const q = PG[(i + 1) % PG.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < 0.05) return;
+      L(it, p[0], p[1], q[0], q[1], {st:COL.ink, sw:0.35, dash:[8, 2, 1.5, 2], layer:'PLOT'});
+      const nx = (q[1] - p[1]) / len, nz = -(q[0] - p[0]) / len, sg = i === 0 ? -1 : 1, off = (i === 0 ? 1.2 : 1.6) * k;
+      let ang = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; if (ang > 90) ang -= 180; if (ang <= -90) ang += 180;
+      Tx(it, (p[0] + q[0]) / 2 + sg * nx * off, (p[1] + q[1]) / 2 + sg * nz * off + 0.7 * k, f1(len) + T(" م"), 2 * k, {fill:COL.ink, rot: Math.abs(ang) < 0.5 ? 0 : ang, en: f1(len) + ' m', layer:'PLOT', w:700});
+    });
+  } else Rc(it, 0, 0, W, D, {st:COL.ink, sw:0.35, dash:[8, 2, 1.5, 2], layer:'PLOT'});
+  Rc(it, I.x0, I.z0, I.bw, I.bd, {st:COL.teal, sw:0.18, dash:[3, 2], layer:'SETBACK'});
+  // أرضيات الفراغات
+  for (const p of spaces) { const [x, z, w, d] = p.rect; Rc(it, x, z, w, d, {fill: p.type === 'core' ? '#e9edef' : fill(p), layer:'A-AREA'}); }
+  // الحيطان: خطوط مجمّعة لكل محور وسُمك، وبعدين بنطرح منها فتحات الأبواب والشبابيك
+  const {walls, opens, doors, wins, EXT} = topo(spaces);
   // رسم الحيطان بعد طرح الفتحات
   for (const wl of walls.values()) {
     const t = wl.mode === 'part' ? WT.part : wl.mode === 'int' ? WT.int : WT.ext;
@@ -441,5 +450,5 @@ async function pdfFrom(pages){
   return doc.output('blob');
 }
 
-window.Out = {sheet, toSVG, sheetCanvas, dxf, save, logoImg, logoURL, Report, pdfFrom, A3};
+window.Out = {topo, WT, sheet, toSVG, sheetCanvas, dxf, save, logoImg, logoURL, Report, pdfFrom, A3};
 })();

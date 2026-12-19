@@ -458,6 +458,8 @@ function unitMix(nsa){
   return {n, avg, cnt};
 }
 
+// تراجع من الواجهة: بنقص من كل الأجزاء اللي قريبة من الشارع، واللي يفضل أقل من 3 م بيتشال
+function stepFront(rs, d){ const z0 = Math.min(...rs.map(r => r[1])) + d; return rs.map(([x, z, w, dd]) => { const nz = Math.max(z, z0); return [x, nz, w, dd - (nz - z)]; }).filter(r => r[3] >= 3); }
 function geom(o, I){
   const r = I.r, floors = [];
   let elev = 0;
@@ -466,8 +468,13 @@ function geom(o, I){
     if (S.use === 'mixed') use = i === 0 ? 'ret' : 'res';
     if (S.use === 'office') use = i === 0 ? 'ret' : 'off';
     if (S.use === 'hotel') use = 'hot';
-    const rects = i === 0 ? trim(o.ground, I.capG) : trim(o.upper, I.cap);
-    const h = i === 0 ? I.gH : (use === 'res' ? +S.fh : USE[use].h);
+    // تعديلات الدور من المجسم (Properties): الاستخدام، مساحة الدور %، تراجع من الواجهة، ارتفاع الدور
+    const ov = (S.fl || {})[i] || {};
+    if (ov.u && USE[ov.u] && ov.u !== 'anx') use = ov.u;
+    let rects = i === 0 ? trim(o.ground, I.capG) : trim(o.upper, I.cap);
+    if (+ov.s > 0) rects = stepFront(rects, +ov.s);
+    if (+ov.p > 0 && +ov.p < 100) rects = trim(rects, area(rects) * ov.p / 100);
+    const h = +ov.h > 0 ? +ov.h : i === 0 ? I.gH : (use === 'res' ? +S.fh : USE[use].h);
     floors.push({i, use, rects, h, elev, a: area(rects)});
     elev += h;
   }
@@ -650,7 +657,7 @@ function render(){
     $('mixSum').textContent = tot === 100 ? T("المجموع 100% ✓") : T`المجموع ${tot}% مش 100%. البرنامج هيعاملها كنسب (مثلاً 30/50/20 زي 3/5/2)، بس الأوضح تخليها 100%.`;
     $('mixSum').classList.toggle('bad', tot !== 100); }
   const mfMain = withUse(-1, () => { const r2 = rules(); return maxFloors(r2) || r2.floors[0][1]; });
-  S.floors = floorOpts($('floors'), mfMain, S.floors, T`الأقصى المسموح (${mfMain})`);
+  S.floors = floorOpts($('floors'), mfMain, S.floors, T`الأقصى المسموح (${mfMain})`); mfNow = mfMain;
   $('floorsHint').textContent = T`الكود بيسمح لحد ${mfMain} أدوار للاستخدام ده على الشارع ده.`;
   if (+S.nb > 1) {
     const nb = +S.nb;
@@ -682,7 +689,7 @@ function render(){
   $('opts').innerHTML = opts.map((o,i) => T`<button class="opt${i===sel?' on':''}" data-i="${i}">
       ${thumb(o, I)}<div class="ot"><b>${esc(o.name)}</b>${i===best?T("<em>أعلى ربح</em>"):''}${o.ok?'':T("<em class=\"bad\">مخالف</em>")}</div>
       <div class="om"><span>GFA ${n0(o.gfa)} م²</span><span>${S.use==='villa'?T("فيلا"):S.use==='hotel'?o.units+T(" غرفة"):S.use==='office'?o.cnt.office+T(" مكتب"):o.units+T(" شقة")}</span></div></button>`).join('');
-  for (const b of document.querySelectorAll('.opt')) b.onclick = () => { sel = +b.dataset.i; render(); };
+  for (const b of document.querySelectorAll('.opt')) b.onclick = () => { sel = +b.dataset.i; isoF = selF = -1; $('props').hidden = true; render(); };
   results(opts[sel], I);
   mixRes(opts[sel]);
   compare(opts);
@@ -782,6 +789,8 @@ function saveRules(reset){
 }
 
 /* ============ 3D ============ */
+let lod = 400, fin = 'full', furn = true, vstyle = 'real', sec = 0, secDir = 'z', isoF = -1, selF = -1, mfNow = 99;
+const PROXY = new THREE.MeshBasicMaterial();
 let dirty = 2, fxOn = true, explode = false, detail = true, sunH = 15, sunM = new Date().getMonth(), siteW = 0, siteD = 0, scene, cam, ren, ctl, grp, sun, cutMax = 99, lastFit = '', lastTotal = 0, showCtx = true;
 const view = $('view'), meshes = [], TEX = {};
 const BAY = 3.6;
@@ -826,7 +835,7 @@ function init3d(){
   if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;   // الألوان hex تتقري sRGB صح (من غيرها كل حاجة بتطلع باهتة)
   ren = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
   ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.physicallyCorrectLights = false;
-  ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
+  ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 0.82;
   view.appendChild(ren.domElement);
   scene = new THREE.Scene();
   scene.background = canvasTex(4, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7fb2cf'); gr.addColorStop(.6, '#cfe3ea'); gr.addColorStop(1, '#f1ede2'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
@@ -860,7 +869,7 @@ function size(){ dirty = 3; const w = view.clientWidth, h = view.clientHeight; i
 /* post-processing: ظل التلامس بين الكتل (SSAO) + توهج خفيف (bloom) + tone mapping + تنعيم الحواف (SMAA).
    لو المكتبة مش موجودة أو الجهاز مش قادر، بيرجع للرسم العادي */
 let fx = null;
-const TONE = {uniforms: {tDiffuse: {value: null}, exposure: {value: 1.0}}, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+const TONE = {uniforms: {tDiffuse: {value: null}, exposure: {value: 0.82}}, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure; varying vec2 vUv;
     vec3 RRTAndODTFit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
     vec3 aces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777)); const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602)); c *= exposure / 0.6; c = I * c; c = RRTAndODTFit(c); c = O * c; return clamp(c, 0.0, 1.0); }
@@ -945,7 +954,7 @@ function street(x, z, len, wid, alongX){
 }
 function clear(){
   if (!grp) return;
-  grp.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); if (m.roughnessMap) m.roughnessMap.dispose(); m.dispose(); }); });
+  grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.bim || o.material === PROXY || o.isLineSegments) return; const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); if (m.roughnessMap) m.roughnessMap.dispose(); m.dispose(); }); });
   scene.remove(grp);
 }
 function draw(o, I){
@@ -987,36 +996,56 @@ function draw(o, I){
     // أشجار في الأجزاء المفتوحة جوه الأرض (الأفنية والارتدادات)
     if (P) { const ok = buildable(Object.assign({}, I, {sb: {fs: 2, side: 1.5, sl: 1.5, rear: 1.5}, win: null})), G = (o.floors[0] || {rects: []}).rects; let nT = 0;
       for (let z = 4; z < D && nT < 90; z += 7) for (let x = X0 + 3; x < X1 && nT < 90; x += 7) { const xx = x + (z % 2) * 2.5; if (ok(xx, z) && !G.some(([a, b, c, d]) => xx > a - 2 && xx < a + c + 2 && z > b - 2 && z < b + d + 2)) { tree(xx, z, .8); nT++; } } }
-    const shown = o.floors.slice(0, cutMax);
+    // الأدوار المعروضة: لحد شريط الأدوار، أو دور واحد معزول
+    if (isoF >= o.floors.length) isoF = -1; if (selF >= o.floors.length) selF = -1;
+    const c0 = grp.children.length;
+    const shown = isoF >= 0 && o.floors[isoF] ? [o.floors[isoF]] : o.floors.slice(0, cutMax);
     const EX = f => explode ? f.i * 3.5 : 0;   // فك الأدوار: كل دور بيترفع 3.5 م زيادة علشان تشوف كل دور لوحده
-    shown.forEach(F => (F.parts || [F]).forEach(f0 => {
-      const f = explode ? Object.assign({}, f0, {elev: f0.elev + EX(f0)}) : f0;
-      const kind = f.use === 'anx' ? 'anx' : f.use, h = f.h;
-      for (const [x,z,w,d] of f.rects) {
-        const m = floorBox(w, h - .3, d, kind, x, f.elev + .1, z, f.i === 0 && kind === 'res' ? 0xcbbd9f : null); m.userData = {f: f0}; meshes.push(m);
-        slab(w + .3, .3, d + .3, 0xe4d9c4, x - .15, f.elev + h - .2, z - .15);      // البلاطة
-        // بلكونات للسكني على الواجهة الأمامية
-        if (detail && (f.use === 'res') && f.i > 0 && w > 7) for (let u = x + 1; u + 2.8 < x + w - 1; u += BAY * 2) {
-          slab(2.8, .15, 1.2, 0xe4d9c4, u, f.elev + .1, z - 1.2);
-          slab(2.8, 1.0, .05, 0x9fc3d1, u, f.elev + .25, z - 1.2, {transparent:true, opacity:.45});
+    const bimOn = lod >= 300 && window.BIM, acc = bimOn ? new BIM.Acc() : null;
+    const roofOpen = bimOn && (isoF >= 0 || cutMax < total);   // لو بنقص الأدوار أو بنعزل دور: من غير سقف علشان تشوف جوه
+    shown.forEach(F => {
+      if (bimOn) BIM.floor(acc, F, F.elev + EX(F), {lod, fin, furn, roof: !(roofOpen && F === shown[shown.length - 1])});   // كل دور ليه سقف (اللي فوقه بيغطيه)، إلا آخر دور لما بنشوف جوه
+      (F.parts || [F]).forEach(f0 => {
+        const f = explode ? Object.assign({}, f0, {elev: f0.elev + EX(f0)}) : f0;
+        const kind = f.use === 'anx' ? 'anx' : f.use, h = f.h;
+        for (const [x,z,w,d] of f.rects) {
+          if (bimOn) {   // صندوق شفاف للاختيار بس (الموديل نفسه متجمع في BIM)
+            const m = mesh(new THREE.BoxGeometry(w, h, d), PROXY, x + w/2, f.elev + h/2, z + d/2, false); m.visible = false; m.userData = {f: f0}; meshes.push(m); continue; }
+          const m = lod <= 100 ? slab(w, h - .05, d, USE[kind].color, x, f.elev, z, {roughness:.8}) : floorBox(w, h - .3, d, kind, x, f.elev + .1, z, f.i === 0 && kind === 'res' ? 0xcbbd9f : null);
+          m.userData = {f: f0}; meshes.push(m);
+          if (lod <= 100) continue;
+          slab(w + .3, .3, d + .3, 0xe4d9c4, x - .15, f.elev + h - .2, z - .15);      // البلاطة
+          // بلكونات للسكني على الواجهة الأمامية
+          if (detail && (f.use === 'res') && f.i > 0 && w > 7) for (let u = x + 1; u + 2.8 < x + w - 1; u += BAY * 2) {
+            slab(2.8, .15, 1.2, 0xe4d9c4, u, f.elev + .1, z - 1.2);
+            slab(2.8, 1.0, .05, 0x9fc3d1, u, f.elev + .25, z - 1.2, {transparent:true, opacity:.45});
+          }
+          if (f.use === 'ret' || (f.i === 0 && (f.use === 'hot' || f.use === 'off'))) slab(w, .25, 2, 0x13242e, x, f.elev + h - 1.2, z - 2);   // مظلة المحلات
         }
-        if (f.use === 'ret' || (f.i === 0 && (f.use === 'hot' || f.use === 'off'))) slab(w, .25, 2, 0x13242e, x, f.elev + h - 1.2, z - 2);   // مظلة المحلات
-      }
-    }));
-    // دروة السطح + غرفة السلم
-    const top = shown[shown.length - 1];
-    if (top && o.blds) {
-      // كل مبنى ليه سطح على ارتفاعه
-      o.blds.forEach((b, j) => { let t = null; for (const F of shown) for (const p of F.parts) if (p.bld === j) t = p; if (!t) return; const y = t.elev + EX(t) + t.h + .1;
-        if (detail) roofKit(t.rects, y);
-        for (const [x,z,w,d] of t.rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); }
-        const c = o.cores[j]; if (c) slab(c[2], 3, c[3], 0xb9ad97, c[0], y, c[1]); });
-    } else if (top) {
-      const y = top.elev + EX(top) + top.h + .1;
-      if (detail) roofKit(top.rects, y);
-      for (const [x,z,w,d] of top.rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); }
-      for (const [x,z,w,d] of (o.cores || [o.core])) slab(w, 3, d, 0xb9ad97, x, y, z);
+      });
+    });
+    // السطح: بلاطة + دروة + غرفة السلم + معدات (كل مبنى على ارتفاعه)
+    const roofAt = (rects, y, core) => {
+      if (detail && lod > 100) roofKit(rects, y);
+      if (lod > 100) for (const [x,z,w,d] of rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); }
+      for (const c of core) if (c) slab(c[2], 3, c[3], 0xb9ad97, c[0], y, c[1]);
+    };
+    // السطح الأساسي = آخر دور متكرر (مش الملحق)، والملحق ليه دروة لوحده
+    const shownM = shown.filter(f => f.use !== 'anx'), top = shownM[shownM.length - 1], anx = shown.find(f => f.use === 'anx');
+    if (!roofOpen && anx && lod > 100) { const y = anx.elev + EX(anx) + anx.h + .1; if (bimOn) for (const [x,z,w,d] of anx.rects) acc.box('slab', x - .05, y - .1, z - .05, x + w + .05, y + .15, z + d + .05); for (const [x,z,w,d] of anx.rects) { slab(w, 1, .2, 0xe4d9c4, x, y, z); slab(w, 1, .2, 0xe4d9c4, x, y, z + d - .2); slab(.2, 1, d, 0xe4d9c4, x, y, z); slab(.2, 1, d, 0xe4d9c4, x + w - .2, y, z); } }
+    if (!roofOpen && top && o.blds) {
+      o.blds.forEach((b, j) => { let t = null; for (const F of shownM) for (const p of F.parts) if (p.bld === j) t = p; if (!t) return; roofAt(t.rects, t.elev + EX(t) + t.h + .1, [o.cores[j]]); });
+    } else if (!roofOpen && top) roofAt(top.rects, top.elev + EX(top) + top.h + .1, o.cores || [o.core]);
+    if (acc) for (const m of acc.meshes(vstyle, vstyle !== 'real')) grp.add(m);
+    for (let k = c0; k < grp.children.length; k++) grp.children[k].userData.b = 1;   // أجزاء المبنى (القطاع بيقصها هي بس)
+    // الدور المختار: إطار دهبي حواليه
+    const SF = selF >= 0 && o.floors[selF];
+    if (SF && shown.includes(SF)) for (const [x,z,w,d] of SF.rects) {
+      const y = SF.elev + EX(SF), g = new THREE.BoxGeometry(w + .4, SF.h + .1, d + .4);
+      const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color:0xe5c158})); l.position.set(x + w/2, y + SF.h/2, z + d/2); grp.add(l);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:0xe5c158, transparent:true, opacity:.16, depthWrite:false})); m.position.copy(l.position); grp.add(m);
     }
+    applySec();
     // الشمس والظل على قد المشروع
     const s = Math.max(W, D) + o.height;
     placeSun(s, I);
@@ -1038,7 +1067,7 @@ function placeSun(s, I){
   const N = [Math.sin(nd), -Math.cos(nd)], E = [Math.cos(nd), Math.sin(nd)], h = [N[0] * Math.cos(az) + E[0] * Math.sin(az), N[1] * Math.cos(az) + E[1] * Math.sin(az)];
   const a = Math.max(alt, 0.05), r = s * 2;
   sun.position.set(h[0] * r * Math.cos(a), r * Math.sin(a), h[1] * r * Math.cos(a)); sun.target.position.set(0, 0, 0);
-  sun.intensity = alt <= 0 ? 0.25 : 0.6 + 1.8 * Math.min(1, Math.sin(alt) * 1.6);
+  sun.intensity = alt <= 0 ? 0.25 : 0.5 + 1.3 * Math.min(1, Math.sin(alt) * 1.6);
   sun.color.setHSL(0.09, alt < 0.25 ? 0.75 : 0.35, alt < 0.25 ? 0.62 : 0.9);
   const hh = Math.floor(sunH), mm = Math.round((sunH - hh) * 60);
   $('sunLbl').textContent = `${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} ${hh >= 12 ? T("مساءً") : T("صباحاً")} — ${T("ارتفاع الشمس")} ${Math.max(0, Math.round(alt * 180 / Math.PI))}°`;
@@ -1055,6 +1084,19 @@ function fit(kind){
   ctl.target.set(0, kind === 'street' ? hgt * 0.5 : Math.min(hgt * 0.35, 12), 0); ctl.update();
   for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === (kind || '3d'));
 }
+/* قطاع (section box): مستوى قص رأسي على المبنى بس (الأرض والشارع مش بيتقصوا) */
+const SECP = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+function applySec(){
+  dirty = 3;
+  if (!grp) return;
+  const on = sec > 0, P = on ? [SECP] : null;
+  if (on) { const lo = secDir === 'z' ? 0 : -siteW / 2, len = secDir === 'z' ? siteD : siteW;
+    if (secDir === 'z') { SECP.normal.set(0, 0, 1); SECP.constant = -(-siteD / 2 + len * sec / 100); }
+    else { SECP.normal.set(1, 0, 0); SECP.constant = -(lo + len * sec / 100); } }
+  ren.localClippingEnabled = on;
+  grp.traverse(m => { if (!m.material || m === grp) return; if (!m.userData.b) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { x.clippingPlanes = P; x.clipShadows = true; x.needsUpdate = true; }); });
+  $('secL').textContent = on ? sec + '%' : T("مقفول");
+}
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
 function pick(e){
   const r = ren.domElement.getBoundingClientRect();
@@ -1063,10 +1105,49 @@ function pick(e){
   const hit = ray.intersectObjects(meshes, false)[0];
   const tip = $('tip');
   if (!hit) { tip.hidden = true; return; }
-  const f = hit.object.userData.f;
+  const f = hit.object.userData.f, o = options[sel];
   tip.hidden = false;
   tip.textContent = T`${f.use === 'anx' ? T("ملحق علوي") : f.i === 0 ? T("الدور الأرضي") : T("الدور ") + f.i} — ${USE[f.use].name} — ${n0(f.a)} م²${f.units ? ' — ' + f.units + (S.use === 'hotel' ? T(" غرفة") : T(" شقة")) : ''} — منسوب ${f.elev.toFixed(1)} م`;
+  selF = o ? o.floors.findIndex(F => F.i === f.i) : -1; selB = f.bld == null ? -1 : f.bld;
+  props(); draw(o, lastInfo);
 }
+/* ============ Properties: تعديل الدور من المجسم ============ */
+let selB = -1;
+const flv = i => ((S.fl || {})[i] || {});
+function props(){
+  const o = options[sel], F = o && selF >= 0 ? o.floors[selF] : null, box = $('props');
+  if (!F) { box.hidden = true; return; }
+  box.hidden = false;
+  const i = F.i, v = flv(i), anx = F.use === 'anx', nF = o.floors.filter(f => f.use !== 'anx').length;
+  $('pTitle').textContent = anx ? T("الملحق العلوي") : i === 0 ? T("الدور الأرضي") : T("الدور ") + i;
+  $('pInfo').textContent = T`${n0(F.a)} م² — ${F.units || 0} وحدة — ارتفاع ${F.h.toFixed(1)} م — منسوب ${F.elev.toFixed(1)} م`;
+  $('pUse').innerHTML = ['res','ret','off','hot'].map(k => `<option value="${k}">${USE[k].name}</option>`).join(''); $('pUse').value = anx ? 'res' : F.use; $('pUse').disabled = anx;
+  $('pArea').value = v.p || 100; $('pAreaL').textContent = (v.p || 100) + '%';
+  $('pSet').value = v.s || 0; $('pSetL').textContent = (+v.s || 0).toFixed(1) + T(" م");
+  const hs = [0, 3.0, 3.2, 3.3, 3.5, 3.8, 4.0, 4.5, 5.0, 5.5, 6.0];
+  $('pH').innerHTML = hs.map(x => `<option value="${x}">${x ? x.toFixed(1) + T(" م") : T("تلقائي")}</option>`).join(''); $('pH').value = String(+v.h || 0);
+  $('pIso').textContent = isoF === selF ? T("رجّع كل الأدوار") : T("اعزل الدور");
+  for (const k of ['pArea','pSet','pH','pUse']) $(k).disabled = anx;
+  $('pDel').disabled = nF <= 1; $('pAdd').disabled = nF >= mfNow;
+}
+// بنكتب التعديل على الدور ده (ولو مختار: على الأدوار اللي فوقه كمان) وبنعيد التصميم
+function setFl(key, val){
+  const o = options[sel], F = o && o.floors[selF]; if (!F || F.use === 'anx') return;
+  S.fl = S.fl || {};
+  const nF = o.floors.filter(f => f.use !== 'anx').length, to = $('pUp').checked ? nF - 1 : F.i;
+  for (let i = F.i; i <= to; i++) { const v = Object.assign({}, S.fl[i]); if (val === null) delete v[key]; else v[key] = val; if (Object.keys(v).length) S.fl[i] = v; else delete S.fl[i]; }
+  saveS(); render(); props();
+}
+function addFloor(dlt){
+  const o = options[sel]; if (!o) return;
+  const nF = o.floors.filter(f => f.use !== 'anx').length;
+  if (+S.nb > 1 && selB >= 0) { S.bf = S.bf || []; const cur = +S.bf[selB] || nF; S.bf[selB] = String(Math.max(1, cur + dlt)); }
+  else S.floors = Math.max(1, Math.min(mfNow, nF + dlt));
+  if (dlt < 0 && selF >= nF - 1) selF = Math.max(0, nF - 2);
+  if (isoF >= 0) isoF = selF;
+  saveS(); bldUI(); render(); props();
+}
+function saveS(){ try { localStorage.setItem('tf-state', JSON.stringify(S)); } catch(e){} schedP(); }
 
 /* ============ المخطط ============ */
 const fname = f => f.use === 'anx' ? T("الملحق العلوي") : f.i === 0 ? T("الدور الأرضي") : T("الدور ") + f.i;
@@ -1471,6 +1552,29 @@ $('sunM').onchange = () => { sunM = +$('sunM').value; $('sunH').oninput(); };
 $('explode').onchange = () => { explode = $('explode').checked; render(); };
 $('detail').onchange = () => { detail = $('detail').checked; render(); };
 $('fxOn').onchange = () => { fxOn = $('fxOn').checked; dirty = 3; };
+// LOD والتشطيب والفرش ونمط العرض والقطاع (بتتحفظ على الجهاز)
+try { const v = JSON.parse(localStorage.getItem('tf-3d') || '{}'); if (v.lod) lod = +v.lod; if (v.fin) fin = v.fin; if (v.furn != null) furn = v.furn; if (v.vstyle) vstyle = v.vstyle; } catch(e) {}
+const save3d = () => { try { localStorage.setItem('tf-3d', JSON.stringify({lod, fin, furn, vstyle})); } catch(e) {} };
+$('lod').value = lod; $('fin').value = fin; $('furn').checked = furn; $('vstyle').value = vstyle;
+const lodUI = () => { $('fin').disabled = lod < 300; $('furn').disabled = lod < 400 || fin !== 'full'; };
+lodUI();
+$('lod').onchange = () => { lod = +$('lod').value; lodUI(); save3d(); render(); };
+$('fin').onchange = () => { fin = $('fin').value; lodUI(); save3d(); render(); };
+$('furn').onchange = () => { furn = $('furn').checked; save3d(); render(); };
+$('vstyle').onchange = () => { vstyle = $('vstyle').value; save3d(); render(); };
+$('sec').oninput = () => { sec = +$('sec').value; applySec(); };
+$('secDir').onchange = () => { secDir = $('secDir').value; applySec(); };
+$('pX').onclick = () => { selF = -1; $('props').hidden = true; render(); };
+$('pUse').onchange = () => setFl('u', $('pUse').value);
+$('pArea').oninput = () => { $('pAreaL').textContent = $('pArea').value + '%'; };
+$('pArea').onchange = () => setFl('p', +$('pArea').value >= 100 ? null : +$('pArea').value);
+$('pSet').oninput = () => { $('pSetL').textContent = (+$('pSet').value).toFixed(1) + T(" م"); };
+$('pSet').onchange = () => setFl('s', +$('pSet').value > 0 ? +$('pSet').value : null);
+$('pH').onchange = () => setFl('h', +$('pH').value > 0 ? +$('pH').value : null);
+$('pAdd').onclick = () => addFloor(1);
+$('pDel').onclick = () => addFloor(-1);
+$('pIso').onclick = () => { isoF = isoF === selF ? -1 : selF; render(); props(); };
+$('pReset').onclick = () => { const o = options[sel], F = o && o.floors[selF]; if (!F || !S.fl) return; const nF = o.floors.filter(f => f.use !== 'anx').length, to = $('pUp').checked ? nF - 1 : F.i; for (let i = F.i; i <= to; i++) delete S.fl[i]; saveS(); render(); props(); };
 $('png3d').onclick = () => { const pr = ren.getPixelRatio(); ren.setPixelRatio(Math.min(4, pr * 2)); size(); frame();
   ren.domElement.toBlob(b => { ren.setPixelRatio(pr); size(); frame(); if (b) Out.save(`yaqoot-3d-${S.city}-${today()}.png`, b); }, 'image/png'); };
 $('glb3d').onclick = async () => {
@@ -1503,7 +1607,7 @@ if (map) {
   $('mSat').onclick = () => { sat = !sat; map.removeLayer(sat ? osmL : satL); (sat ? satL : osmL).addTo(map); $('mSat').textContent = sat ? T("خريطة عادية") : T("قمر صناعي"); };
   $('mGps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { const ll = L.latLng(p.coords.latitude, p.coords.longitude); map.setView(ll, 18); setLoc(ll); }, () => { $('mHint').textContent = T("مش قادر أوصل لموقعك. اسمح بالـ location من المتصفح."); }) : 0;
 } else { $('map').hidden = true; for (const id of ['mDraw','mSat','mGps']) $(id).hidden = true; }
-window.TF = {S: () => S, info: () => lastInfo, opts: () => options, map: () => map};   // للاختبارات
+window.TF = {S: () => S, info: () => lastInfo, opts: () => options, map: () => map, ev: s => eval(s)};   // للاختبارات
 history.replaceState({v:'home'}, ''); document.body.classList.add('home-on');
 if (window.ResizeObserver && map) new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 try { init3d(); } catch(e) { view.innerHTML = T("<p class=\"empty\">الجهاز ده مش بيدعم WebGL للعرض الـ 3D.</p>"); }

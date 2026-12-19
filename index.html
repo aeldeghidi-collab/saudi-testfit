@@ -118,6 +118,7 @@ main{display:flex;flex-direction:column;overflow:hidden}
 .vbar button.on{background:var(--navy);color:var(--gold2)}#vtools{position:absolute;inset-inline-start:12px;top:108px;width:min(300px,calc(100% - 24px));padding:10px 12px;border-radius:14px;z-index:3;font-size:13px;color:#13242e}#vtools label{margin:0 0 8px;color:#13242e}#vtools select{min-height:34px}#vtools .vtb{display:flex;gap:6px;flex-wrap:wrap}#vtools .vtb button{min-height:34px;font-size:13px}#vtools .hint{margin:6px 0 0;font-size:11.5px}
 .cut{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;gap:10px;align-items:center;padding:4px 12px;width:min(380px,calc(100% - 24px))}
 .cut input{margin:0;min-height:32px}.cut span{font-size:13px;white-space:nowrap}
+#props{position:absolute;inset-inline-end:12px;top:108px;width:min(290px,calc(100% - 24px));max-height:calc(100% - 190px);overflow:auto;padding:10px 12px;border-radius:14px;z-index:4;font-size:13px;color:#13242e;border:2px solid var(--gold)}#props label{margin:0 0 8px;color:#13242e}#props select{min-height:34px}#props .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}#props .ph b{font-size:15px}#props .ph button{min-height:30px;padding:0 10px}#props .vtb{display:flex;gap:6px;flex-wrap:wrap}#props .vtb button{min-height:34px;font-size:13px}#props .hint{margin:4px 0 8px;font-size:11.5px}#vtools{max-height:calc(100% - 190px);overflow:auto}@media (max-width:700px){#props{top:auto;bottom:64px;max-height:46%;inset-inline-end:8px;width:calc(100% - 16px)}}
 #tip{position:absolute;inset-inline-end:12px;top:12px;background:var(--navy);border:1px solid rgba(229,193,88,.4);color:#fff;font-size:13px;border-radius:9px;padding:8px 12px;max-width:60%}
 .legend{position:absolute;inset-inline-end:12px;bottom:12px;display:flex;gap:10px;flex-wrap:wrap;padding:6px 10px;font-size:12px;max-width:50%}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
@@ -346,6 +347,13 @@ body.home-on .chips{visibility:hidden}
         <div id="vtools" class="glass" hidden>
           <label>الشمس: <b id="sunLbl"></b><input id="sunH" type="range" min="6" max="18" step="0.25" value="15"></label>
           <label>الشهر<select id="sunM"><option value="0">يناير</option><option value="1">فبراير</option><option value="2">مارس</option><option value="3">أبريل</option><option value="4">مايو</option><option value="5">يونيو</option><option value="6">يوليو</option><option value="7">أغسطس</option><option value="8">سبتمبر</option><option value="9">أكتوبر</option><option value="10">نوفمبر</option><option value="11">ديسمبر</option></select></label>
+          <label>مستوى التفاصيل (LOD)<select id="lod"><option value="100">LOD 100 — كتل</option><option value="200">LOD 200 — واجهات</option><option value="300">LOD 300 — حيطان وشبابيك وأبواب حقيقية</option><option value="400">LOD 400 — فرش وتشطيب</option></select></label>
+          <label>مستوى التشطيب<select id="fin"><option value="frame">هيكل خرساني</option><option value="shell">عظم (طوب من غير تشطيب)</option><option value="full">تشطيب كامل</option></select></label>
+          <label class="check"><input id="furn" type="checkbox" checked>الفرش (furniture)</label>
+          <label>نمط العرض<select id="vstyle"><option value="real">واقعي</option><option value="edges">واقعي بحواف</option><option value="white">أبيض معماري</option></select></label>
+          <label>قطاع (قص المبنى): <b id="secL"></b><input id="sec" type="range" min="0" max="95" step="1" value="0"></label>
+          <label>اتجاه القطاع<select id="secDir"><option value="z">عرضي (موازي للشارع)</option><option value="x">طولي (عمودي على الشارع)</option></select></label>
+          <p class="hint">دوس على أي دور في المجسم علشان تعدّله.</p>
           <label class="check"><input id="explode" type="checkbox">فك الأدوار عن بعض</label>
           <label class="check"><input id="fxOn" type="checkbox" checked>جودة سينمائية (ظل تلامس، توهج، تنعيم حواف)</label>
           <label class="check"><input id="detail" type="checkbox" checked>تفاصيل (بلكونات، معدات السطح، عربيات)</label>
@@ -353,6 +361,17 @@ body.home-on .chips{visibility:hidden}
           <p class="hint">الـ GLB بيفتح في Blender وSketchUp وأي برنامج 3D.</p>
         </div>
         <div id="tip" hidden></div>
+        <div id="props" class="glass" hidden>
+          <div class="ph"><b id="pTitle"></b><button id="pX" aria-label="قفل">✕</button></div>
+          <p id="pInfo" class="hint"></p>
+          <label>استخدام الدور<select id="pUse"></select></label>
+          <label>مساحة الدور: <b id="pAreaL"></b><input id="pArea" type="range" min="40" max="100" step="5"></label>
+          <label>تراجع من الواجهة: <b id="pSetL"></b><input id="pSet" type="range" min="0" max="12" step="0.5"></label>
+          <label>ارتفاع الدور<select id="pH"></select></label>
+          <label class="check"><input id="pUp" type="checkbox" checked>طبّق على الأدوار اللي فوقه كمان</label>
+          <div class="vtb"><button id="pAdd">+ دور</button><button id="pDel">− دور</button><button id="pIso">اعزل الدور</button><button id="pReset">رجّع الأصل</button></div>
+          <p class="hint">مساحة الدور بتقص من الخلف. التراجع بيرجّع الدور من ناحية الشارع. الأرقام والمخطط بيتحسبوا من جديد.</p>
+        </div>
         <div class="legend glass"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#b9a3d9"></i>فندقي</span><span><i style="background:#f6e7c8"></i>ملحق</span></div>
         <div class="cut glass"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
       </div></div>
@@ -386,6 +405,7 @@ body.home-on .chips{visibility:hidden}
 <script src="plan.js"></script>
 <script src="plot.js"></script>
 <script src="report.js"></script>
+<script src="bim.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
