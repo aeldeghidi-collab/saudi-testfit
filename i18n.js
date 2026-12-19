@@ -2,6 +2,16 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"أكواد أرقامها معروفة": [null, "Codes with known numbers"],
+"حالة القطعة في البوابة (لازم تتأكد)": ["حالة القطعة في البوابة (يلزم التحقق)", "Parcel status on the portal (verify)"],
+"أكواد مالهاش أرقام منشورة (تقدير بأرقام م 111)": ["أكواد بلا أرقام منشورة (تقدير بأرقام م 111)", "Codes with no published numbers (estimated with M 111)"],
+"حالة نظام البناء": [null, "Building system status"],
+"البوابة مش محددة نظام بناء نهائي للقطعة. الأرقام دي م 111 كحد أدنى، واطلب نظام البناء الرسمي للقطعة قبل أي قرار.": ["لم تحدد البوابة نظام بناء نهائياً للقطعة. الأرقام هنا أرقام م 111 كحد أدنى، ويلزم طلب نظام البناء الرسمي قبل أي قرار.", "The portal has no final building system for this parcel. Numbers use M 111 as a minimum; request the official building system before deciding."],
+"أرقام الكود": [null, "Code numbers"],
+"الكود ده مالوش أرقام منشورة. الحسبة بأرقام م 111 (أرضي + أول، معامل 1.2) كحد أدنى تقديري، والرسمي من خدمة طلب نظام البناء.": ["لا توجد أرقام منشورة لهذا الكود. الحساب بأرقام م 111 (أرضي + أول، معامل 1.2) كحد أدنى تقديري، والرسمي من خدمة طلب نظام البناء.", "This code has no published numbers. Calculated with M 111 (ground + 1, FAR 1.2) as an estimated minimum; get the official numbers from the building-system request service."],
+"كود موجود في البوابة المكانية بدون أرقام منشورة: الأرقام تقدير بأرقام م 111، والاستخدامات مستنتجة من اسم الكود": ["كود موجود في البوابة المكانية بلا أرقام منشورة: الأرقام تقديرية بأرقام م 111، والاستخدامات مستنتجة من اسم الكود", "Code listed on the Riyadh geoportal with no published numbers: numbers estimated from M 111, uses inferred from the code name"],
+"تنبيه: البوابة مش محددة نظام بناء للقطعة دي. الحسبة بأرقام م 111 كحد أدنى لحد ما تطلب النظام الرسمي.": ["تنبيه: لم تحدد البوابة نظام بناء لهذه القطعة. الحساب بأرقام م 111 كحد أدنى حتى طلب النظام الرسمي.", "Warning: the portal has no building system for this parcel. Using M 111 as a minimum until you request the official one."],
+"تنبيه: الكود ده مالوش أرقام منشورة. الحسبة بأرقام م 111 كحد أدنى، والاستخدامات مستنتجة من اسم الكود.": ["تنبيه: لا توجد أرقام منشورة لهذا الكود. الحساب بأرقام م 111 كحد أدنى، والاستخدامات مستنتجة من اسم الكود.", "Warning: this code has no published numbers. Using M 111 as a minimum; uses are inferred from the code name."],
 "اسحب الأسهم الدهبي على جناب الدور بالماوس أو بصباعك علشان ترجّع أي جنب. مساحة الدور بتقص من الخلف. الأرقام والمخطط بيتحسبوا من جديد.": ["اسحب الأسهم الذهبية على جوانب الدور بالفأرة أو باللمس لإرجاع أي جانب. تقليل مساحة الدور يقص من الخلف. تُعاد الأرقام والمخطط تلقائياً.", "Drag the gold arrows on the floor's sides (mouse or touch) to pull any side in. Reducing the area trims from the back. Numbers and plans update."],
 "تراجع أمامي": ["ارتداد أمامي", "Front setback"],
 "تراجع خلفي": ["ارتداد خلفي", "Back setback"],
