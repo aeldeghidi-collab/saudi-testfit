@@ -292,6 +292,9 @@ body.home-on .chips{visibility:hidden}
     <details class="sec" open><summary><span class="n">2</span>المدينة والاستخدام</summary><div>
       <div class="two"><label>الاشتراطات<select id="city"></select></label><label>الاستخدام<select id="use"></select></label></div>
       <label id="zoneRow"><span id="zoneLbl">نطاق القطعة</span><select id="zone"></select></label>
+      <div id="rydBox" hidden><div class="two"><label>رقم المخطط<input id="rPlan" inputmode="numeric"></label><label>رقم القطعة<input id="rParcel"></label></div>
+        <button id="rFind" type="button">هات الكود من رقم المخطط والقطعة</button> <button id="rHere" type="button">هات الكود من الموقع</button>
+        <p class="note" id="rydRes"></p></div>
       <div class="rules" id="ruleTxt"></div>
       <p class="warn" id="warn"></p>
       <button id="editRules" type="button">عدّل الاشتراطات</button>

@@ -2,6 +2,21 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"رقم القطعة مش موجود في المخطط ده (فيه {} قطعة).": ["رقم القطعة غير موجود في هذا المخطط (به {} قطعة).", "This parcel number isn't in that plan ({} parcels)."],
+"مفيش قطع مسجلة قريبة من الموقع ده في بيانات الرياض. اختار الكود يدوي.": ["لا توجد قطع مسجلة قريبة من هذا الموقع في بيانات الرياض. اختر الكود يدوياً.", "No registered parcels near this location in the Riyadh data. Pick the code manually."],
+"حدد موقع القطعة على الخريطة الأول.": ["حدد موقع القطعة على الخريطة أولاً.", "Set the plot location on the map first."],
+" — أقرب قطعة على بعد {} م": [" — أقرب قطعة على بعد {} م", " — nearest parcel {} m away"],
+". القطعة بعيدة عن الموقع، اتأكد إنها قطعتك أو دوّر برقم المخطط والقطعة.": [". القطعة بعيدة عن الموقع، تأكد أنها قطعتك أو ابحث برقم المخطط والقطعة.", ". That parcel is far from the location; check it's yours or search by plan and parcel number."],
+"بدوّر على كود القطعة…": ["جارٍ البحث عن كود القطعة…", "Looking up the parcel code…"],
+"اكتب رقم المخطط ورقم القطعة.": ["أدخل رقم المخطط ورقم القطعة.", "Enter the plan and parcel numbers."],
+"غيّرت الكود يدوي. الكود اللي في البوابة كان مختلف.": ["تم تغيير الكود يدوياً، والكود في البوابة مختلف.", "You changed the code manually; the portal code was different."],
+"رقم المخطط ده مش موجود في بيانات الرياض.": ["رقم المخطط غير موجود في بيانات الرياض.", "That plan number isn't in the Riyadh data."],
+"الكود من بيانات البوابة: {} — قطعة {} مخطط {}{}": ["الكود من بيانات البوابة: {} — قطعة {} مخطط {}{}", "Code from portal data: {} — parcel {} plan {}{}"],
+"بيانات أكواد الرياض ماتحملتش. اختار الكود يدوي.": ["تعذر تحميل بيانات أكواد الرياض. اختر الكود يدوياً.", "Couldn't load the Riyadh code data. Pick the code manually."],
+"رقم المخطط": [null, "Plan no."],
+"رقم القطعة": [null, "Parcel no."],
+"هات الكود من رقم المخطط والقطعة": ["احضر الكود من رقم المخطط والقطعة", "Get code from plan and parcel no."],
+"هات الكود من الموقع": ["احضر الكود من الموقع", "Get code from location"],
 "الكود العمراني لوادي حنيفة (الهيئة الملكية لمدينة الرياض): T4.2 المقطع الحضري، إصدار 1.0، ص 11": [null, "Wadi Hanifa urban code (Royal Commission for Riyadh City): T4.2 urban transect v1.0, p. 11"],
 "الكود العمراني لوادي حنيفة: T4.1 المقطع الحضري، إصدار 1.0، ص 11": [null, "Wadi Hanifa urban code: T4.1 urban transect v1.0, p. 11"],
 "الكود العمراني لوادي حنيفة: T3.1 فلل كبيرة، إصدار 2.2، ص 9": [null, "Wadi Hanifa urban code: T3.1 large villas v2.2, p. 9"],
