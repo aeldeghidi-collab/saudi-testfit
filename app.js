@@ -21,6 +21,14 @@ const SRC = {
   mda1445: {t:T("اشتراطات وضوابط البناء في المدينة المنورة، هيئة تطوير منطقة المدينة المنورة، ربيع الأول 1445هـ (2023)"), u:'https://www.mda.gov.sa', s:'ok'},
   mdaHot: {t:T("مستنتج: اشتراطات الضيافة 1446 بتحيل للنظام المحلي، فطبقنا على الفندق أرقام التجاري في وثيقة المدينة 1445. الوثيقة نفسها بتقول إن مرافق الضيافة ليها اشتراطات منفصلة."), u:'https://www.mda.gov.sa', s:'est'},
   rydGeo: {t:T("البوابة المكانية لأمانة الرياض: نظام البناء للقطعة (مكتوب عليه أولي، والرسمي من خدمة طلب نظام البناء)"), u:'https://maps.alriyadh.gov.sa/geoportal/geomap', s:'ok'},
+  rydT32: {t:T("أمانة الرياض: كود T3.2 المقطع السكني فلل صغيرة، إصدار 2.2"), u:'https://eservices.alriyadh.gov.sa/Documents/BuildingCodes/T3.2%20v2.2.pdf', s:'ok'},
+  rydT42: {t:T("الكود العمراني لوادي حنيفة (الهيئة الملكية لمدينة الرياض): T4.2 المقطع الحضري، إصدار 1.0، ص 11"), u:'https://eservices.alriyadh.gov.sa/Documents/BuildingCodes/T4.2%20v1.0.pdf', s:'ok'},
+  rydT41: {t:T("الكود العمراني لوادي حنيفة: T4.1 المقطع الحضري، إصدار 1.0، ص 11"), u:'https://eservices.alriyadh.gov.sa/Documents/BuildingCodes/T4.1%20v1.0.pdf', s:'ok'},
+  rydT31: {t:T("الكود العمراني لوادي حنيفة: T3.1 فلل كبيرة، إصدار 2.2، ص 9"), u:'https://eservices.alriyadh.gov.sa/Documents/BuildingCodes/T3.1%20v2.2.pdf', s:'ok'},
+  rydT52: {t:T("الكود العمراني لوادي حنيفة: T5.2 المقطع المركزي، إصدار 2.0، ص 9"), u:'https://eservices.alriyadh.gov.sa/Documents/BuildingCodes/T5.2%20v2.0.pdf', s:'ok'},
+  rydNat: {t:T("الكود مالوش جدول منشور: النسب والارتدادات من اشتراطات المباني السكنية الوطنية 2024، والأدوار تقدير"), u:'https://balady.gov.sa/sites/default/files/2024-12/ashtratat%20a\'nsha%20almbany%20alsknyt%20almnshwrt%20%60ly%20mwq%60%20alwzart%20.pdf', s:'est'},
+  rydHot: {t:T("نظام الفنادق المطوّر في الرياض (فنادق 4 نجوم وأكتر على شوارع 60 م وأكتر). اتنقل من قراءة في المتصفح من غير رابط للوثيقة"), s:'chk'},
+  rydComp: {t:T("ضوابط المجمعات السكنية: معامل البناء 1.2 والارتداد خمس عرض الشارع. الأدوار مش منشورة (تقدير)"), s:'est'},
   rydNoPub: {t:T("كود موجود في البوابة المكانية بدون أرقام منشورة: الأرقام تقدير بأرقام م 111، والاستخدامات مستنتجة من اسم الكود"), u:'https://maps.alriyadh.gov.sa/geoportal/geomap', s:'est'},
   rydNews: {t:T("مقال المرسال (أغسطس 2023) بينقل عن أمانة الرياض. مش متأكد من البوابة، راجع نظام البناء الرسمي للقطعة"), u:'https://www.almrsal.com/post/1325496', s:'news'},
   rydTOD: {t:T("الدليل التطبيقي للكود العمراني للمسار الرياضي T5.3-TOD (مؤسسة المسار الرياضي 2022): حول محطات المترو على المسار الرياضي بس"), u:'https://www.sportsboulevard.sa', s:'ok'},
@@ -65,7 +73,7 @@ const MDA_MAIN = [{area:800, front:20, street:0, floors:9, cov:0.50, side:3}, {a
 function RYD_CODE(name, uses, x, sk = 'rydGeo'){
   const z = {name, code:true};
   for (const u of Object.keys(BASE)) {
-    const src = {floors:sk, cov:sk, far:sk, annex:sk, minStreet:sk}; if (x.front) Object.assign(src, {front:sk, side:sk});
+    const src = {floors:sk, cov:sk, far:sk, annex:sk, minStreet:sk}; if (x.front) Object.assign(src, {front:sk, side:sk}); if (x.park) src.park = sk;
     z[u] = uses.includes(u) ? Object.assign({minStreet:0}, clone(x), {src}) : {notAllowed:true, minStreet:0, src:{minStreet:sk}};
   }
   return z;
@@ -82,6 +90,26 @@ function rydUses(n){
   if (/T5|T6|طريق|محور|المحاور|أعصاب|عصب|مسارات|الحضري|المركز/.test(n)) return ['apt','mixed','office','hotel'];
   return ['villa','apt','mixed','office'];
 }
+/* أكواد ليها أرقام (من وثيقة الكود، أو من اشتراطات وطنية/خاصة) — الرقم = BUILDINGUSECODE في البوابة */
+const NAT_APT = {floors:[[0,2]], covG:0.65, cov:0.75, annex:0.70, front:{r:0.2,min:3,min30:6}, side:2, side6:3, rear:2, sideSt:{r:0.2,min:2}, nopub:true, natl:true};
+const RYD_OVR = {
+  258: {grp:0, uses:['villa'], src:'rydT32', x:{floors:[[0,2]], covG:0.70, cov:0.70, annex:0.50, front:{r:0,min:0,min30:0}, side:2, side6:2, rear:2, minPlot:300, minFront:12, park:{unit:2, small:550}},
+        note:T("T3.2: الواجهة من 0 لـ 2 م، والخلفي والجانبي مبسّطين لـ 2 م (الأرضي مسموح على الحد الخلفي وجنب واحد صامت). الدوبلكس: أرض 400 م² و200 م² للوحدة.")},
+  260: {grp:0, uses:['apt'], src:'rydT42', x:{floors:[[0,3]], covG:0.75, cov:0.75, annex:0.10, front:{r:0,min:6,min30:6}, side:2, side6:2, rear:2, minPlot:400, minFront:20, park:{unit:1}},
+        note:T("T4.2: من 3 لـ 12 شقة، الشقة 100 م² على الأقل. التغطية 75% بفناء داخلي و70% بحوش مفتوح. الأمامي العلوي 5 م. موقفين للشقة أكبر من 130 م². القطع 5,000 م² وأكتر محتاجة مراجعة الهيئة الملكية.")},
+  259: {grp:0, uses:['apt'], src:'rydT41', x:{floors:[[0,3]], covG:0.75, cov:0.75, annex:0.10, front:{r:0,min:0,min30:0}, side:2, side6:2, rear:2, minPlot:400, minFront:20},
+        note:T("T4.1: من 3 لـ 12 شقة، الشقة 100 م² على الأقل. التغطية 75% بفناء داخلي و70% بحوش مفتوح. 60% من الواجهة على 0–2 م من الحد، والعلوي من غير شروط. ملاحق 10% للخدمات المشتركة بس.")},
+  257: {grp:0, uses:['villa'], src:'rydT31', x:{floors:[[0,2]], covG:0.60, cov:0.60, annex:0.50, front:{r:0,min:0,min30:0}, side:2, side6:2, rear:2, minPlot:1000, minFront:25},
+        note:T("T3.1: التغطية 60% للأرض لحد 2,500 م² و40% للأكبر (شاملة الملاحق الأرضية). 30% من الواجهة على 0–2 م. الخلفي والجانبي الأيمن 2 م للعلوي، والأيسر على الصامت. لازم فناء داخلي لكل وحدة.")},
+  272: {grp:0, uses:['apt','mixed','office'], src:'rydT52', x:{floors:[[0,2]], covG:0.75, cov:0.75, annex:0.50, front:{r:0,min:6,min30:6}, side:2, side6:2, rear:2},
+        note:T("T5.2: التغطية 75% بفناء داخلي (الأفنية 6% من الأرض على الأقل وضلعها 5 م) و60% من غيره. دورين + 50% ملاحق، أو أرضي + ميزانين + أول + 50% ملاحق. الأمامي 6 م شامل الرصيف.")},
+  6: {grp:2, uses:['villa','apt'], src:'rydNat', x:NAT_APT, note:T("مافيش جدول منشور للكود ده. النسب والارتدادات من الاشتراطات الوطنية 2024، وعدد الأدوار أرضي + أول تقدير لحد ما تطلب نظام البناء.")},
+  4: {grp:2, uses:['villa','apt'], src:'rydNat', x:NAT_APT, note:T("مافيش جدول منشور للكود ده. النسب والارتدادات من الاشتراطات الوطنية 2024، وعدد الأدوار أرضي + أول تقدير لحد ما تطلب نظام البناء.")},
+  234: {grp:2, uses:['villa','apt','mixed','office'], src:'rydNat', x:NAT_APT, note:T("مافيش جدول منشور للكود ده. النسب والارتدادات من الاشتراطات الوطنية 2024، وعدد الأدوار أرضي + أول تقدير لحد ما تطلب نظام البناء.")},
+  78: {grp:0, uses:[], src:'rydGeo', x:{}, note:T("مستودعات: قليلة الخطورة أرض 300 م² وتغطية 55% وأمامي 6 م. متوسطة الخطورة أرض 400 م² وتغطية 50% وأمامي 6 م وجانبي وخلفي 3 م وارتفاع 8 م على الأقل. البرنامج مابيصممش مستودعات.")},
+  85: {grp:0, uses:[], src:'rydGeo', x:{}, note:T("ورش: أمامي 6 م، ومفيش جانبي ولا خلفي، والتغطية حسب نظام المنطقة. البرنامج مابيصممش ورش.")},
+  168: {grp:0, uses:[], src:'rydGeo', x:{}, note:T("استراحات: تغطية الشاليهات 20% + 10% خيام، على شارع تجاري أو مخطط استراحات. البرنامج مابيصممش استراحات.")},
+};
 function rydZones(){
   const z = {};
   for (const [n, id, cnt] of RYD_ALL) {
@@ -89,7 +117,10 @@ function rydZones(){
     const villa = uses.length === 1 && uses[0] === 'villa';
     const x = villa ? {floors:[[0,2]], covG:0.70, cov:0.70, far:1.2, annex:0.50} : {floors:[[0,2]], covG:0.60, cov:0.60, far:1.2, annex:0.50, front:{r:0.2,min:2,min30:6}, side:2, side6:2, rear:2};
     Object.assign(x, st ? {status:n} : {nopub:true});
-    const zz = RYD_CODE(n + (st ? '' : ' (' + cnt.toLocaleString('en') + ')'), uses, x, 'rydNoPub');
+    const o = RYD_OVR[id], lbl = n + (st ? '' : ' (' + cnt.toLocaleString('en') + ')');
+    const zz = o ? RYD_CODE(lbl + (o.tag || ''), o.uses, o.x, o.src) : RYD_CODE(lbl, uses, x, 'rydNoPub');
+    if (o && o.note) for (const u in zz) if (zz[u] && typeof zz[u] === 'object') zz[u].note = o.note;
+    if (o) { z['c' + id] = Object.assign(zz, {grp: o.grp}); continue; }
     zz.grp = st ? 1 : 2; z['c' + id] = zz;
   }
   return z;
@@ -110,6 +141,10 @@ const CITIES = {
     /* القطع على محاور النقل 40 م+ وأعصاب الأنشطة ونطاق 800 م من المحطات مابيظهرلهاش كود في البوابة: نظام معدّل. بنحسبها بأرقام م 111 كحد أدنى */
     special:Object.assign(RYD_CODE(T("نظام خاص (القطعة مالهاش كود في البوابة)"), ['villa','apt','mixed','office'], {floors:[[0,2]], covG:0.60, cov:0.60, far:1.2, annex:0.50, front:{r:0.2,min:2,min30:6}, side:2, side6:2, rear:2, special:true}), {grp:1}),
     gen:{name:T("كود تاني (حدود عامة تقديرية)"), grp:2},
+    hotdev:Object.assign(RYD_CODE(T("نظام الفنادق المطوّر (4 نجوم وأكتر، شارع 60 م وأكتر)"), ['hotel'], {floors:[[0,15]], covG:0.40, cov:0.40, far:3, annex:0, minStreet:60, front:{r:0,min:12,min30:12}, side:12, side6:12, rear:12, sideSt:{r:0,min:12}, park:{room:1},
+      note:T("الفنادق المطوّر: 15 دور جوه عمق 70 م من الشارع، والباقي دورين (مش متمثل في المجسم). موقف لكل غرفة 5 نجوم، ولكل غرفتين 4 نجوم. مايتطبقش في العصب وطريق الملك فهد وشارع العليا.")}, 'rydHot'), {grp:0}),
+    compound:Object.assign(RYD_CODE(T("مجمع سكني مغلق (معامل 1.2)"), ['villa','apt'], {floors:[[0,2]], covG:0.60, cov:0.60, far:1.2, annex:0.50, front:{r:0.2,min:3,min30:6}, side:2, side6:2, rear:2, minPlot:20000, nopub:true,
+      note:T("المجمع المغلق للاستثمار: 20,000 م² على الأقل والشوارع حواليه من كل الجهات. الأدوار والتغطية مش منشورة (تقدير).")}, 'rydComp'), {grp:2}),
     /* T5.3-TOD: لحد 400 م من محطة مترو على المسار الرياضي. الارتدادات فوق الدور التاني متدرجة ومش متمثلة في المجسم */
     tod:{name:T("المسار الرياضي، حوالين محطة مترو (T5.3)"),
       apt:RYD_TOD({park:{unit:0.5}}), mixed:RYD_TOD({park:{unit:0.5, retail:100}}), office:RYD_TOD({park:{office:43, retail:100}}), hotel:RYD_TOD({park:{room:0.5}})}
@@ -624,8 +659,9 @@ function build(o, I){
   const gNoA = gfa - (floors.find(f => f.use === 'anx')||{a:0}).a;
   const checks = [
     ...(r.special ? [{t:T("نظام البناء الخاص"), ok:true, v:T("الأرقام دي أقل حاجة (م 111). القطعة غالباً عليها نظام أعلى، فاطلب نظامها الرسمي من خدمة طلب نظام البناء.")}] : []),
+    ...(r.note ? [{t:T("ملاحظات الكود"), ok:true, v:r.note}] : []),
     ...(r.status ? [{t:T("حالة نظام البناء"), ok:true, v:T("البوابة مش محددة نظام بناء نهائي للقطعة. الأرقام دي م 111 كحد أدنى، واطلب نظام البناء الرسمي للقطعة قبل أي قرار.")}] : []),
-    ...(r.nopub ? [{t:T("أرقام الكود"), ok:true, v:T("الكود ده مالوش أرقام منشورة. الحسبة بأرقام م 111 (أرضي + أول، معامل 1.2) كحد أدنى تقديري، والرسمي من خدمة طلب نظام البناء.")}] : []),
+    ...(r.nopub && !r.note ? [{t:T("أرقام الكود"), ok:true, v:T("الكود ده مالوش أرقام منشورة. الحسبة بأرقام م 111 (أرضي + أول، معامل 1.2) كحد أدنى تقديري، والرسمي من خدمة طلب نظام البناء.")}] : []),
     ...(r.notAllowed ? [{t:T("الاستخدام مسموح في الكود"), ok:false, v:T("لأ")}] : []),
     ...(r.far ? [{pl:1, t:T("معامل البناء"), ok: gNoA <= r.far * I.plot + 1, v: T`${(gNoA / I.plot).toFixed(2)} من ${r.far} (الملحق مش محسوب)`}] : []),
     ...(r.minStreet ? [minEst(r) ? {t:T("عرض الشارع (تقدير)"), ok:true, v: T`مفيش حد أدنى رسمي متاح. ${r.minStreet} م رقم تقديري للمراجعة مع الأمانة`} : {t:T("عرض الشارع يسمح بالاستخدام"), ok: !I.blocked, v: T`أقل عرض ${r.minStreet} م`}] : []),
@@ -728,7 +764,7 @@ function render(){
   const I = info, r = I.r;
   const key = k => (k === 'cov' && I.bonus) ? 'bonus' : k;
   const st = k => SRC[r.src[key(k)] || 'est'].s;
-  const tag = k => r.edited ? '' : `<i class="v ${st(k)}" title="${esc(SRC[r.src[key(k)]||'est'].t)}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[st(k)]}</i>`;
+  const tag = k => r.edited ? '' : `<i class="v ${st(k)}" title="${esc(SRC[r.src[key(k)]||'est'].t)}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟"),chk:T("راجع")}[st(k)]}</i>`;
   $('ruleTxt').innerHTML = [
     [T("أدوار مسموحة"), I.mf + (r.annex ? T(" + ملحق") : '') + (I.bonus ? T(" (بشروط)") : ''), 'floors'], [T("نسبة البناء"), T`${pct(r.covG)} أرضي / ${pct(r.cov)} متكرر`, 'cov'],
     [T("ارتداد أمامي"), I.fs.toFixed(1) + T(" م"), 'front'], [T("جار / خلفي"), T`${I.side} / ${r.rear} م`, 'side'],
@@ -736,8 +772,8 @@ function render(){
     ...(S.use === 'hotel' ? [[T("الغرفة / الجناح"), T`${(STAR[S.star]||STAR[4]).room} / ${(STAR[S.star]||STAR[4]).suite} م²`, 'room'], [T("مواقف لكل غرفة"), String((STAR[S.star]||STAR[4]).park), 'park']] : [])
   ].map(([a,b,k]) => `<div><span>${a} ${k ? tag(k) : ''}</span><b>${b}</b></div>`).join('');
   const used = [...new Set(Object.values(r.src))];
-  $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? T(" <b>انت معدّل الاشتراطات دي يدوي.</b>") : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟")}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
-  $('warn').textContent = r.notAllowed ? T`كود نظام البناء ده مابيسمحش بـ ${r.label}. غيّر الاستخدام أو الكود.` : I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : I.narrowEst ? T`تنبيه: الشارع أقل من ${r.minStreet} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.` : r.status ? T("تنبيه: البوابة مش محددة نظام بناء للقطعة دي. الحسبة بأرقام م 111 كحد أدنى لحد ما تطلب النظام الرسمي.") : r.nopub ? T("تنبيه: الكود ده مالوش أرقام منشورة. الحسبة بأرقام م 111 كحد أدنى، والاستخدامات مستنتجة من اسم الكود.") : '';
+  $('srcs').innerHTML = `<p class="note">${esc(CITIES[S.city].note)}${r.edited ? T(" <b>انت معدّل الاشتراطات دي يدوي.</b>") : ''}</p><ul>${used.map(k => { const x = SRC[k]; return `<li><i class="v ${x.s}">${{ok:'✓',old:T("قديم"),news:T("خبر"),est:T("؟"),chk:T("راجع")}[x.s]}</i> ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t)}</li>`; }).join('')}</ul>`;
+  $('warn').textContent = r.notAllowed ? T`كود نظام البناء ده مابيسمحش بـ ${r.label}. غيّر الاستخدام أو الكود.` + (r.note ? ' ' + r.note : '') : I.blocked ? T`الاستخدام ده محتاج شارع ${r.minStreet} م على الأقل في ${CITIES[S.city].name}.` : I.narrowEst ? T`تنبيه: الشارع أقل من ${r.minStreet} م. الرقم ده تقدير مش شرط رسمي، فراجع الأمانة.` : r.status ? T("تنبيه: البوابة مش محددة نظام بناء للقطعة دي. الحسبة بأرقام م 111 كحد أدنى لحد ما تطلب النظام الرسمي.") : r.natl ? T("تنبيه: الكود ده مالوش جدول منشور. النسب والارتدادات من الاشتراطات الوطنية 2024، والأدوار تقدير.") : r.nopub && r.minPlot >= 20000 ? T("تنبيه: أدوار وتغطية المجمعات مش منشورة، فدي تقدير.") : r.nopub ? T("تنبيه: الكود ده مالوش أرقام منشورة. الحسبة بأرقام م 111 كحد أدنى، والاستخدامات مستنتجة من اسم الكود.") : '';
   $('starRow').hidden = S.use !== 'hotel'; $('mixRow').hidden = S.use === 'hotel' || S.use === 'villa' || S.use === 'office';
   { const tot = (+S.m1 || 0) + (+S.m2 || 0) + (+S.m3 || 0);
     $('mixSum').textContent = tot === 100 ? T("المجموع 100% ✓") : T`المجموع ${tot}% مش 100%. البرنامج هيعاملها كنسب (مثلاً 30/50/20 زي 3/5/2)، بس الأوضح تخليها 100%.`;
@@ -1370,7 +1406,7 @@ function snap3d(o, steep){
   if (!view.clientWidth) { ren.setSize(1500, 950, false); cam.aspect = 1500 / 950; cam.updateProjectionMatrix(); }
   return c;
 }
-const TAGN = {ok:T("رسمي"), old:T("قديم"), news:T("خبر"), est:T("تقدير")};
+const TAGN = {ok:T("رسمي"), old:T("قديم"), news:T("خبر"), est:T("تقدير"), chk:T("رسمي، لازم مراجعة")};
 async function reportPdf(){
   const o = options[sel]; if (!o) return;
   await document.fonts.ready;
