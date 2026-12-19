@@ -2,6 +2,11 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"اسحب الأسهم الدهبي على جناب الدور بالماوس أو بصباعك علشان ترجّع أي جنب. مساحة الدور بتقص من الخلف. الأرقام والمخطط بيتحسبوا من جديد.": ["اسحب الأسهم الذهبية على جوانب الدور بالفأرة أو باللمس لإرجاع أي جانب. تقليل مساحة الدور يقص من الخلف. تُعاد الأرقام والمخطط تلقائياً.", "Drag the gold arrows on the floor's sides (mouse or touch) to pull any side in. Reducing the area trims from the back. Numbers and plans update."],
+"تراجع أمامي": ["ارتداد أمامي", "Front setback"],
+"تراجع خلفي": ["ارتداد خلفي", "Back setback"],
+"تراجع جانبي يمين": ["ارتداد جانبي أيمن", "Right-side setback"],
+"تراجع جانبي شمال": ["ارتداد جانبي أيسر", "Left-side setback"],
 "شكل المبنى": [null, "Building shape"],
 "للأرض اللي مش مستطيلة. كل تغيير بيطلع تصميم جديد.": ["للأرض غير المستطيلة. كل تغيير يُنتج تصميماً جديداً.", "for non-rectangular plots. Every change makes a new design."],
 "عرض الفناء": [null, "Courtyard width"],

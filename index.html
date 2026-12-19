@@ -376,7 +376,8 @@ body.home-on .chips{visibility:hidden}
           <label>ارتفاع الدور<select id="pH"></select></label>
           <label class="check"><input id="pUp" type="checkbox" checked>طبّق على الأدوار اللي فوقه كمان</label>
           <div class="vtb"><button id="pAdd">+ دور</button><button id="pDel">− دور</button><button id="pIso">اعزل الدور</button><button id="pReset">رجّع الأصل</button></div>
-          <p class="hint">مساحة الدور بتقص من الخلف. التراجع بيرجّع الدور من ناحية الشارع. الأرقام والمخطط بيتحسبوا من جديد.</p>
+          <p id="pSides" class="hint"></p>
+          <p class="hint">اسحب الأسهم الدهبي على جناب الدور بالماوس أو بصباعك علشان ترجّع أي جنب. مساحة الدور بتقص من الخلف. الأرقام والمخطط بيتحسبوا من جديد.</p>
         </div>
         <div class="legend glass"><span><i style="background:#e9c896"></i>سكني</span><span><i style="background:#d6127e"></i>تجاري</span><span><i style="background:#5aa9c9"></i>مكاتب</span><span><i style="background:#b9a3d9"></i>فندقي</span><span><i style="background:#f6e7c8"></i>ملحق</span></div>
         <div class="cut glass"><span>الأدوار</span><input id="cut" type="range" min="1" max="10" value="10"><span id="cutLbl"></span></div>
@@ -406,6 +407,7 @@ body.home-on .chips{visibility:hidden}
 <script src="lib/three.min.js"></script>
 <script src="lib/orbit.js"></script>
 <script src="lib/postfx.js"></script>
+<script src="lib/GLTFLoader.js"></script>
 <script src="lib/leaflet/leaflet.js"></script>
 <script src="i18n.js"></script>
 <script src="plan.js"></script>

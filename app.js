@@ -504,6 +504,13 @@ function unitMix(nsa){
 
 // تراجع من الواجهة: بنقص من كل الأجزاء اللي قريبة من الشارع، واللي يفضل أقل من 3 م بيتشال
 function stepFront(rs, d){ const z0 = Math.min(...rs.map(r => r[1])) + d; return rs.map(([x, z, w, dd]) => { const nz = Math.max(z, z0); return [x, nz, w, dd - (nz - z)]; }).filter(r => r[3] >= 3); }
+// قص الدور من أي جنب (أمامي s / خلفي b / يمين l / شمال r) بالمتر من حدود الدور، واللي يفضل أقل من 3 م بيتشال
+function bboxOf(rs){ return [Math.min(...rs.map(r => r[0])), Math.min(...rs.map(r => r[1])), Math.max(...rs.map(r => r[0] + r[2])), Math.max(...rs.map(r => r[1] + r[3]))]; }
+function clipSides(rs, ov){
+  if (!rs.length) return rs;
+  const [x0, z0, x1, z1] = bboxOf(rs), X0 = x0 + (+ov.l || 0), Z0 = z0 + (+ov.s || 0), X1 = x1 - (+ov.r || 0), Z1 = z1 - (+ov.b || 0);
+  return rs.map(([x, z, w, d]) => { const a = Math.max(x, X0), b = Math.max(z, Z0), c = Math.min(x + w, X1), e = Math.min(z + d, Z1); return [a, b, c - a, e - b]; }).filter(r => r[2] >= 3 && r[3] >= 3);
+}
 function geom(o, I){
   const r = I.r, floors = [];
   let elev = 0;
@@ -516,7 +523,7 @@ function geom(o, I){
     const ov = (S.fl || {})[i] || {};
     if (ov.u && USE[ov.u] && ov.u !== 'anx') use = ov.u;
     let rects = i === 0 ? trim(o.ground, I.capG) : trim(o.upper, I.cap);
-    if (+ov.s > 0) rects = stepFront(rects, +ov.s);
+    if (+ov.s > 0 || +ov.b > 0 || +ov.l > 0 || +ov.r > 0) rects = clipSides(rects, ov);
     if (+ov.p > 0 && +ov.p < 100) rects = trim(rects, area(rects) * ov.p / 100);
     const h = +ov.h > 0 ? +ov.h : i === 0 ? I.gH : (use === 'res' ? +S.fh : USE[use].h);
     floors.push({i, use, rects, h, elev, a: area(rects)});
@@ -907,12 +914,15 @@ function init3d(){
     scene.environment = pm.fromScene(sk, 0.02).texture;
   } catch(e) {}
   initFx();
+  if (window.BIM) { BIM.MD.onReady = () => { if (options && options.length) render(); }; BIM.loadModels(); }   // الموديلات الحقيقية (أثاث وعربيات) في الخلفية
   const ro = new ResizeObserver(size); ro.observe(view); size();
   ctl.addEventListener('change', () => dirty = 2);
   (function loop(){ requestAnimationFrame(loop); ctl.update(); if (dirty > 0) { dirty--; frame(); } })();   // بنرسم بس لما حاجة تتغير (الجودة العالية تقيلة)
   let down = null;
-  ren.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
-  ren.domElement.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) pick(e); });
+  ren.domElement.addEventListener('pointerdown', e => { if (dragStart(e)) { down = null; e.stopImmediatePropagation(); return; } down = [e.clientX, e.clientY]; }, true);
+  ren.domElement.addEventListener('pointermove', dragMove);
+  ren.domElement.addEventListener('pointerup', e => { if (drag) { dragEnd(); return; } if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) pick(e); });
+  ren.domElement.addEventListener('pointercancel', dragEnd);
 }
 function size(){ dirty = 3; const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); if (fx) { fx.comp.setPixelRatio(ren.getPixelRatio()); fx.comp.setSize(w, h); } }
 /* post-processing: ظل التلامس بين الكتل (SSAO) + توهج خفيف (bloom) + tone mapping + تنعيم الحواف (SMAA).
@@ -928,14 +938,15 @@ function initFx(){
   if (!THREE.EffectComposer || !THREE.SSAOPass) return;
   try {
     const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight);
-    const rt = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType, samples: 4});
+    const rt = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType, samples: 4, stencilBuffer: true});
     const comp = new THREE.EffectComposer(ren, rt);
     const ao = new THREE.SSAOPass(scene, cam, w, h); ao.kernelRadius = 1.2; ao.minDistance = 0.0004; ao.maxDistance = 0.02; ao.output = THREE.SSAOPass.OUTPUT.Default;
     const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.08, 0.4, 2.5);   // توهج خفيف بس على اللمعان القوي (انعكاس الشمس)
     const tone = new THREE.ShaderPass(TONE);
     const smaa = new THREE.SMAAPass(w * ren.getPixelRatio(), h * ren.getPixelRatio());
-    comp.addPass(ao); comp.addPass(bloom); comp.addPass(tone); comp.addPass(smaa);
-    fx = {comp, ao, bloom, tone};
+    const rp = new THREE.RenderPass(scene, cam); rp.enabled = false;   // بيشتغل بدل الـ SSAO لما القطاع شغال (الـ SSAO مش بيشوف القص)
+    comp.addPass(rp); comp.addPass(ao); comp.addPass(bloom); comp.addPass(tone); comp.addPass(smaa);
+    fx = {comp, ao, bloom, tone, rp};
   } catch(e) { fx = null; }
 }
 function frame(){
@@ -976,6 +987,10 @@ function tree(x, z, s = 1){
 // عربية: شاسيه بحواف + كابينة زجاج عاكس + 4 عجل
 const CAR = {};
 function car(x, z, rotY){
+  // موديل عربية حقيقي (Kenney Car Kit) لو اتحمّل، وإلا الشكل البسيط
+  const MDc = window.BIM && BIM.MD; if (MDc && MDc.ready) { const k = BIM.CARS[Math.floor(Math.abs(x * 13 + z * 7)) % BIM.CARS.length], md = MDc.list['c:' + k];
+    if (md) { const g = new THREE.Group(), sc = 4.4 / Math.max(md.sx, md.sz); for (const pt of md.parts) { const m = new THREE.Mesh(pt.geo, pt.mat); m.castShadow = m.receiveShadow = true; m.userData.keepGeo = true; g.add(m); }
+      g.scale.setScalar(sc); g.position.set(x, 0, z); g.rotation.y = rotY; g.userData.keepGeo = true; grp.add(g); return; } }
   if (!CAR.body) { CAR.body = new THREE.BoxGeometry(1.8, .62, 4.3); CAR.cab = new THREE.BoxGeometry(1.62, .55, 2.25); CAR.wheel = new THREE.CylinderGeometry(.34, .34, .24, 16); CAR.wheel.rotateZ(Math.PI / 2);
     CAR.glass = new THREE.MeshStandardMaterial({color:0x1d2a33, roughness:.05, metalness:.9}); CAR.tyre = new THREE.MeshStandardMaterial({color:0x111111, roughness:.9}); }
   const col = [0xf2f2f2, 0x2b2f33, 0x9aa3aa, 0x8c1c24, 0x1e3f66, 0xd8d0c0][Math.floor(Math.abs(x*13 + z*7)) % 6];
@@ -1003,7 +1018,7 @@ function street(x, z, len, wid, alongX){
 }
 function clear(){
   if (!grp) return;
-  grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.bim || o.material === PROXY || o.isLineSegments) return; const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); if (m.roughnessMap) m.roughnessMap.dispose(); m.dispose(); }); });
+  grp.traverse(o => { if (o.userData.keepGeo) return; if (o.geometry) o.geometry.dispose(); if (o.userData.bim || o.material === PROXY || o.isLineSegments) return; const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); if (m.roughnessMap) m.roughnessMap.dispose(); m.dispose(); }); });
   scene.remove(grp);
 }
 function draw(o, I){
@@ -1094,6 +1109,8 @@ function draw(o, I){
       const l = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color:0xe5c158})); l.position.set(x + w/2, y + SF.h/2, z + d/2); grp.add(l);
       const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:0xe5c158, transparent:true, opacity:.16, depthWrite:false})); m.position.copy(l.position); grp.add(m);
     }
+    HANDLES = [];
+    if (SF && shown.includes(SF) && SF.use !== 'anx' && SF.rects.length) addHandles(SF, SF.elev + EX(SF) + SF.h);
     applySec();
     // الشمس والظل على قد المشروع
     const s = Math.max(W, D) + o.height;
@@ -1143,10 +1160,71 @@ function applySec(){
     if (secDir === 'z') { SECP.normal.set(0, 0, 1); SECP.constant = -(-siteD / 2 + len * sec / 100); }
     else { SECP.normal.set(1, 0, 0); SECP.constant = -(lo + len * sec / 100); } }
   ren.localClippingEnabled = on;
+  if (fx) { fx.ao.enabled = !on; fx.rp.enabled = on; }
   grp.traverse(m => { if (!m.material || m === grp) return; if (!m.userData.b) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { x.clippingPlanes = P; x.clipShadows = true; x.needsUpdate = true; }); });
+  poche(on);
   $('secL').textContent = on ? sec + '%' : T("مقفول");
 }
+/* تلوين مكان القص (poche) زي Revit: stencil بيعدّ الوشوش الأمامية والخلفية لكل جسم مقصوص،
+   والأماكن اللي جوه المادة بتتلوّن بمستوى رمادي غامق على مستوى القطع */
+let capG = null, capP = null;
+const STN = side => new THREE.MeshBasicMaterial({side, colorWrite:false, depthWrite:false, depthTest:false, stencilWrite:true, stencilFunc:THREE.AlwaysStencilFunc,
+  stencilFail: side === THREE.BackSide ? THREE.IncrementWrapStencilOp : THREE.DecrementWrapStencilOp, stencilZFail: side === THREE.BackSide ? THREE.IncrementWrapStencilOp : THREE.DecrementWrapStencilOp, stencilZPass: side === THREE.BackSide ? THREE.IncrementWrapStencilOp : THREE.DecrementWrapStencilOp, clippingPlanes:[SECP]});
+const STB = STN(THREE.BackSide), STF = STN(THREE.FrontSide);
+const CAPM = new THREE.MeshStandardMaterial({color:0x3b4146, roughness:.9, side:THREE.DoubleSide, stencilWrite:true, stencilRef:0, stencilFunc:THREE.NotEqualStencilFunc, stencilFail:THREE.ReplaceStencilOp, stencilZFail:THREE.ReplaceStencilOp, stencilZPass:THREE.ReplaceStencilOp});
+function poche(on){
+  if (capG) { grp && grp.remove(capG); capG = null; } if (capP) { scene.remove(capP); capP = null; }
+  if (!on || !grp) return;
+  capG = new THREE.Group();
+  grp.children.forEach(m => { if (!m.isMesh || m.isInstancedMesh || !m.userData.b || !m.userData.bim) return; const M = m.material; if (M.transparent) return;
+    for (const mt of [STB, STF]) { const c = new THREE.Mesh(m.geometry, mt); c.renderOrder = 1; c.userData.keepGeo = true; capG.add(c); } });
+  grp.add(capG);
+  capP = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), CAPM); capP.renderOrder = 2;
+  const n = SECP.normal, q = new THREE.Vector3().copy(n).multiplyScalar(-SECP.constant);
+  capP.position.copy(q); capP.lookAt(q.clone().sub(n));   // الوش ناحية الجزء المقصوص (ناحية الكاميرا)
+  capP.onAfterRender = r => r.clearStencil();
+  scene.add(capP);
+}
 const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+/* ============ سحب حدود الدور بالماوس: 4 أسهم دهبي على جناب الدور المختار ============ */
+let HANDLES = [], drag = null;
+const HMAT = new THREE.MeshBasicMaterial({color: 0xe5c158, depthTest: false, transparent: true, opacity: .95}), HMAT2 = new THREE.MeshBasicMaterial({color: 0xd2493a, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide});
+const SIDES = {s: {ax: 'z', sg: 1, n: "تراجع أمامي"}, b: {ax: 'z', sg: -1, n: "تراجع خلفي"}, l: {ax: 'x', sg: 1, n: "تراجع جانبي يمين"}, r: {ax: 'x', sg: -1, n: "تراجع جانبي شمال"}};
+function addHandles(F, y){
+  const [x0, z0, x1, z1] = bboxOf(F.rects), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sz = Math.max(1.6, Math.min(4, Math.max(x1 - x0, z1 - z0) / 22)), off = sz * 1.6;
+  const at = {s: [cx, z0 - off], b: [cx, z1 + off], l: [x0 - off, cz], r: [x1 + off, cz]};
+  for (const k in SIDES) {
+    const g = new THREE.ConeGeometry(sz * .75, sz * 1.8, 20); g.rotateX(Math.PI / 2);   // السهم بيشاور لجوه الدور
+    const m = new THREE.Mesh(g, HMAT); m.renderOrder = 10; m.position.set(at[k][0], y + .4, at[k][1]);
+    const sd = SIDES[k]; m.lookAt(m.position.x + (sd.ax === 'x' ? sd.sg : 0), m.position.y, m.position.z + (sd.ax === 'z' ? sd.sg : 0));
+    m.userData = {hd: k, box: [x0, z0, x1, z1], y, F}; grp.add(m); HANDLES.push(m);
+  }
+}
+function rayAt(e){ const r = ren.domElement.getBoundingClientRect(); mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mv, cam); }
+function dragStart(e){
+  if (!HANDLES.length) return false;
+  rayAt(e); const h = ray.intersectObjects(HANDLES, false)[0]; if (!h) return false;
+  const u = h.object.userData, pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), -u.y), p0 = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(pl, p0)) return false;
+  const [x0, z0, x1, z1] = u.box, sd = SIDES[u.hd], ext = sd.ax === 'x' ? x1 - x0 : z1 - z0;
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(sd.ax === 'x' ? z1 - z0 + 2 : x1 - x0 + 2, u.F.h + 2), HMAT2);
+  if (sd.ax === 'x') wall.rotation.y = Math.PI / 2;
+  wall.position.set(sd.ax === 'x' ? (sd.sg > 0 ? x0 : x1) : (x0 + x1) / 2, u.y - u.F.h / 2, sd.ax === 'z' ? (sd.sg > 0 ? z0 : z1) : (z0 + z1) / 2); grp.add(wall);
+  drag = {k: u.hd, sd, pl, p0, m: h.object, m0: h.object.position.clone(), w0: wall.position.clone(), wall, ext, v: 0, base: +flv(u.F.i)[u.hd] || 0};
+  ctl.enabled = false; ren.domElement.setPointerCapture(e.pointerId); return true;
+}
+function dragMove(e){
+  if (!drag) return; rayAt(e); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(drag.pl, p)) return;
+  const ax = drag.sd.ax, d = Math.round((p[ax] - drag.p0[ax]) * drag.sd.sg * 2) / 2;
+  const v = Math.max(-drag.base, Math.min(drag.ext - 3, d)); drag.v = v;
+  drag.m.position[ax] = drag.m0[ax] + v * drag.sd.sg; drag.wall.position[ax] = drag.w0[ax] + v * drag.sd.sg;
+  const tip = $('tip'); tip.hidden = false; tip.textContent = T(drag.sd.n) + ': ' + (drag.base + v).toFixed(1) + T(" م"); dirty = 2;
+}
+function dragEnd(){
+  if (!drag) return; const d = drag; drag = null; ctl.enabled = true; grp.remove(d.wall);
+  const nv = Math.round((d.base + d.v) * 2) / 2; if (Math.abs(d.v) < .25) { dirty = 2; return; }
+  setFl(d.k, nv > 0 ? nv : null);
+}
 function pick(e){
   const r = ren.domElement.getBoundingClientRect();
   mv.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -1175,6 +1253,8 @@ function props(){
   $('pSet').value = v.s || 0; $('pSetL').textContent = (+v.s || 0).toFixed(1) + T(" م");
   const hs = [0, 3.0, 3.2, 3.3, 3.5, 3.8, 4.0, 4.5, 5.0, 5.5, 6.0];
   $('pH').innerHTML = hs.map(x => `<option value="${x}">${x ? x.toFixed(1) + T(" م") : T("تلقائي")}</option>`).join(''); $('pH').value = String(+v.h || 0);
+  const sd = ['s','b','l','r'].filter(k => +v[k] > 0).map(k => T(SIDES[k].n) + ' ' + (+v[k]).toFixed(1) + T(" م"));
+  $('pSides').textContent = sd.length ? sd.join(' • ') : '';
   $('pIso').textContent = isoF === selF ? T("رجّع كل الأدوار") : T("اعزل الدور");
   for (const k of ['pArea','pSet','pH','pUse']) $(k).disabled = anx;
   $('pDel').disabled = nF <= 1; $('pAdd').disabled = nF >= mfNow;

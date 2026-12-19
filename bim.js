@@ -78,8 +78,33 @@ function mat(key, style){
   return MAT[k] = (D[key] || (() => S({color:0xff00ff})))();
 }
 
+/* ---------- موديلات حقيقية (Kenney Furniture Kit + Car Kit، رخصة CC0) ----------
+   بتتحمّل مرة واحدة أول ما نحتاجها، وبتترسم بـ InstancedMesh (نسخة واحدة على الـ GPU لكل قطعة مهما اتكررت).
+   لحد ما تخلص تحميل، الفرش بيترسم صناديق بسيطة. */
+const FURN = ['bedDouble','bedSingle','cabinetBed','bookcaseClosedWide','bookcaseOpen','loungeSofa','loungeChair','tableCoffee','cabinetTelevision','televisionModern','rugRectangle','pottedPlant','plantSmall1','lampRoundFloor','table','chairCushion','kitchenCabinet','kitchenSink','kitchenStove','kitchenFridge','kitchenBar','toilet','bathroomSink','bathtub','shower','washer','dryer','desk','chairDesk','coatRackStanding','sideTable'];
+const CARS = ['sedan','suv','taxi','hatchback-sports','van','suv-luxury','sedan-sports'];
+const MD = {ready:false, loading:false, list:{}, kit:1, onReady:null};
+function prep(root){
+  root.updateMatrixWorld(true);
+  const parts = [], box = new THREE.Box3();
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); box.union(g.boundingBox); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.envMapIntensity = .7; }); parts.push({geo:g, mat:o.material}); });
+  const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  for (const p of parts) p.geo.translate(-c.x, -box.min.y, -c.z);
+  return {parts, sx:sz.x, sy:sz.y, sz:sz.z};
+}
+function loadModels(){
+  if (MD.loading || !THREE.GLTFLoader) return; MD.loading = true;
+  const L = new THREE.GLTFLoader(), all = FURN.map(f => ['f:' + f, 'models/furn/' + f + '.glb']).concat(CARS.map(c => ['c:' + c, 'models/cars/car-' + c + '.glb']));
+  let n = 0; const done = () => { if (++n < all.length) return;
+    const b = MD.list['f:bedDouble']; MD.kit = b ? 2.1 / Math.max(b.sx, b.sz) : 1;   // مقياس الطقم كله: السرير المزدوج = 2.1 م طول
+    MD.ready = true; if (MD.onReady) MD.onReady(); };
+  for (const [k, u] of all) L.load(u, g => { MD.list[k] = prep(g.scene); done(); }, undefined, () => done());
+}
+const modelSize = name => { const m = MD.list['f:' + name]; return m ? [m.sx * MD.kit, m.sy * MD.kit, m.sz * MD.kit] : null; };
+
 // مجمّع صناديق: كل خامة ليها buffer واحد
-function Acc(){ this.m = new Map(); }
+function Acc(){ this.m = new Map(); this.inst = new Map(); }
+Acc.prototype.put = function(key, x, y, z, rot, k){ const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(k, k, k)); if (!this.inst.has(key)) this.inst.set(key, []); this.inst.get(key).push(M); };
 Acc.prototype.box = function(key, x0, y0, z0, x1, y1, z1){
   if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; if (z1 < z0) [z0, z1] = [z1, z0];
   if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3 || z1 - z0 < 1e-3) return;
@@ -110,6 +135,8 @@ Acc.prototype.meshes = function(style, edges){
     const M = mat(key, style), m = new THREE.Mesh(g, M); m.castShadow = !M.transparent; m.receiveShadow = true; m.userData.bim = key; out.push(m);
     if (edges && !M.transparent && !/^f|rug|plant/.test(key)) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), EDGE); out.push(e); }
   }
+  for (const [key, Ms] of this.inst) { const md = MD.list[key]; if (!md) continue;
+    for (const pt of md.parts) { const im = new THREE.InstancedMesh(pt.geo, style === 'white' ? mat('int', 'white') : pt.mat, Ms.length); Ms.forEach((M, i) => im.setMatrixAt(i, M)); im.castShadow = im.receiveShadow = true; im.userData.bim = 'inst'; im.userData.keepGeo = true; out.push(im); } }
   return out;
 };
 const EDGE = new THREE.LineBasicMaterial({color:0x22292e, transparent:true, opacity:.55});
@@ -224,6 +251,68 @@ function stairs(acc, sp, yF, h){
 }
 /* الفرش: كل غرفة حسب اسمها. الأبعاد بالمتر (سرير مزدوج 1.6×2، كنبة 2.2×0.9، ترابيزة سفرة 1.6×0.9 ...) */
 function furnish(acc, p, q, y){
+  if (!MD.ready) { loadModels(); return furnishBox(acc, p, q, y); }
+  const [x, z, w, d] = q.rect, l = q.label || '', hor = w >= d, L = Math.max(w, d), S = Math.min(w, d);
+  if (S < 1.4) return;
+  // u على الضلع الطويل وv على القصير. face = اتجاه وش القطعة (v+ يعني بتبص لجوه من حيطة v=0)
+  const W = (u, v) => hor ? [x + u, z + v] : [x + v, z + u];
+  const DIR = {'v+': hor ? [0, 1] : [1, 0], 'v-': hor ? [0, -1] : [-1, 0], 'u+': hor ? [1, 0] : [0, 1], 'u-': hor ? [-1, 0] : [0, -1]};
+  // بتحط الموديل وضهره على الحيطة: along = مكانه على الحيطة، wall = 'v0' / 'vS' / 'u0' / 'uL'
+  const fit = (name, wall, along, off = .05, yy = 0) => { const sz = modelSize(name); if (!sz) return null; const [mw, mh, md] = sz;
+    const face = {v0:'v+', vS:'v-', u0:'u+', uL:'u-'}[wall], dep = md / 2 + off, pos = {v0:[along, dep], vS:[along, S - dep], u0:[dep, along], uL:[L - dep, along]}[wall];
+    const [wx, wz] = W(pos[0], pos[1]), dr = DIR[face]; acc.put('f:' + name, wx, y + yy, wz, Math.atan2(dr[0], dr[1]), MD.kit); return sz; };
+  const at = (name, u, v, face, yy = 0) => { if (!modelSize(name)) return; const [wx, wz] = W(u, v), dr = DIR[face]; acc.put('f:' + name, wx, y + yy, wz, Math.atan2(dr[0], dr[1]), MD.kit); };
+  const fits = (name, room) => { const s2 = modelSize(name); return s2 && s2[0] <= room; };
+  if (RX.bath.test(l)) {
+    const t = modelSize('toilet') || [.5, .8, .7]; fit('toilet', 'v0', .1 + t[0] / 2);
+    if (L > 1.7) fit('bathroomSink', 'v0', .25 + t[0] + .35);
+    if (L > 2.6 && S >= 1.6) fit('bathtub', 'uL', S / 2); else if (L > 2.1) fit('shower', 'uL', S / 2);
+    return;
+  }
+  if (RX.kit.test(l)) {
+    const cw = (modelSize('kitchenCabinet') || [.6])[0], n = Math.max(1, Math.floor((L - .8) / cw));
+    for (let i = 0; i < n; i++) fit(i === 1 ? 'kitchenSink' : i === 3 ? 'kitchenStove' : 'kitchenCabinet', 'v0', .05 + (i + .5) * cw);
+    if (L - .05 - n * cw > .7) fit('kitchenFridge', 'v0', L - .45);
+    if (S > 2.8 && L > 3.2) fit('kitchenBar', 'vS', L / 2, .6);
+    return;
+  }
+  if (RX.bed.test(l) && !RX.liv.test(l)) {
+    const dbl = w * d >= 11.5 && S >= 2.6, bed = dbl ? 'bedDouble' : 'bedSingle', bs = modelSize(bed) || [1.6, .6, 2.1];
+    if (bs[2] + .3 > S && bs[2] + .3 <= L) { fit(bed, 'u0', S / 2); return; }   // الأوضة ضيقة: السرير على الحيطة القصيرة
+    fit(bed, 'v0', L / 2);
+    const ns = modelSize('cabinetBed') || [.5, .5, .4];
+    if (L / 2 - bs[0] / 2 > ns[0] + .1) fit('cabinetBed', 'v0', L / 2 - bs[0] / 2 - ns[0] / 2 - .05);
+    if (L / 2 - bs[0] / 2 > ns[0] + .1) fit('cabinetBed', 'v0', L / 2 + bs[0] / 2 + ns[0] / 2 + .05);
+    if (S - bs[2] > 1.4) { const ww = modelSize('bookcaseClosedWide'); if (ww && ww[0] < L - .4) fit('bookcaseClosedWide', 'vS', ww[0] / 2 + .2); }
+    return;
+  }
+  if (RX.liv.test(l) || /lobby|recep/.test(p.type)) {
+    const so = modelSize('loungeSofa') || [2, .8, .9];
+    if (S > 2.4) { at('rugRectangle', L / 2, Math.min(S / 2, so[2] + 1), 'v+'); fit('loungeSofa', 'v0', L / 2); at('tableCoffee', L / 2, so[2] + .65, 'v+'); }
+    if (S > 3.2) { fit('cabinetTelevision', 'vS', L / 2); const tv = modelSize('cabinetTelevision'); fit('televisionModern', 'vS', L / 2, .12, tv ? tv[1] : .5); }
+    if (L / 2 - so[0] / 2 > 1) fit('loungeChair', 'u0', Math.min(S - .6, so[2] + .6));
+    fit('pottedPlant', 'uL', .4);
+    if (S > 3) fit('lampRoundFloor', 'uL', S - .4);
+    if (p.type === 'recep' || p.type === 'lobby') fit('kitchenBar', 'uL', S / 2, .8);
+    return;
+  }
+  if (RX.din.test(l) || p.type === 'rest') {
+    const tabs = p.type === 'rest' ? Math.max(1, Math.floor(L / 3)) : 1, ts = modelSize('table') || [1.6, .75, .9];
+    for (let k = 0; k < tabs; k++) { const c = (k + .5) * L / tabs, vc = S / 2; at('table', c, vc, 'u+');
+      for (const du of [-.45, .45]) { at('chairCushion', c + du, vc - ts[0] / 2 - .25, 'v+'); at('chairCushion', c + du, vc + ts[0] / 2 + .25, 'v-'); } }
+    return;
+  }
+  if (p.type === 'office') {
+    const ds = modelSize('desk') || [1.4, .75, .7];
+    for (let u = .4 + ds[0] / 2; u + ds[0] / 2 < L - .3; u += ds[0] + .6) for (let v = .5 + ds[2] / 2; v + ds[2] / 2 < S - 1; v += ds[2] + 1.4) { at('desk', u, v, 'v-'); at('chairDesk', u, v + ds[2] / 2 + .4, 'v-'); }
+    return;
+  }
+  if (p.type === 'shop') { const bw = (modelSize('bookcaseOpen') || [1])[0]; for (let u = bw / 2 + .1; u + bw / 2 < L - .1; u += bw + .02) fit('bookcaseOpen', 'vS', u); fit('kitchenBar', 'v0', L - 1.2, 1); return; }
+  if (RX.laun.test(l)) { fit('washer', 'v0', .4); if (L > 1.4) fit('dryer', 'v0', 1.05); return; }
+  if (RX.hall.test(l) && /مدخل|entry/i.test(l)) { fit('coatRackStanding', 'u0', .4); return; }
+  if (RX.store.test(l) || p.type === 'store') { const bw = (modelSize('bookcaseOpen') || [1])[0]; for (let u = bw / 2 + .05; u + bw / 2 < L; u += bw + .02) fit('bookcaseOpen', 'v0', u); return; }
+}
+function furnishBox(acc, p, q, y){
   const [x, z, w, d] = q.rect, l = q.label || '', B = (k, a, b, c, e, f, g) => acc.box(k, a, b, c, e, f, g);
   const L = Math.max(w, d), S = Math.min(w, d), hor = w >= d;
   // إحداثيات محلية: u على الضلع الطويل، v على القصير
@@ -283,5 +372,5 @@ function furnish(acc, p, q, y){
   if (RX.store.test(l) || p.type === 'store') { bx('shelf', .05, .05, L - .05, .45, 0, 2.0); return; }
 }
 
-window.BIM = {Acc, floor, mat, SL};
+window.BIM = {Acc, floor, mat, SL, MD, loadModels, CARS};
 })();
