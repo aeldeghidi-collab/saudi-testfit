@@ -268,7 +268,9 @@ function infoNow(){
 
 /* تقسيم الأرض لأكتر من مبنى: كل مبنى بياخد جزء من المساحة القابلة للبناء، وبينهم مسافة فاصلة.
    نسبة البناء ومعامل البناء بيتوزعوا بالتساوي، فالمجموع بيفضل في حدود الاشتراطات على الأرض كلها. */
-const gapOf = I => +S.gap > 0 ? +S.gap : Math.max(2 * I.side, 6);
+// الفاصل = ارتداد الجار لكل مبنى من الناحيتين (2 × الجار). المستخدم يقدر يكبّره بس، مش يقلّله عن كده
+const gapMin = side => 2 * side;
+const gapOf = I => Math.max(gapMin(I.side), +S.gap > 0 ? +S.gap : 0);
 // كل مبنى ممكن يبقى ليه استخدام مختلف: بنحسب اشتراطات كل استخدام لوحده، وحدود الأرض (الارتدادات) بتاخد الأشد
 function withUse(k, fn){
   const save = {use: S.use, floors: S.floors}, bu = (S.bu || [])[k], bf = +(S.bf || [])[k];
@@ -284,13 +286,16 @@ function shares(nb){
   const eq = free / nb, w = v.map(x => x > 0 ? x : eq), last = Math.max(free * 0.05, free - w.reduce((a, b) => a + b, 0)), all = w.concat(last), t = all.reduce((a, b) => a + b, 0);
   return all.map(x => x / t);
 }
+// المبنى بيميل ناحية جاره: الأول يمين (+1)، الأخير شمال (−1)، اللي في النص مالوش ميل. كده الجناح الواحد بيبقى على الفاصل
+// والمساحة المفتوحة بتروح للأطراف، فالمسافة الظاهرة بين المباني = الفاصل المطلوب بس
+const pullOf = (k, nb) => nb < 2 ? 0 : k === 0 ? 1 : k === nb - 1 ? -1 : 0;
 function multiGen(nb){
   const I = withUse(-1, infoNow), Is = Array.from({length: nb}, (_, k) => withUse(k, infoNow)), sh = shares(nb);
   const W = +S.W, D = +S.D, x0 = Math.max(...Is.map(J => J.x0)), z0 = Math.max(...Is.map(J => J.z0));
   const x1 = W - Math.max(...Is.map(J => W - J.x0 - J.bw)), z1 = D - Math.max(...Is.map(J => D - J.z0 - J.bd));
   const side = Math.max(...Is.map(J => J.side));
   Object.assign(I, {nb, x0, z0, bw: x1 - x0, bd: z1 - z0, side, uses: Is.map((J, k) => bUse(k)), shares: sh});
-  const gap = +S.gap > 0 ? +S.gap : Math.max(2 * side, 6); I.gap = gap;
+  const gap = gapOf({side}); I.gap = gap; I.gapLow = +S.gap > 0 && +S.gap < gapMin(side) - 1e-6;
   const bad = Is.map((J, k) => J.r.notAllowed ? k : -1).filter(k => k >= 0);
   if (bad.length) { I.useFail = bad.map(k => T`المبنى ${k + 1}: ${BASE[bUse(k)].label}`).join('، '); return {info: I, opts: []}; }
   const alongX = S.splitDir !== 'z';
@@ -300,7 +305,7 @@ function multiGen(nb){
   if (free < 6 * nb) { I.splitFail = true; return {info: I, opts: []}; }
   if (sh.some(f => f * free < 6)) { I.splitFail = I.shareFail = true; return {info: I, opts: []}; }
   let off = 0;
-  const subs = Is.map((J, k) => { const part = free * sh[k], o = Object.assign({}, J, alongX ? {x0: x0 + off, bw: part, z0, bd: I.bd} : {z0: z0 + off, bd: part, x0, bw: I.bw}, {capG: J.capG * sh[k], cap: J.cap * sh[k], capStd: J.capStd * sh[k], budget: J.budget * sh[k]}); off += part + gap; return o; });
+  const subs = Is.map((J, k) => { const part = free * sh[k], o = Object.assign({}, J, alongX ? {x0: x0 + off, bw: part, z0, bd: I.bd} : {z0: z0 + off, bd: part, x0, bw: I.bw}, {capG: J.capG * sh[k], cap: J.cap * sh[k], capStd: J.capStd * sh[k], budget: J.budget * sh[k], pull: alongX ? pullOf(k, nb) : 0}); off += part + gap; return o; });
   const SH = subs.map((J, k) => withUse(k, () => ({G: shapes(J, J.capG), U: shapes(J, J.cap)})));
   const out = [];
   for (const name in SH[0].U) {
@@ -330,7 +335,7 @@ function multiPoly(I, Is, sh, gap, alongX){
   const sp = polySplit(I, sh, gap, alongX);
   if (!sp || sp.areas.some(a => a < 80)) { I.splitFail = true; I.shareFail = !!sp && sp.areas.filter(a => a >= 80).length > 0; return {info: I, opts: []}; }
   I.split = sp;
-  const subs = Is.map((J, k) => Object.assign({}, J, {sb, win: sp.wins[k], poly: I.poly, capG: J.capG * sh[k], cap: J.cap * sh[k], capStd: J.capStd * sh[k], budget: J.budget * sh[k]}));
+  const subs = Is.map((J, k) => Object.assign({}, J, {sb, win: sp.wins[k], pull: alongX ? pullOf(k, Is.length) : 0, poly: I.poly, capG: J.capG * sh[k], cap: J.cap * sh[k], capStd: J.capStd * sh[k], budget: J.budget * sh[k]}));
   const SH = subs.map((J, k) => withUse(k, () => polyShapes(J))), out = [];
   for (const o0 of SH[0]) {
     const os = SH.map(L => L.find(x => x.name === o0.name)); if (os.some(x => !x)) continue;
@@ -359,7 +364,7 @@ function mergeB(bs, I, name, desc, Is){
     {t: T("الاستخدامات مسموحة في كود الأرض"), ok: true, v: [...new Set(I.uses.map(u => BASE[u].label))].join('، ')},
     ...(far ? [{t: T("معامل البناء (الأرض كلها)"), ok: gNoA <= far * I.plot + 1, v: T`${(gNoA / I.plot).toFixed(2)} من ${f2(far)} (الملحق مش محسوب)`}] : []),
     {t: T("نسبة بناء الأرضي (الأرض كلها)"), ok: foot <= covG * I.plot + 0.5, v: T`${pct(foot / I.plot)} من ${pct(covG)}`},
-    {t: T("المسافة بين المباني (تقدير)"), ok: I.gap >= 2 * I.side - 0.01, v: T`${f2(I.gap)} م. الاشتراطات المتاحة مابتحددش رقم، فاعتبرنا كل مبنى ليه ارتداد جار ${f2(I.side)} م من الناحيتين (مجموع ${f2(2 * I.side)} م، وأقل حاجة 6 م)`},
+    {t: T("المسافة بين المباني"), ok: I.gap >= 2 * I.side - 0.01, v: T`${f2(I.gap)} م. الحد الأدنى = ارتداد الجار ${f2(I.side)} م لكل مبنى من الناحيتين = ${f2(2 * I.side)} م`},
     ...[].concat(...bs.map((b, k) => b.checks.filter(c => !c.pl).map(c => Object.assign({}, c, {t: T`مبنى ${k + 1} (${BASE[I.uses[k]].label}): ` + c.t})))),
     {t: T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
   ];
@@ -494,7 +499,7 @@ function ringShape(I, dep, court, cap, inner = 0){
           // الفناء عريض: أجنحة جوه بتربط الأمامي بالخلفي وبتقسم الفناء لأفنية (كل فناء ≥ court)، والمبنى يفضل واحد متصل
           const k = Math.min(inner, Math.floor((M[1] - M[0] - 2 * d - court) / (d + court)));
           if (k > 0 && !hz) { const gap = (M[1] - M[0] - (k + 2) * d) / (k + 1); for (let j = 1; j <= k; j++) out.push([M[0] + j * (d + gap), a, d, h]); } }
-        else out.push([M[0], a, Math.min(M[1] - M[0], d), h]); }
+        else { const w = Math.min(M[1] - M[0], d); out.push([I.pull > 0 ? M[1] - w : M[0], a, w, h]); } }
       // أجنحة داخلية موازية للشارع: بتربط الجناحين الجانبيين، وبينها أفنية بالعرض المطلوب
       if (hz && inner > 0) { let k = 0;
         for (let z = z1 + court; z + d <= zb - court + .01 && k < inner; z += d + court) {
@@ -542,7 +547,7 @@ function shapes(I, cap){
       if (L >= 6) add(T("شكل U"), T("واجهة كاملة وجناحين لورا، والفناء مفتوح على الخلف."), [[x0,z0,bw,wd],[x0,z0+wd,wd,L],[x0+bw-wd,z0+wd,wd,L]]); } }
   { const wd = Math.min(wing, bw/2.2);
     if (bw >= wd + 6) { const L = Math.min(bd - wd, (cap - bw*wd) / wd);
-      if (L >= 6) add(T("شكل L"), T("واجهة على الشارع وجناح جانبي، ومساحة مفتوحة كبيرة."), [[x0,z0,bw,wd],[x0,z0+wd,wd,L]]); } }
+      if (L >= 6) add(T("شكل L"), T("واجهة على الشارع وجناح جانبي، ومساحة مفتوحة كبيرة."), [[x0,z0,bw,wd],[I.pull > 0 ? x0+bw-wd : x0,z0+wd,wd,L]]); } }
   { const gap = Math.max(6, Math.min(10, bd*0.2)); let d = Math.min(wing + 2, (bd-gap)/2);
     if (d >= 8) { d = Math.min(d, cap/(2*bw));
       if (d >= 6) add(T("بلوكين"), T("مبنيين على الواجهة والخلف بينهم ممر مفتوح."), [[x0,z0,bw,d],[x0,z0+bd-d,bw,d]]); } }
@@ -687,7 +692,7 @@ function build(o, I){
                  {t:T("أقل عدد أدوار (T5.3)"), ok: I.nF >= 4, v: T`${I.nF} من 4 على الأقل`}] : []),
     ...(r.minPlot ? [{t:T("أقل مساحة أرض"), ok: I.plot >= r.minPlot, v: T`${n0(I.plot)} من ${r.minPlot} م²`}] : []),
     ...(r.minFront ? [{t:T("أقل واجهة"), ok: frontLen() >= r.minFront - 0.01, v: T`${f2(frontLen())} من ${r.minFront} م`}] : []),
-    ...(parts.length > 1 ? [{pl:1, t:T("المسافة بين المباني (تقدير)"), ok: I.gap >= 2 * I.side - 0.01, v: T`${f2(I.gap)} م. الاشتراطات المتاحة مابتحددش رقم، فاعتبرنا كل مبنى ليه ارتداد جار ${f2(I.side)} م من الناحيتين (مجموع ${f2(2 * I.side)} م، وأقل حاجة 6 م)`}] : []),
+    ...(parts.length > 1 ? [{pl:1, t:T("المسافة بين المباني"), ok: I.gap >= 2 * I.side - 0.01, v: T`${f2(I.gap)} م. الحد الأدنى = ارتداد الجار ${f2(I.side)} م لكل مبنى من الناحيتين = ${f2(2 * I.side)} م`}] : []),
     {pl:1, t:T("المواقف"), ok: nB <= 4, v: nB > 4 ? T`محتاج ${nB} بدروم` : T`${need} مطلوب`}
   ];
   return Object.assign({}, o, {floors, foot, gfa, by, nsa, units, rooms, cnt, mix, lifts, core, cores, nb: parts.length, shops, need, surf, perB, nB, bArea, cost, landC, rev, profit, height: elev, far: gfa/I.plot, typMax, checks, ok: checks.every(c => c.ok)});
@@ -851,7 +856,8 @@ function render(){
   $('maps').textContent = `${S.lat}, ${S.lng}`;
 
   $('splitRow').hidden = $('gapRow').hidden = +S.nb <= 1; $('shapeCtl').hidden = !irreg();
-  if (+S.nb > 1) $('gapHint').textContent = T`تلقائي = ${f2(gapOf(I))} م (ارتداد الجار ${f2(I.side)} م لكل مبنى من الناحيتين، وأقل حاجة 6 م). الرقم تقديري لأن الاشتراطات المتاحة مابتحددوش.`;
+  if (+S.nb > 1) $('gapHint').textContent = T`الحد الأدنى ${f2(2 * I.side)} م = ارتداد الجار ${f2(I.side)} م لكل مبنى من الناحيتين. سيبها فاضية للحد الأدنى، أو اكتب رقم أكبر.` + (I.gapLow ? T` الرقم اللي كتبته أقل من الحد الأدنى، فاستخدمنا ${f2(I.gap)} م.` : '');
+  if (+S.nb > 1) { $('gap').placeholder = T`تلقائي ${f2(2 * I.side)}`; $('gap').min = f2(2 * I.side); }
   if (!opts.length && I.useFail) { $('opts').innerHTML = `<p class="empty">${T`الاستخدام ده مش مسموح في كود الأرض: ${I.useFail}. غيّر استخدام المبنى.`}</p>`; $('res').innerHTML=''; draw(null, I); return; }
   if (!opts.length && I.splitFail) { $('opts').innerHTML = `<p class="empty">${I.shareFail ? T("نصيب أحد المباني صغير قوي بعد الفواصل. قلّل نصيب المباني التانية علشان آخر مبنى ياخد مساحة كفاية.") : T("الأرض مش مكفية عدد المباني ده بعد الارتدادات والمسافة بينهم. قلّل عدد المباني أو غيّر اتجاه التقسيم.")}</p>`; $('res').innerHTML=''; draw(null, I); return; }
   if (!opts.length) { $('opts').innerHTML = T("<p class=\"empty\">الأرض صغيرة بعد الارتدادات. كبّر الأبعاد أو قلل الارتدادات.</p>"); $('res').innerHTML=''; draw(null, I); return; }
