@@ -98,7 +98,9 @@ function loadModels(){
   let n = 0; const done = () => { if (++n < all.length) return;
     const b = MD.list['f:bedDouble']; MD.kit = b ? 2.1 / Math.max(b.sx, b.sz) : 1;   // مقياس الطقم كله: السرير المزدوج = 2.1 م طول
     MD.ready = true; if (MD.onReady) MD.onReady(); };
-  for (const [k, u] of all) L.load(u, g => { MD.list[k] = prep(g.scene); done(); }, undefined, () => done());
+  // لو السيرفر مش بيقدّم .glb (زي صفحة Claude) بنجرب نسخة glTF JSON بنفس الاسم
+  const ok = k => g => { MD.list[k] = prep(g.scene); done(); };
+  for (const [k, u] of all) L.load(u, ok(k), undefined, () => L.load(u.replace(/\.glb$/, '.json'), ok(k), undefined, () => done()));
 }
 const modelSize = name => { const m = MD.list['f:' + name]; return m ? [m.sx * MD.kit, m.sy * MD.kit, m.sz * MD.kit] : null; };
 
