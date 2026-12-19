@@ -137,7 +137,7 @@ const USE = {
 
 /* ============ الحالة ============ */
 const $ = id => document.getElementById(id);
-const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'m111', rawMap:null, rawFile:null, tTxt:'', bu:[], bs:[], bf:[], nb:1, splitDir:'x', gap:'', pm:'rect', aA:'', aF:'', sN:'', sE:'', sS:'', sW:'', sSt:'S', sArea:'', sAng:90, cTxt:'', cZone:'auto', front:0, raw:null, shape:null, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
+const DEF = {city:'riyadh', use:'apt', W:25, D:30, street:20, corner:false, street2:15, floors:0, trade:false, extra:2, util:100, wing:12, court:15, fh:3.3, m1:30, s1:70, m2:50, s2:110, m3:20, s3:150, cost:2200, bcost:2800, land:3500, pRes:6500, pRet:9000, pOff:7000, pHot:8000, star:4, zone:'m111', rawMap:null, rawFile:null, tTxt:'', bu:[], bs:[], bf:[], nb:1, splitDir:'x', gap:'', courtW:'', inner:'', wdir:'z', closeB:'1', pm:'rect', aA:'', aF:'', sN:'', sE:'', sS:'', sW:'', sSt:'S', sArea:'', sAng:90, cTxt:'', cZone:'auto', front:0, raw:null, shape:null, lat:'24.7136', lng:'46.6753', district:'', ov2:{}};
 let S = clone(DEF);
 try { const s = JSON.parse(localStorage.getItem('tf-state')||'null'); if (s) S = Object.assign(S, s); } catch(e){}
 let options = [], sel = 0, lastInfo = null;
@@ -426,14 +426,19 @@ function ringShape(I, dep, court, cap, inner = 0){
     if (!B || zb - (zf + d) < court) {   // الأرض مش عميقة كفاية لفناء: جناحين بس (أمامي وخلفي) أو بلوك واحد
       if (B && zb - (zf + d) >= 8) out.push([B[0], zb, B[1] - B[0], d]);
     } else {
-      out.push([B[0], zb, B[1] - B[0], d]);
-      const z1 = zf + d, L = zb - z1, n = Math.max(1, Math.round(L / 15));
+      if (S.closeB !== '0') out.push([B[0], zb, B[1] - B[0], d]);   // الجناح الخلفي (ممكن يتساب مفتوح: شكل U)
+      const z1 = zf + d, L = zb - z1, n = Math.max(1, Math.round(L / 15)), hz = S.wdir === 'x', lw = [], rw = [];
       for (let k = 0; k < n; k++) { const a = z1 + k * L / n, h = L / n, M = span(a, h); if (!M) continue;
-        if (M[1] - M[0] >= 2 * d + court) { out.push([M[0], a, d, h], [M[1] - d, a, d, h]);
+        if (M[1] - M[0] >= 2 * d + court) { const l = [M[0], a, d, h], r = [M[1] - d, a, d, h]; out.push(l, r); lw.push(l); rw.push(r);
           // الفناء عريض: أجنحة جوه بتربط الأمامي بالخلفي وبتقسم الفناء لأفنية (كل فناء ≥ court)، والمبنى يفضل واحد متصل
           const k = Math.min(inner, Math.floor((M[1] - M[0] - 2 * d - court) / (d + court)));
-          if (k > 0) { const gap = (M[1] - M[0] - (k + 2) * d) / (k + 1); for (let j = 1; j <= k; j++) out.push([M[0] + j * (d + gap), a, d, h]); } }
+          if (k > 0 && !hz) { const gap = (M[1] - M[0] - (k + 2) * d) / (k + 1); for (let j = 1; j <= k; j++) out.push([M[0] + j * (d + gap), a, d, h]); } }
         else out.push([M[0], a, Math.min(M[1] - M[0], d), h]); }
+      // أجنحة داخلية موازية للشارع: بتربط الجناحين الجانبيين، وبينها أفنية بالعرض المطلوب
+      if (hz && inner > 0) { let k = 0;
+        for (let z = z1 + court; z + d <= zb - court + .01 && k < inner; z += d + court) {
+          const ov = r => r[1] < z + d - .01 && r[1] + r[3] > z + .01, Ls = lw.filter(ov), Rs = rw.filter(ov); if (!Ls.length || !Rs.length) continue;
+          const a = Math.max(...Ls.map(r => r[0] + r[2])), b = Math.min(...Rs.map(r => r[0])); if (b - a >= 6) { out.push([a, z, b - a, d]); k++; } } }
     }
     const A = area(out);
     if (A <= cap + .01 || d === 10) {
@@ -449,17 +454,17 @@ function polyShapes(I){
   const stack = polyBands(I, dep, 0), bars = polyBands(I, dep, Math.max(6, 2 * I.side, dep * 0.6));
   // الأدوار العليا لازم يبقى بين الشرايح فناء إضاءة (6 م على الأقل، تقديري) عشان كل شقة يبقى ليها شباك
   // الفناء بين الأجنحة على قد الارتفاع: 8 م على الأقل أو ثلث ارتفاع المبنى (تقدير للإضاءة والخصوصية)
-  const lit = polyBands(I, dep, Math.max(8, (I.nF || 1) * (I.typH || 3.3) / 3));
+  const lit = polyBands(I, dep, +S.courtW > 0 ? +S.courtW : Math.max(8, (I.nF || 1) * (I.typH || 3.3) / 3));
   const sw = Math.max(9, Math.min(dep, 12));
   const mk = (name, desc, b, bu, comb) => { const g = comb ? combCap(I, b, I.capG, sw) : bandsCap(b, I.capG), u = comb ? combCap(I, bu || b, I.cap, sw) : bandsCap(bu || b, I.cap); if (u.length && g.length) out.push({name, desc, ground: g, upper: u}); };
   // المنصة الأرضية (أرضي مقفول) بس للتجاري والمكاتب والفندق. السكني: الأرضي نفس شكل الأدوار، والأفنية مفتوحة ومشجرة
   const podium = /mixed|office|hotel/.test(S.use);
   mk(T("يتبع شكل الأرض"), podium ? T("منصة أرضية بتملا المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة مربوطة بجناح طولي وبينها أفنية إضاءة.") : T("مبنى واحد متصل على شكل مشط من الأرضي للسطح: أجنحة مربوطة بجناح طولي، وبينها أفنية مفتوحة ومشجرة."), podium ? stack : lit, lit, true);
   // مبنى واحد بشكل الأرض حوالين فناء: الأرضي والمتكرر نفس الشكل (والتجاري/المكاتب: أرضي مقفول بالمنصة)
-  { const court = Math.max(12, (I.nF || 1) * (I.typH || 3.3) / 2), u = ringShape(I, dep, court, I.cap), g = podium ? combCap(I, stack, I.capG, sw) : ringShape(I, dep, court, I.capG);
+  { const court = +S.courtW > 0 ? +S.courtW : Math.max(12, (I.nF || 1) * (I.typH || 3.3) / 2), inn = S.inner === '' || S.inner == null ? 9 : +S.inner, u = ringShape(I, dep, court, I.cap), g = podium ? combCap(I, stack, I.capG, sw) : ringShape(I, dep, court, I.capG);
     if (u && g && u.length > 2) out.unshift({name: T("مبنى واحد بفناء"), desc: T("مبنى واحد متصل بيلف على حدود الأرض (بيمشي مع ميل الحدود) حوالين فناء كبير في النص. كل جناح ليه سلم وأسانسير، وكل الشقق على واجهة."), ground: g, upper: u});
-    const u2 = ringShape(I, dep, court, I.cap, 9), g2 = podium ? combCap(I, stack, I.capG, sw) : ringShape(I, dep, court, I.capG, 9);
-    if (u2 && g2 && area(u2) > area(u || []) * 1.08) out.unshift({name: T("مبنى واحد بأفنية"), desc: T("مبنى واحد متصل بشكل الأرض: سور من الأجنحة على الحدود، وأجنحة جوه بتقسم النص لأفنية إضاءة. مساحة أكبر من الفناء الواحد، وبرضه مبنى واحد مش مباني منفصلة."), ground: g2, upper: u2}); }
+    const u2 = ringShape(I, dep, court, I.cap, inn), g2 = podium ? combCap(I, stack, I.capG, sw) : ringShape(I, dep, court, I.capG, inn);
+    if (u2 && g2 && inn > 0 && area(u2) > area(u || []) * 1.03) out.unshift({name: T("مبنى واحد بأفنية"), desc: T("مبنى واحد متصل بشكل الأرض: سور من الأجنحة على الحدود، وأجنحة جوه بتقسم النص لأفنية إضاءة. مساحة أكبر من الفناء الواحد، وبرضه مبنى واحد مش مباني منفصلة."), ground: g2, upper: u2}); }
   if (bars.length > 1) mk(T("أجنحة متوازية"), T("أجنحة منفصلة على عرض الأرض بينها أفنية واسعة، وكل جناح ليه سلم وأسانسير."), bars);
   return out;
 }
@@ -641,7 +646,7 @@ function fillInputs(){
   for (const k of PLOTK.concat(MBK)) $(k).value = S[k] == null ? '' : S[k];
   plotUI(); bldUI();
 }
-const MBK = ['nb','splitDir','gap'];
+const MBK = ['nb','splitDir','gap','courtW','inner','wdir','closeB'];
 // قايمة الأدوار: من 1 لحد أقصى المسموح بس (مفيش كتابة حرة)
 function floorOpts(el, mf, cur, maxLbl){
   const want = [['0', maxLbl]].concat(Array.from({length: mf}, (_, i) => [String(i + 1), String(i + 1)]));
@@ -723,7 +728,7 @@ function render(){
   $('maps').href = `https://www.google.com/maps?q=${encodeURIComponent(S.lat)},${encodeURIComponent(S.lng)}`;
   $('maps').textContent = `${S.lat}, ${S.lng}`;
 
-  $('splitRow').hidden = $('gapRow').hidden = +S.nb <= 1;
+  $('splitRow').hidden = $('gapRow').hidden = +S.nb <= 1; $('shapeCtl').hidden = !irreg();
   if (+S.nb > 1) $('gapHint').textContent = T`تلقائي = ${f2(gapOf(I))} م (ارتداد الجار ${f2(I.side)} م لكل مبنى من الناحيتين، وأقل حاجة 6 م). الرقم تقديري لأن الاشتراطات المتاحة مابتحددوش.`;
   if (!opts.length && I.useFail) { $('opts').innerHTML = `<p class="empty">${T`الاستخدام ده مش مسموح في كود الأرض: ${I.useFail}. غيّر استخدام المبنى.`}</p>`; $('res').innerHTML=''; draw(null, I); return; }
   if (!opts.length && I.splitFail) { $('opts').innerHTML = `<p class="empty">${I.shareFail ? T("نصيب أحد المباني صغير قوي بعد الفواصل. قلّل نصيب المباني التانية علشان آخر مبنى ياخد مساحة كفاية.") : T("الأرض مش مكفية عدد المباني ده بعد الارتدادات والمسافة بينهم. قلّل عدد المباني أو غيّر اتجاه التقسيم.")}</p>`; $('res').innerHTML=''; draw(null, I); return; }

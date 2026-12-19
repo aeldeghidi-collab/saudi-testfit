@@ -322,6 +322,12 @@ body.home-on .chips{visibility:hidden}
       <label>عمق الجناح: <b id="wingLbl"></b><input id="wing" type="range" min="8" max="22" step="0.5"></label>
       <p class="hint">جناح 15 م أو أكتر بيعمل ممر في النص وشقق على الجنبين. أقل من كده ممر من جنب واحد.</p>
       <label>أقل مساحة للفناء: <b id="courtLbl"></b><input id="court" type="range" min="10" max="40" step="1"></label>
+      <div id="shapeCtl" hidden><p class="hint"><b>شكل المبنى</b> للأرض اللي مش مستطيلة. كل تغيير بيطلع تصميم جديد.</p>
+        <div class="two"><label>عرض الفناء<select id="courtW"><option value="">تلقائي</option><option value="8">8 م</option><option value="10">10 م</option><option value="12">12 م</option><option value="15">15 م</option><option value="18">18 م</option><option value="20">20 م</option><option value="25">25 م</option><option value="30">30 م</option></select></label>
+        <label>أجنحة داخلية<select id="inner"><option value="">تلقائي (أكبر عدد)</option><option value="0">من غير</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label></div>
+        <div class="two"><label>اتجاه الأجنحة الداخلية<select id="wdir"><option value="z">عمودي على الشارع</option><option value="x">موازي للشارع</option></select></label>
+        <label>الجناح الخلفي<select id="closeB"><option value="1">مقفول</option><option value="0">مفتوح (شكل U)</option></select></label></div>
+      </div>
       <label>ارتفاع الدور السكني: <b id="fhLbl"></b><input id="fh" type="range" min="3" max="4.2" step="0.1"></label>
     </div></details>
     <details class="sec"><summary><span class="n">6</span>الأسعار (ر.س / م²)</summary><div>
