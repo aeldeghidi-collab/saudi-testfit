@@ -2,6 +2,10 @@
 (function(){
 let lang = location.hash === '#en' ? 'en' : location.hash === '#ar' ? 'ar' : 'ar'; try { const v = localStorage.getItem('tf-lang'); if (v && !/^#(en|ar)$/.test(location.hash)) lang = v; } catch(e) {}
 const D = {
+"مبنى واحد بفناء": [null, "Single building, one courtyard"],
+"مبنى واحد بأفنية": [null, "Single building, courtyards"],
+"مبنى واحد متصل بيلف على حدود الأرض (بيمشي مع ميل الحدود) حوالين فناء كبير في النص. كل جناح ليه سلم وأسانسير، وكل الشقق على واجهة.": ["مبنى واحد متصل يلتف على حدود الأرض (يتبع ميل الحدود) حول فناء كبير في الوسط. لكل جناح درج ومصعد، وكل الشقق على واجهة.", "One connected building wrapping the plot edges (following their angle) around a large central courtyard. Each wing has stairs and a lift, and every unit has a facade."],
+"مبنى واحد متصل بشكل الأرض: سور من الأجنحة على الحدود، وأجنحة جوه بتقسم النص لأفنية إضاءة. مساحة أكبر من الفناء الواحد، وبرضه مبنى واحد مش مباني منفصلة.": ["مبنى واحد متصل بشكل الأرض: أجنحة على الحدود، وأجنحة داخلية تقسم الوسط إلى أفنية إضاءة. مساحة أكبر من الفناء الواحد، ويبقى مبنى واحداً لا مباني منفصلة.", "One connected building shaped like the plot: wings along the edges plus inner wings that split the middle into light courts. More area than one courtyard, still one building."],
 "مساحة الدور:": [null, "Floor area:"],
 "تراجع من الواجهة:": ["الارتداد من الواجهة:", "Front stepback:"],
 "قطاع (قص المبنى):": [null, "Section (cut the building):"],

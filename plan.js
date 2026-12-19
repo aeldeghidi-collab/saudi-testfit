@@ -111,10 +111,11 @@ function fillStrip(out, R, hor, u0, u1, v0, ds, facadeHigh, kind, ctx){
 function layout(f, core, kind, mix, isGround){
   const out = [], ctx = {k: MK.k, seq: mixSeq(mix), mix};
   const sp = SPEC[kind === 'anx' ? 'res' : kind] || SPEC.res;
-  const cc = [core[0] + core[2]/2, core[1] + core[3]/2];
+  // core واحد أو أكتر (مبنى كبير بيلف على الأرض محتاج كذا سلم): كل جزء بياخد الـ core اللي جواه
+  const CS = Array.isArray(core[0]) ? core : [core], ctr = c => [c[0] + c[2]/2, c[1] + c[3]/2];
   for (const R of f.rects) {
     const hor = R[2] >= R[3], L = hor ? R[2] : R[3], T = hor ? R[3] : R[2];
-    const inR = cc[0] >= R[0] - 0.01 && cc[0] <= R[0] + R[2] + 0.01 && cc[1] >= R[1] - 0.01 && cc[1] <= R[1] + R[3] + 0.01;
+    const hit = CS.map(ctr).find(c => c[0] >= R[0] - 0.01 && c[0] <= R[0] + R[2] + 0.01 && c[1] >= R[1] - 0.01 && c[1] <= R[1] + R[3] + 0.01), cc = hit || [-1e9, -1e9], inR = !!hit;
     if (kind === 'anx') { out.push({type:'annex', rect:R, area:R[2]*R[3], label:LBL.annex, en:EN.annex, sub:[]}); continue; }
     // الـ core بياخد جزء من شريط واحد بس، والممر بيعدّي جنبه
     let strips, corr = null;   // strip: [v0, depth, facadeHigh]

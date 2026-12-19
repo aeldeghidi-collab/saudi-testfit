@@ -410,6 +410,40 @@ function combCap(I, bands, cap, sw){
   }
   return out;
 }
+/* مبنى واحد بيلف على حدود الأرض حوالين فناء كبير في النص (perimeter block):
+   جناح على الشارع + جناح ورا + جناحين على الجنبين بيمشوا مع ميل حدود الأرض (كل ~15 م خطوة).
+   لو المساحة أكبر من المسموح بنقلل عمق الجناح لحد 10 م، وبعدها بنقص من الجناح الخلفي. */
+function ringShape(I, dep, court, cap, inner = 0){
+  const ok = buildable(I), P = I.poly, xs = P.map(p => p[0]), Y1 = Math.max(...P.map(p => p[1])), X0 = Math.min(...xs), X1 = Math.max(...xs), st = 0.25;
+  const span = (z, h) => { const rows = [z + .02]; for (let y = z + 1.5; y < z + h - .02; y += 1.5) rows.push(y); rows.push(z + h - .02);
+    let best = null, a = null; for (let x = X0; x <= X1 + 1e-9; x += st) { const g = rows.every(y => ok(x, y)); if (g && a === null) a = x; if (a !== null && (!g || x + st > X1 + 1e-9)) { const b = g ? x : x - st; if (!best || b - a > best[1] - best[0]) best = [a, b]; a = null; } }
+    return best && best[1] - best[0] >= 12 ? best : null; };
+  for (let d = dep; d >= 10; d -= 1) {
+    let zf = (I.sb || I).fs, F = null; while (zf + d <= Y1 && !(F = span(zf, d))) zf += .5;
+    if (!F) return null;
+    let zb = Y1 - d, B = null; while (zb > zf + d && !(B = span(zb, d))) zb -= .5;
+    const out = [[F[0], zf, F[1] - F[0], d]];
+    if (!B || zb - (zf + d) < court) {   // الأرض مش عميقة كفاية لفناء: جناحين بس (أمامي وخلفي) أو بلوك واحد
+      if (B && zb - (zf + d) >= 8) out.push([B[0], zb, B[1] - B[0], d]);
+    } else {
+      out.push([B[0], zb, B[1] - B[0], d]);
+      const z1 = zf + d, L = zb - z1, n = Math.max(1, Math.round(L / 15));
+      for (let k = 0; k < n; k++) { const a = z1 + k * L / n, h = L / n, M = span(a, h); if (!M) continue;
+        if (M[1] - M[0] >= 2 * d + court) { out.push([M[0], a, d, h], [M[1] - d, a, d, h]);
+          // الفناء عريض: أجنحة جوه بتربط الأمامي بالخلفي وبتقسم الفناء لأفنية (كل فناء ≥ court)، والمبنى يفضل واحد متصل
+          const k = Math.min(inner, Math.floor((M[1] - M[0] - 2 * d - court) / (d + court)));
+          if (k > 0) { const gap = (M[1] - M[0] - (k + 2) * d) / (k + 1); for (let j = 1; j <= k; j++) out.push([M[0] + j * (d + gap), a, d, h]); } }
+        else out.push([M[0], a, Math.min(M[1] - M[0], d), h]); }
+    }
+    const A = area(out);
+    if (A <= cap + .01 || d === 10) {
+      if (A <= cap + .01) return out;
+      // لسه أكبر: نقص الجناح الخلفي والجنبي من ورا
+      return trim(out, cap);
+    }
+  }
+  return null;
+}
 function polyShapes(I){
   const dep = Math.max(12, +S.wing || 12), out = [];
   const stack = polyBands(I, dep, 0), bars = polyBands(I, dep, Math.max(6, 2 * I.side, dep * 0.6));
@@ -421,6 +455,11 @@ function polyShapes(I){
   // المنصة الأرضية (أرضي مقفول) بس للتجاري والمكاتب والفندق. السكني: الأرضي نفس شكل الأدوار، والأفنية مفتوحة ومشجرة
   const podium = /mixed|office|hotel/.test(S.use);
   mk(T("يتبع شكل الأرض"), podium ? T("منصة أرضية بتملا المساحة القابلة للبناء، وفوقها مبنى واحد متصل على شكل مشط: أجنحة مربوطة بجناح طولي وبينها أفنية إضاءة.") : T("مبنى واحد متصل على شكل مشط من الأرضي للسطح: أجنحة مربوطة بجناح طولي، وبينها أفنية مفتوحة ومشجرة."), podium ? stack : lit, lit, true);
+  // مبنى واحد بشكل الأرض حوالين فناء: الأرضي والمتكرر نفس الشكل (والتجاري/المكاتب: أرضي مقفول بالمنصة)
+  { const court = Math.max(12, (I.nF || 1) * (I.typH || 3.3) / 2), u = ringShape(I, dep, court, I.cap), g = podium ? combCap(I, stack, I.capG, sw) : ringShape(I, dep, court, I.capG);
+    if (u && g && u.length > 2) out.unshift({name: T("مبنى واحد بفناء"), desc: T("مبنى واحد متصل بيلف على حدود الأرض (بيمشي مع ميل الحدود) حوالين فناء كبير في النص. كل جناح ليه سلم وأسانسير، وكل الشقق على واجهة."), ground: g, upper: u});
+    const u2 = ringShape(I, dep, court, I.cap, 9), g2 = podium ? combCap(I, stack, I.capG, sw) : ringShape(I, dep, court, I.capG, 9);
+    if (u2 && g2 && area(u2) > area(u || []) * 1.08) out.unshift({name: T("مبنى واحد بأفنية"), desc: T("مبنى واحد متصل بشكل الأرض: سور من الأجنحة على الحدود، وأجنحة جوه بتقسم النص لأفنية إضاءة. مساحة أكبر من الفناء الواحد، وبرضه مبنى واحد مش مباني منفصلة."), ground: g2, upper: u2}); }
   if (bars.length > 1) mk(T("أجنحة متوازية"), T("أجنحة منفصلة على عرض الأرض بينها أفنية واسعة، وكل جناح ليه سلم وأسانسير."), bars);
   return out;
 }
@@ -489,7 +528,12 @@ function geom(o, I){
   const biggest = g => g.reduce((a,b) => a[2]*a[3] >= b[2]*b[3] ? a : b);
   const coreOf = R => { const cw = Math.min(7, R[2]*0.4), cd = Math.min(5, R[3]*0.45); return [R[0] + (R[2]-cw)/2, R[1] + (R[3]-cd)/2, cw, cd]; };
   const inAny = (c, g) => { const x = c[0] + c[2]/2, z = c[1] + c[3]/2; return g.some(R => x >= R[0] - .01 && x <= R[0] + R[2] + .01 && z >= R[1] - .01 && z <= R[1] + R[3] + .01); };
-  const cores = lgroups((floors[1] || floors[0]).rects).map(g => coreOf(biggest(g))), core = cores[0];
+  // مبنى صغير: core واحد في نص أكبر جزء. مبنى كبير متصل (مشط أو حلقة): core في كل جناح طوله ≥ 24 م، وكل ~55 م سلم (مسافة الهروب)
+  const coresOf = g => { if (area(g) <= 1500) return [coreOf(biggest(g))];
+    const cs = []; for (const R of g) { const L = Math.max(R[2], R[3]); if (L < 24 || R[2] * R[3] < 250) continue; const n = Math.max(1, Math.round(L / 55)), hor = R[2] >= R[3];
+      for (let k = 0; k < n; k++) { const sub = hor ? [R[0] + k * R[2] / n, R[1], R[2] / n, R[3]] : [R[0], R[1] + k * R[3] / n, R[2], R[3] / n]; cs.push(coreOf(sub)); } }
+    return cs.length ? cs : [coreOf(biggest(g))]; };
+  const cores = [].concat(...lgroups((floors[1] || floors[0]).rects).map(coresOf)), core = cores[0];
   // المخطط: كل دور بيتقسم لـ core وممرات ووحدات، والأرقام بتتحسب منه
   const MIXD = [{t:'u1', a:+S.s1, p:+S.m1, beds:1}, {t:'u2', a:+S.s2, p:+S.m2, beds:2}, {t:'u3', a:+S.s3, p:+S.m3, beds:3}].filter(m => m.p > 0 && m.a >= 25);
   const KIND = {res:'res', ret:'ret', off:'off', hot:'hotel', anx:'anx'};
@@ -500,7 +544,7 @@ function geom(o, I){
     by[f.use === 'anx' ? 'res' : f.use] += f.a;
     if (S.use === 'villa') {
       f.spaces = f.rects.map(R => ({type: f.use === 'anx' ? 'annex' : 'villa', rect:R, area:R[2]*R[3], label: f.use === 'anx' ? T("ملحق") : T("فيلا"), en: f.use === 'anx' ? 'ANNEX' : 'VILLA', sub:[]}));
-    } else { if (f.use === 'hot') Plan.setHotel(STAR[S.star] || STAR[4]); f.spaces = [].concat(...lgroups(f.rects).map(g => Plan.layout(Object.assign({}, f, {rects: g}), cores.find(c => inAny(c, g)) || coreOf(biggest(g)), KIND[f.use], MIXD.length ? MIXD : [{t:'u2', a:110, p:1, beds:2}], f.i === 0))); }
+    } else { if (f.use === 'hot') Plan.setHotel(STAR[S.star] || STAR[4]); f.spaces = [].concat(...lgroups(f.rects).map(g => Plan.layout(Object.assign({}, f, {rects: g}), (cs => cs.length ? cs : coreOf(biggest(g)))(cores.filter(c => inAny(c, g))), KIND[f.use], MIXD.length ? MIXD : [{t:'u2', a:110, p:1, beds:2}], f.i === 0))); }
     f.nsa = 0; f.units = 0;
     for (const sp of f.spaces) {
       if (SELL.includes(sp.type)) { f.nsa += sp.area * 0.93; }        // 7% حيطان داخلية
